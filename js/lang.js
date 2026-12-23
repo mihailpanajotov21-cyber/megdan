@@ -57,7 +57,7 @@ const EN = {
   Околовръстното: 'The Ring Road',
   'Нощ, дупки и пълна газ.': 'Night, potholes and full throttle.',
   Магистралата: 'The Motorway',
-  'Четири ленти в една посока. Размини се на косъм и пълни вихъра.': 'Four lanes, one direction. Brush past the cars and fill your Vortex.',
+  'Права без край. Размини се на косъм и пълни вихъра.': 'One endless straight. Brush past the cars and fill your Vortex.',
   'Рекорд {0} точки': 'Best: {0} points',
   'Още няма рекорд': 'No record yet',
   '{0} обиколки': '{0} laps',
@@ -211,7 +211,7 @@ const EN = {
   '{0} к/с, {1}': '{0} fps, {1}',
   Спирачка: 'Brake',
   Газ: 'Gas',
-  Клаксон: 'Horn',
+  Фарове: 'Lights',
   'Отзад близо': 'Close behind',
   'Отзад отдалече': 'Far behind',
   'От капака': 'Bonnet',
@@ -248,8 +248,8 @@ const EN = {
     'Tuck in behind another car: the slipstream pulls you along and fills your Vortex.',
   'Стрелките завиват, нагоре е газ, надолу е спирачка. Shift пуска вихъра, V сменя изгледа.':
     'Arrows steer, up is gas, down is brake. Shift fires the Vortex, V changes the view.',
-  'Свирни с клаксона и колите пред теб се дръпват. Минеш ли на косъм, точките растат и вихърът се пълни. Тежък удар е край.':
-    'Honk and the cars ahead move over. Near misses score points and fill your Vortex. One heavy crash ends the run.',
+  'Приближи колата отпред и ѝ присветни с фаровете: ще се дръпне. Минеш ли на косъм, точките растат и вихърът се пълни. Тежък удар е край.':
+    'Get close to the car ahead and flash your lights: it moves over. Near misses score points and fill your Vortex. One heavy crash ends the run.',
   // настройки
   Език: 'Language',
   Завиване: 'Steering',

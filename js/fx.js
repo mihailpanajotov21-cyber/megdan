@@ -103,6 +103,38 @@ export function beam() {
   return m;
 }
 
+// Сиянието пред колата при присветване: вижда се около нея и отзад
+export function glow() {
+  const t = canvasTex(128, 128, x => {
+    const g = x.createRadialGradient(64, 64, 2, 64, 64, 63);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.18, 'rgba(255,248,228,.62)');
+    g.addColorStop(0.5, 'rgba(255,240,208,.17)');
+    g.addColorStop(1, 'rgba(255,236,200,0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 128, 128);
+  });
+  const m = new THREE.SpriteMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0 }),
+    g = new THREE.Group();
+  for (const s of [-1, 1]) {
+    const q = new THREE.Sprite(m);
+    q.position.set(s * 0.78, 0.62, 2.45);
+    q.scale.set(4.6, 2.5, 1);
+    q.userData.keep = true;
+    g.add(q);
+  }
+  g.visible = false;
+  g.set = k => {
+    g.visible = k > 0.02;
+    m.opacity = k;
+  };
+  g.dispose = () => {
+    t.dispose();
+    m.dispose();
+  };
+  return g;
+}
+
 // Частици: 0 прах и дим, 1 искри
 export function makeDust(scene, n = 420) {
   const p = new Float32Array(n * 3),
@@ -134,6 +166,9 @@ export function makeDust(scene, n = 420) {
       v.set([vx, vy, vz], k * 3);
       a.set([0, kind, tone, al], k * 4);
       k = (k + 1) % n;
+    },
+    shift(T) {
+      for (let i = 0; i < n; i++) p[i * 3 + 2] -= T;
     },
     tick(dt) {
       for (let i = 0; i < n; i++) {
@@ -212,6 +247,10 @@ export function makeSkid(scene, n = 700) {
       );
       a.set([prev.a, prev.a, al, al], e);
       k = (k + 1) % n;
+      dirty = true;
+    },
+    shift(T) {
+      for (let i = 0; i < n * 4; i++) p[i * 3 + 2] -= T;
       dirty = true;
     },
     flush() {

@@ -215,39 +215,33 @@ export const STAGES = [
     mode: 'traffic',
     sh: 1.7,
     far: 150,
-    cell: 12,
+    cell: 12.5,
     name: 'Магистралата',
-    sub: 'Четири ленти в една посока. Размини се на косъм и пълни вихъра.',
+    sub: 'Права без край. Размини се на косъм и пълни вихъра.',
     seed: 71,
     w: 16,
     grip: 1.03,
-    wet: 0.15,
-    bump: 3,
+    wet: 0.12,
     laps: 0,
-    pts: [
-      [0, 0],
-      [0, 700],
-      [120, 1350],
-      [-160, 1980],
-      [-860, 2260],
-      [-1500, 1960],
-      [-2060, 2240],
-      [-2700, 1900],
-      [-2860, 1180],
-      [-2480, 620],
-      [-2660, -80],
-      [-2240, -640],
-      [-1520, -520],
-      [-900, -860],
-      [-260, -700],
-    ],
+    loop: 2000,
+    view: 2240,
   },
 ];
 
 const lerp = (a, b, t) => a + (b - a) * t;
 
 export function makePath(c) {
-  return c.pts ? closedPath(c) : openPath(c);
+  return c.loop ? straightPath(c) : c.pts ? closedPath(c) : openPath(c);
+}
+
+// Права без край: всичко по нея се повтаря през loop метра, а колата се връща с толкова назад, без да се забележи.
+function straightPath(c) {
+  const N = (c.loop + c.view) / STEP + 1,
+    z = Float64Array.from({ length: N }, (_, i) => i * STEP),
+    O = () => new Float64Array(N);
+  const P = { x: O(), y: O(), z, h: O(), k: O(), n: N, len: (N - 1) * STEP, line: 17, end: N - 3, w: c.w, closed: false, loop: c.loop };
+  P.at = j => (j < 0 ? 0 : j > N - 1 ? N - 1 : j);
+  return P;
 }
 
 // Отворено трасе: права, завой, права. Кривината се заглажда и се интегрира до път.

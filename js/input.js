@@ -1,4 +1,4 @@
-// Управление: стрелки, волан или накланяне вляво, над тях клаксон; газ, спирачка и вихър вдясно; клавиатура и джойстик
+// Управление: стрелки, волан или накланяне вляво, над тях фаровете („Между колите“); газ, спирачка и вихър вдясно; клавиатура и джойстик
 import { clamp } from './race.js';
 
 const KEYS = {
@@ -28,7 +28,7 @@ export class Input {
     this.tilt = 0;
     this.tiltOn = false;
     this.out = { s: 0, g: 0, b: 0, n: 0, h: 0 };
-    this.road = false; // „Между колите“: има клаксон
+    this.road = false; // „Между колите“: има бутон за фаровете
     this.gasAt = 0; // кога е натисната газта, за точния старт
     this.q = { W: 800, H: 400, u: 1, sl: 0, sr: 0, sb: 0 };
     const pos = e => {
@@ -39,7 +39,7 @@ export class Input {
       e.preventDefault();
       const p = pos(e),
         left = p.x < this.q.W * 0.46,
-        z = this.zones().horn,
+        z = this.zones().flash,
         m = 7 * this.q.u;
       try {
         el.setPointerCapture(e.pointerId);
@@ -48,7 +48,7 @@ export class Input {
       }
       this.ptr.set(e.pointerId, {
         left,
-        horn: this.road && p.x < z.x + z.w + m && p.y > z.y - m && p.y < z.y + z.h + m,
+        flash: this.road && p.x < z.x + z.w + m && p.y > z.y - m && p.y < z.y + z.h + m,
         x: p.x,
         y: p.y,
         x0: p.x,
@@ -95,7 +95,7 @@ export class Input {
       brake: { x: R - 270 * u, y: B - 112 * u, w: 100 * u, h: 112 * u },
       boost: { x: R - 214 * u, y: B - 214 * u, w: 214 * u, h: 58 * u },
       wheel: { x: sl + 122 * u, y: B - 90 * u, r: 92 * u },
-      horn: tilt
+      flash: tilt
         ? { x: sl + 14 * u, y: B - 112 * u, w: 150 * u, h: 112 * u }
         : { x: sl + 14 * u, y: B - (st === 'wheel' ? 250 : 196) * u, w: 134 * u, h: 58 * u },
     };
@@ -144,7 +144,7 @@ export class Input {
     }
   }
 
-  // Събира всичко в едно: s завиване (+ наляво), g газ, b спирачка, n вихър, h клаксон
+  // Събира всичко в едно: s завиване (+ наляво), g газ, b спирачка, n вихър, h присветване
   read(now) {
     this.gamepad();
     const o = this.out,
@@ -158,7 +158,7 @@ export class Input {
       h = k.h ? 1 : this.pad.h;
     this.held = { l: false, r: false, g: false, b: false, both: false, n: false, h: false };
     for (const p of this.ptr.values()) {
-      if (p.horn) {
+      if (p.flash) {
         h = 1;
         this.held.h = true;
       } else if (p.left) {

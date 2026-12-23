@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { STEP } from './track.js';
 import { marbleMat } from './mats.js';
 import { canvasTex } from './stage.js';
+import { t as tr } from './lang.js';
 
 const V = (...a) => new THREE.Vector3(...a),
   C = h => new THREE.Color(h);
@@ -428,7 +429,7 @@ export function dress({ S, scene, inst, spot, yaw, R, q, wl, h, L, P, id, cfg, f
     crowd(P.line * STEP - 40, P.line * STEP + 40, 110 * q);
     crowd(P.end * STEP - 60, P.end * STEP + 40, 130 * q);
   }
-  if (id !== 'okolovrastno' && id !== 'magistralata') pegs();
+  if (id !== 'okolovrastno' && !cfg.loop) pegs();
 
   if (id === 'yazovira') {
     trees('pine', 1900, wl + 4, 150, '#26482e', 1.7, 1);
@@ -714,84 +715,120 @@ export function dress({ S, scene, inst, spot, yaw, R, q, wl, h, L, P, id, cfg, f
     blocks(210, 62, 215, 0.34);
   }
 
-  if (id === 'magistralata') {
-    trees('leaf', 700, wl + 6, 60, '#39452a', 1.15);
-    trees('poplar', 420, wl + 8, 90, '#3c4a2c', 1.7);
-    lamps(18, [1], 2.2);
-    blocks(300, 52, 140, 0.42);
-    // портали с посоки над пътя
-    const to = ['Мегдан 12', 'Вихрен 48', 'Кривец 7', 'Предела 31', 'Гларус 96', 'Тракия 140', 'Кончето 22', 'Петрохан 65'],
-      tx = canvasTex(1024, 1024, x =>
-        to.forEach((t, i) => {
-          x.fillStyle = i % 3 === 2 ? '#1d4f9e' : '#1c6b43';
-          x.fillRect(0, i * 128, 1024, 128);
-          x.strokeStyle = '#fbf5f1';
-          x.lineWidth = 6;
-          x.strokeRect(9, i * 128 + 9, 1006, 110);
-          x.fillStyle = '#fbf5f1';
-          x.font = `700 96px ${FONT}`;
-          x.fillText(t, 50, i * 128 + 97);
-          x.beginPath();
-          [
-            [930, 100],
-            [930, 60],
-            [905, 60],
-            [945, 24],
-            [985, 60],
-            [960, 60],
-            [960, 100],
-          ].forEach((p, j) => x[j ? 'lineTo' : 'moveTo'](p[0], i * 128 + p[1]));
-          x.fill();
-        }),
-      );
-    const p = [],
-      uv = [],
-      ix = [],
-      st = [];
-    let k = 0;
-    for (let i = 60; i < P.n - 40; i += 170) {
-      const c = S.at(i, 0),
-        a = P.h[i],
-        X = Math.cos(a),
-        Z = -Math.sin(a);
-      for (const sd of [-1, 1]) st.push({ p: S.at(i, sd * (wl + 0.5), 3), q: yaw(a), s: V(0.35, 8, 0.35) });
-      st.push({ p: c.clone().add(V(0, 6.9, 0)), q: yaw(a), s: V(wl * 2 + 1.4, 0.35, 0.35) });
-      for (const e of [-1, 1]) {
-        const o = p.length / 3,
-          m = e * h * 0.5,
-          r = k++ % to.length;
-        for (const [u, x] of [
-          [0, m + 3.2],
-          [1, m - 3.2],
-        ])
-          for (const [v, y] of [
-            [0, 5.9],
-            [1, 7.9],
-          ]) {
-            p.push(c.x + X * x - Math.sin(a) * 0.25, c.y + y, c.z + Z * x - Math.cos(a) * 0.25);
-            uv.push(u, 1 - (r + 1 - v) / 8);
-          }
-        ix.push(o, o + 2, o + 1, o + 1, o + 2, o + 3);
+  if (cfg.loop) {
+    // правата: редове от стълбове и тополи, горички надалеч, на всеки километър портал с изминатото
+    const T = cfg.loop,
+      end = (P.n - 1) * STEP,
+      by = (a, b) => a.p.z - b.p.z;
+    const rep = l => l.flatMap(o => (o.p.z + T < end ? [o, { ...o, p: o.p.clone().setZ(o.p.z + T) }] : [o])).sort(by); // повтаря се през T метра
+    const row = (step, from, f) => {
+      const l = [];
+      for (let z = from; z < T; z += step) {
+        const o = f(z);
+        if (o) l.push(o);
       }
+      return rep(l);
+    };
+    const wood = kind => new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true, side: THREE.FrontSide }),
+      up = V(0, 1, 0);
+    const plant = (x, z, s, col, dark) => ({
+      p: V(x, S.heightAt(x, z).y - 0.15, z),
+      q: new THREE.Quaternion().setFromAxisAngle(up, R() * 6.28),
+      s: V(s * (0.9 + R() * 0.2), s * (0.92 + R() * 0.16), s * (0.9 + R() * 0.2)),
+      c: C(col)
+        .offsetHSL((R() - 0.5) * 0.03, 0, (R() - 0.5) * 0.04)
+        .multiplyScalar(dark),
+    });
+    // алея от тополи
+    for (const sd of [-1, 1])
+      inst(
+        tree('poplar'),
+        wood(),
+        row(25, 12.5, z => plant(sd * (wl + 13 + R() * 0.8), z, 1.75, '#46552f', 1)),
+        80,
+      );
+    // горички в полето
+    const far = [];
+    for (let k = 0; k < 16; k++) {
+      const sd = k % 2 ? 1 : -1,
+        cx = sd * (62 + R() * 62),
+        cz = (k + 0.5) * (T / 16),
+        n = 5 + Math.floor(R() * 7);
+      for (let j = 0; j < n; j++)
+        far.push(plant(cx + (R() - 0.5) * 26, Math.max(1, Math.min(T - 1, cz + (R() - 0.5) * 46)), 1.5 + R() * 0.8, '#3a462a', 0.95));
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    g.setIndex(ix);
-    g.computeVertexNormals();
-    scene.add(
-      new THREE.Mesh(
-        g,
-        new THREE.MeshStandardMaterial({
-          map: tx,
-          roughness: 0.6,
-          side: THREE.DoubleSide,
-          emissive: '#fff',
-          emissiveMap: tx,
-          emissiveIntensity: 0.35,
-        }),
-      ),
-    );
-    inst(box(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#777c82', roughness: 0.6 }), st, 30);
+    inst(tree('leaf'), wood(), rep(far), 60);
+    // стълбове с лампи от двете страни
+    for (const sd of [-1, 1]) {
+      const y = z => S.at(z / STEP, sd * (wl + 0.8), 0);
+      inst(
+        merge([
+          [cyl(0.075, 0.13, 9.2, 8), '#5d636b', [0, 4.0, 0]],
+          [cyl(0.05, 0.06, 2.3, 6), '#5d636b', [-sd * 1.05, 8.62, 0], [0, 0, Math.PI / 2 + sd * 0.1]],
+          [box(0.3, 0.55, 0.3), '#4a4f56', [0, -0.35, 0]],
+          [box(0.92, 0.1, 0.32), '#33373d', [-sd * 2.3, 8.76, 0]],
+        ]),
+        solid,
+        row(40, 20, z => ({ p: y(z), q: yaw(0) })),
+        60,
+      );
+      inst(
+        box(0.8, 0.05, 0.24),
+        new THREE.MeshBasicMaterial({ color: C('#ffd29a').multiplyScalar(2.6) }),
+        row(40, 20, z => ({ p: y(z).add(V(-sd * 2.3, 8.69, 0)), q: yaw(0) })),
+        60,
+      );
+    }
+    // колчета с отражатели
+    for (const sd of [-1, 1])
+      inst(
+        merge([
+          [box(0.1, 0.8, 0.05), '#e9e7e2'],
+          [box(0.105, 0.16, 0.055), '#16171b', [0, 0.22, 0]],
+          [box(0.05, 0.1, 0.06), sd > 0 ? '#ff7a1c' : '#ffd9a0', [0, 0.22, 0]],
+        ]),
+        solid,
+        row(25, 12.5, z => ({ p: S.at(0, sd * (h + 1.35), 0.32).setZ(z), q: yaw(0) })),
+        90,
+      );
+    // портали: на табелата пише колко километра си минал
+    const steel = new THREE.MeshStandardMaterial({ color: '#6c727a', roughness: 0.55, metalness: 0.4 }),
+      st = [],
+      boards = [];
+    for (let z = 1200, k = 1; z < end; z += 1000, k++) {
+      for (const sd of [-1, 1]) st.push({ p: V(sd * (wl + 1.4), 3.4, z), q: yaw(0), s: V(0.34, 8, 0.34) });
+      st.push({ p: V(0, 7.2, z), q: yaw(0), s: V(wl * 2 + 3.1, 0.3, 0.3) });
+      const cv = document.createElement('canvas'),
+        x = cv.getContext('2d');
+      cv.width = 512;
+      cv.height = 160;
+      const tx = new THREE.CanvasTexture(cv);
+      tx.colorSpace = THREE.SRGBColorSpace;
+      tx.anisotropy = 8;
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(6.4, 2.0).rotateY(Math.PI),
+        new THREE.MeshStandardMaterial({ map: tx, roughness: 0.6, emissive: '#fff', emissiveMap: tx, emissiveIntensity: 0.42 }),
+      );
+      m.position.set(0, 7.2, z - 0.22);
+      scene.add(m);
+      boards.push({ k, x, tx });
+    }
+    inst(box(1, 1, 1), steel, st.sort(by), 12);
+    S.km = base => {
+      // base: колко километра са минали преди началото на показаната права
+      for (const { k, x, tx } of boards) {
+        x.fillStyle = '#1c6b43';
+        x.fillRect(0, 0, 512, 160);
+        x.strokeStyle = '#fbf5f1';
+        x.lineWidth = 6;
+        x.strokeRect(10, 10, 492, 140);
+        x.fillStyle = '#fbf5f1';
+        x.textAlign = 'center';
+        x.font = `italic 900 112px ${FONT}`;
+        x.fillText(tr('{0} км', base + k), 256, 119);
+        tx.needsUpdate = true;
+      }
+    };
+    S.km(0);
   }
 }

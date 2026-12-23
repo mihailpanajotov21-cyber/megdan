@@ -4,7 +4,7 @@ import { Racer, DT, clamp, wrapA, gapS, things, drafts, collide } from './race.j
 import { drive, rubber } from './ai.js';
 import { makeCar, carOf, CARS, rivalsFor, at } from './cars.js';
 import { STEP } from './track.js';
-import { shade, beam, makeDust, makeSkid } from './fx.js';
+import { shade, beam, glow, makeDust, makeSkid } from './fx.js';
 import { Traffic } from './traffic.js';
 import { Ghost, pack } from './net.js';
 import { eyeOf, hoodOf } from './cabin.js';
@@ -68,6 +68,7 @@ export class Play {
     this.skid = makeSkid(S.scene);
     this.lapT = [];
     this.lapAt = 0;
+    this.fl = 9; // колко време е минало от присветването
 
     this.net = o.net || null;
     if (this.net) {
@@ -92,6 +93,7 @@ export class Play {
     if (this.traffic) {
       this.me.r.put(200, -2, 27);
       this.me.r.boost = 0.3;
+      this.me.c.root.add((this.glow = glow()));
     }
     this.racers = this.cars.map(k => k.r);
     this.voices = [];
@@ -107,12 +109,14 @@ export class Play {
     c.root.rotation.order = 'YXZ';
     shade(fleet, c, id, dark ? 0.25 : 0.5);
     c.lamps(dark ? 1 : 0.15);
-    if (dark) c.root.add(beam());
+    const light = dark ? beam() : null;
+    if (light) c.root.add(light);
     S.scene.add(c.root);
     const k = {
       id,
       c,
       r,
+      beam: light,
       name: o.name,
       me: !!o.me,
       roll: 0,
@@ -211,11 +215,15 @@ export class Play {
         }
     }
     if (this.traffic && !this.crash) {
-      if (!input.out.h) this.hornT = 0;
-      else if ((this.hornT -= dt) <= 0) {
-        this.hornT = 0.2;
-        this.traffic.honk(me);
+      // присветване: две бързи мигания, колата отпред ги вижда само отблизо
+      this.fl += dt;
+      if (input.out.h && (!this.flh || this.fl > 0.75)) {
+        this.fl = 0;
+        this.seen = false;
+        snd.flash();
       }
+      this.flh = input.out.h;
+      if (this.fl < 0.4 && !this.seen && this.n % 6 === 0) this.seen = this.traffic.flash(me);
       for (const e of this.traffic.step(dt, me)) this.road(e);
     }
 
@@ -459,12 +467,27 @@ export class Play {
       this.tick(DT);
       this.acc -= DT;
     }
+    if (this.P.loop && this.me.r.s > this.P.loop + 260) this.back(this.P.loop);
     this.pose(dt, this.acc / DT);
     this.S.update(this.t + 10);
     this.chase(dt, now);
     this.S.view(this.camera);
     if (this.S.rain) this.S.rain.vl.value.set(this.me.r.vx, 0, this.me.r.vz);
     if (this.over > 0 && (this.over -= dt) <= 0) this.ended = true;
+  }
+
+  // Правата е без край: след T метра всичко се връща с T назад, а околността там е същата
+  back(T) {
+    for (const k of this.cars) {
+      k.r.z -= T;
+      k.pz -= T;
+      k.r.i -= T / STEP;
+      k.r.locate();
+      for (const q of k.mark) if (q) q.z -= T;
+    }
+    this.dust.shift(T);
+    this.skid.shift(T);
+    this.S.km((this.km = (this.km || 0) + T / 1000));
   }
 
   pose(dt, al) {
@@ -570,7 +593,15 @@ export class Play {
     }
     this.skid.flush();
     this.dust.tick(dt);
-    this.traffic?.draw(me.r, this.t + 10);
+    if (this.traffic) {
+      const f = this.fl < 0.11 || (this.fl > 0.18 && this.fl < 0.42) ? 1 : 0,
+        k = (this.hi = (this.hi || 0) + (f - (this.hi || 0)) * Math.min(1, dt * 40));
+      me.beam.material.color.setScalar(1 + k * 3.2);
+      me.beam.scale.set(1 + k * 0.25, 1, 1 + k * 0.75);
+      me.c.lamps(1 + k * 2);
+      this.glow.set(this.view > 1 ? k * 0.35 : k);
+      this.traffic.draw(me.r, this.t + 10, 1 + k * 5);
+    }
 
     const m = me.r;
     me.eng?.set(m.rpm, m.thr, Math.abs(m.sp), m.slip + (m.spin > 0 ? 0.8 : 0), m.off && Math.abs(m.sp) > 2);
@@ -654,7 +685,7 @@ export class Play {
     k.c.inside(view === 3);
     if (view === 3) this.dash();
     if (view > 1) return this.ride(dt, view, kv);
-    const away = view === 1 ? 1 : 0;
+    const away = view === 1 ? 1 : this.traffic ? 0.4 : 0; // между колите се гледа малко по-отвисоко, за да се вижда пътят пред теб
     if (m.done && !this.traffic) {
       // след финала обикаля колата
       this.orbit = (this.orbit ?? 0) + dt;
@@ -733,7 +764,6 @@ export class Play {
   }
 
   quiet() {
-    this.G.snd.honk(false);
     for (const k of this.cars) k.eng?.stop();
     for (const v of this.voices) v.e.stop();
     this.voices = [];
@@ -742,6 +772,8 @@ export class Play {
 
   dispose() {
     this.quiet();
+    this.traffic?.dispose();
+    this.glow?.dispose();
     for (const k of this.cars) k.c.dispose();
     this.S.dispose();
   }

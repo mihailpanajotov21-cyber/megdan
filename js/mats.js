@@ -92,6 +92,7 @@ export function roadMat(nTex, L, S) {
     rk: C(L.rock),
     sf: { value: cfg.mode === 'traffic' ? new THREE.Vector2(-1e4, -1e4) : new THREE.Vector2(P.line * STEP, P.closed ? -1e4 : P.end * STEP) },
     lanes: { value: cfg.mode === 'traffic' ? 4 : cfg.mode === 'laps' ? 0 : 2 },
+    lp: { value: new THREE.Vector2(...(cfg.loop ? [40, 20] : [36, 24])) },
     conc: { value: cfg.id === 'letishte' ? 1 : 0 },
   };
   m.onBeforeCompile = s => {
@@ -104,7 +105,7 @@ export function roadMat(nTex, L, S) {
       .replace(
         '#include <common>',
         `#include <common>
-        varying vec3 vR, vW; uniform sampler2D nTex; uniform float hw,wt,shd,ngt,lanes,conc; uniform vec2 sf; uniform vec3 gr,rk; float wet, lamp, dap;
+        varying vec3 vR, vW; uniform sampler2D nTex; uniform float hw,wt,shd,ngt,lanes,conc; uniform vec2 sf,lp; uniform vec3 gr,rk; float wet, lamp, dap;
         float ln(float x,float w){ float f=fwidth(x)+1e-4; return 1.0-smoothstep(w,w+f*1.3,abs(x)); }`,
       )
       .replace(
@@ -120,9 +121,9 @@ export function roadMat(nTex, L, S) {
         float li=lanes<1.0?clamp(vR.z*190.0,-1.0,1.0)*(hw-2.8):0.0;
         float tr=lanes<1.0?exp(-pow((l-li)/1.7,2.0))*.34*(.6+.8*b.g):exp(-pow((al-1.55)/.75,2.0))*.22*(.6+.8*b.g);
         as*=1.0-tr;
-        as=mix(as,as*1.45,smoothstep(.60,.70,texture2D(nTex,vec2(s*.0031,l*.05)).b)*.55*(1.0-conc));
+        as=mix(as,as*1.45,smoothstep(.60,.70,texture2D(nTex,vec2(s*.003,l*.05)).b)*.55*(1.0-conc));
         float ed=ln(al-hw+.28,.075), cd=0.0;
-        if(lanes>3.0){ float lq=l/(hw*.5); cd=ln(abs(lq-floor(lq+.5))*hw*.5,.07)*step(al,hw*.75)*step(mod(s,12.0),4.5); }
+        if(lanes>3.0){ float lq=l/(hw*.5); cd=ln(abs(lq-floor(lq+.5))*hw*.5,.07)*step(al,hw*.75)*step(mod(s,12.5),4.5); }
         else if(lanes>1.0) cd=ln(l,.065)*step(mod(s,9.0),3.2);
         float wear=smoothstep(.22,.55,a.r*.6+c2.g*.5), pt=max(ed,cd)*wear;
         float kb=step(hw-.02,al)*(1.0-smoothstep(hw+1.0,hw+1.06,al))*step(lanes<1.0?.0040:.0062,vR.z*sign(l))*step(lanes,3.0);
@@ -135,7 +136,7 @@ export function roadMat(nTex, L, S) {
         diffuseColor.rgb=col;
         wet=wt*(1.0-smoothstep(hw,hw+.6,al)*.7)*mix(.35,1.0,smoothstep(.40,.62,b.b+.15*a.r));
         diffuseColor.rgb*=1.0-.42*wet;
-        lamp=0.0; if(ngt>0.0){ float z=mod(s-24.0+18.0,36.0)-18.0; lamp=exp(-z*z*.0075)*(.55+.45*smoothstep(0.0,hw,al))*ngt; }
+        lamp=0.0; if(ngt>0.0){ float z=mod(s-lp.y+lp.x*.5,lp.x)-lp.x*.5; lamp=exp(-z*z*.0075)*(.55+.45*smoothstep(0.0,hw,al))*ngt; }
         dap=1.0; if(shd>.5){ vec2 q=w*.021; float t=texture2D(nTex,q).r*.62+texture2D(nTex,q*4.3).g*.38; dap=mix(.30,1.0,smoothstep(.47,.545,t)); }`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.88,.97,smoothstep(hw,hw+.3,abs(vR.x))),.13,wet*.92);')
@@ -176,7 +177,7 @@ export function seaMat(U, L) {
         c=mix(deep,skyColor(r,0.0)*mix(1.0,.82,lk),f); c+=sunC*pow(max(dot(r,sunDir),0.0),240.0)*3.0;
         fg=skyColor(normalize(vec3(v.x,.012,v.z)),0.0); dk=.00011;
       } else if(kd<2.5){
-        vec2 g=floor(w/26.0); float r1=fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453); vec2 f=fract(w/26.0)-.5;
+        vec2 g=floor(w/25.0); g.y=mod(g.y,80.0); float r1=fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453); vec2 f=fract(w/25.0)-.5;
         float on=step(.72,r1)*smoothstep(.13,.0,length(f-vec2(fract(r1*17.0)-.5,fract(r1*31.0)-.5)*.6));
         c=gc*(.6+.6*texture2D(nTex,w*.004).r)+mix(vec3(1.7,.95,.42),vec3(.9,1.0,1.3),step(.93,r1))*on*1.2*exp(-d*.00025);
         fg=fogC*.9+horC*.10; dk=.00030;

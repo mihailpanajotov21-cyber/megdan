@@ -1027,7 +1027,8 @@ const TIPS = [
   'Залепи се зад друга кола: въздушната струя те дърпа и пълни вихъра.',
 ];
 const KEYTIPS = ['Стрелките завиват, нагоре е газ, надолу е спирачка. Shift пуска вихъра, V сменя изгледа.', ...TIPS.slice(1)];
-const ROADTIP = 'Свирни с клаксона и колите пред теб се дръпват. Минеш ли на косъм, точките растат и вихърът се пълни. Тежък удар е край.';
+const ROADTIP =
+  'Приближи колата отпред и ѝ присветни с фаровете: ще се дръпне. Минеш ли на косъм, точките растат и вихърът се пълни. Тежък удар е край.';
 
 const ctx = () => ({
   fleet,
@@ -1108,7 +1109,6 @@ function pause() {
   if (mode !== 'race') return;
   go('pause');
   input.clear();
-  snd.honk(false);
   $('p-again').hidden = !!play?.net;
   $('p-n').textContent = play?.net ? t('Другият кара, играта не спира.') : '';
   if (!play?.net) snd.ctx?.suspend?.();
@@ -1374,7 +1374,6 @@ function loop(now) {
       if (input.pad.view && !loop.pv) nextView();
       loop.pv = input.pad.view;
     }
-    snd.honk(mode === 'race' && input.out.h && !play.me.r.done, play.me.r.c);
     adapt(ms);
     draw(dt, now);
     hud.update(now, dt);

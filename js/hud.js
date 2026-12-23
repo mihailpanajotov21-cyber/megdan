@@ -61,7 +61,7 @@ export class Hud {
         'gas',
         'brk',
         'both',
-        'horn',
+        'flash',
         'hint',
         'race',
         'fps',
@@ -92,12 +92,12 @@ export class Hud {
     put(e.brk, z.brake);
     put(e.both, z.both);
     put(e.boost, z.boost);
-    put(e.horn, z.horn);
+    put(e.flash, z.flash);
     put(e.whl, { x: z.wheel.x - z.wheel.r, y: z.wheel.y - z.wheel.r, w: z.wheel.r * 2, h: z.wheel.r * 2 });
     e.arr.hidden = st !== 'arrows' && !(st === 'tilt' && !this.input.tiltOn);
     e.whl.hidden = st !== 'wheel';
-    e.horn.hidden = !this.input.road;
-    e.horn.classList.toggle('big', st === 'tilt' && this.input.tiltOn);
+    e.flash.hidden = !this.input.road;
+    e.flash.classList.toggle('big', st === 'tilt' && this.input.tiltOn);
   }
 
   open(play, hint) {
@@ -182,6 +182,7 @@ export class Hud {
     this.set('spd', String(Math.round(Math.abs(m.sp) * 3.6)));
     this.set('gear', tr(m.sp < -0.5 ? 'назад' : m.c.snd.ev ? 'на ток' : ['', '1-ва', '2-ра', '3-та', '4-та', '5-а', '6-а'][m.gear]));
     if (p.traffic) {
+      e.flash.classList.toggle('rdy', !m.done && !!p.traffic.aim(m)); // свети, когато колата отпред ще го види
       this.set('pos', money(p.traffic.score));
       this.set('l1', tr('{0} км', dec((p.traffic.dist / 1000).toFixed(1))));
       this.set('l2', p.best ? tr('Рекорд {0}', money(p.best)) : '');
@@ -209,7 +210,7 @@ export class Hud {
       ['gas', held.g],
       ['brk', held.b],
       ['both', held.both],
-      ['horn', held.h],
+      ['flash', held.h],
     ])
       e[k].classList.toggle('dn', !!v);
     e.arr.classList.toggle('l', !!held.l);
@@ -224,7 +225,7 @@ export class Hud {
       this.set('hint', '');
       e.race.classList.remove('hinted');
     }
-    if ((this.mapT -= dt) < 0) {
+    if (!p.traffic && (this.mapT -= dt) < 0) {
       this.mapT = 0.07;
       this.drawMap();
     }

@@ -229,14 +229,15 @@ export class Racer {
     if (brk && this.sp <= 0.4 && !this.done && !gas)
       a = this.sp > -9 ? -7 * brk : 0; // задна
     else if (this.sp < -0.1 && !brk) a += 6;
-    if (this.done && !st.P.closed) a = Math.min(a, (-v * v) / (2 * Math.max(4, (st.P.n - 6) * STEP - this.s)));
+    else if (this.sp < -0.1 && this.done) a += mu * BRAKE; // обърнала се е след удар: спира и назад
+    if (this.done && !st.P.closed && this.sp > 0) a = Math.min(a, (-v * v) / (2 * Math.max(4, (st.P.n - 6) * STEP - this.s)));
     if (!o.go) {
       a = 0;
       this.sp = 0;
     }
     const was = this.sp;
     this.sp += a * dt;
-    if (was > 0 && this.sp < 0 && (this.done || !(brk && !gas))) this.sp = 0;
+    if ((was > 0 && this.sp < 0 && (this.done || !(brk && !gas))) || (was < 0 && this.sp > 0 && this.done)) this.sp = 0;
     this.ax += (a - this.ax) * Math.min(1, dt * 7);
     this.wheel = Math.max(0, (this.wheel || 0) - dt);
 

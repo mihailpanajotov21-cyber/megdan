@@ -51,7 +51,7 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
   scene.add(dome);
   scene.fog = new THREE.FogExp2(L.fog, L.fd);
   const key = new THREE.DirectionalLight(L.key, L.ki);
-  key.position.copy(sun);
+  key.position.copy(L.kd ? V(...L.kd).normalize() : sun);
   scene.add(key);
   if (L.night) scene.add(new THREE.HemisphereLight('#ffb877', '#20150c', 0.55 * L.night + (L.night < 1 ? 0.25 : 0)));
   {

@@ -9,7 +9,7 @@ const cfg = STAGES.find(s => s.id === 'magistralata'), P = makePath(cfg);
 const S = { cfg, P, h: P.w / 2, wall: P.w / 2 + 1.7, bank: i => clamp(P.k[i] * 5, -.065, .065), things: [], scene: { add() {} }, at: (i, l, u = 0) => new THREE.Vector3(P.x[i] + Math.cos(P.h[i]) * l, P.y[i] + u, P.z[i] - Math.sin(P.h[i]) * l) };
 const run = (nerve, react) => {
   const m = new Racer(CARS[0], { L: 4.5, wb: 2.6 }, S, 0); m.put(200, -2, 27); m.boost = .3;
-  const T = new Traffic(S), dt = 1 / 120; let n = 0, tl = -2, look = 0, crash = null, hits = 0, t = 0;
+  const T = new Traffic(S, false), dt = 1 / 120; let n = 0, tl = -2, look = 0, crash = null, hits = 0, t = 0;
   while (t < 400 && !crash) {
     if (n++ % 4 === 0) {
       drive(m, [m], 2, dt * 4);
@@ -26,7 +26,7 @@ const run = (nerve, react) => {
       let b = 0; for (const c of T.list) if (c.d > 0 && Math.abs(c.l - m.l) < 2.0) { const cl = m.sp - c.v; if (cl > 0 && c.d - 5 < cl * cl / 26 + cl * .15) b = 1; }
       m.inp.b = b; m.inp.g = b ? 0 : 1; m.inp.n = !b && m.boost > .5 ? 1 : 0;
     }
-    m.step(dt, { go: true, hands: true, rubber: 0 }); t += dt;
+    m.step(dt, { go: true, hands: true, rubber: 0 }); t += dt; if (m.s > P.loop + 260) { m.z -= P.loop; m.i -= P.loop / STEP; m.locate(); }
     for (const e of T.step(dt, m)) { if (e.k === 'crash') crash = e; if (e.k === 'hit') hits++; }
   }
   return { t, km: T.dist / 1000, score: T.score, near: T.near, best: T.best, hits, avg: T.dist / t * 3.6, on: T.list.length };
