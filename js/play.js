@@ -11,7 +11,7 @@ import { eyeOf, hoodOf } from './cabin.js';
 import { Watch } from './goals.js';
 import { t as tr } from './lang.js';
 
-export const VIEWS = ['Отзад близо', 'Отзад отдалече', 'От капака', 'От шофьорското място'];
+export const VIEWS = ['Отзад близо', 'Отзад отдалече', 'От капака', 'От шофьорското място', 'От небето'];
 export const PRIZE = [500, 350, 250, 180, 130, 100, 80, 60];
 export const NAMES = [
   'Бате Сашо',
@@ -136,6 +136,7 @@ export class Play {
       ph: r.h,
       mark: [null, null],
     };
+    k.pos.set(r.x, r.y, r.z); // камерата гледа колата още от първия кадър
     r.bit = 1 << this.cars.length;
     if (o.me) k.eng = snd.engine(carOf(id).snd);
     this.cars.push(k);
@@ -222,15 +223,15 @@ export class Play {
         }
     }
     if (this.traffic && !this.crash) {
-      // присветване: две бързи мигания, колата отпред ги вижда само отблизо
+      // фаровете светят точно докато държиш бутона: кратко натискане е едно примигване. Колата отпред ги вижда само отблизо
       this.fl += dt;
-      if (input.out.h && (!this.flh || this.fl > 0.75)) {
+      if (input.out.h && !this.flh) {
         this.fl = 0;
         this.seen = false;
         snd.flash();
       }
       this.flh = input.out.h;
-      const look = this.fl < 0.4 && !this.seen && this.n % 6 === 0;
+      const look = (this.flh || this.fl < 0.4) && !this.seen && this.n % 6 === 0;
       if (look) this.seen = this.traffic.flash(me);
       const ev = this.traffic.step(dt, me);
       for (const e of ev) this.road(e);
@@ -238,7 +239,7 @@ export class Play {
         hud.award(a);
         snd.coins();
       }
-    }
+    } else if (this.traffic) this.traffic.step(dt, me, true); // след удара другите карат нататък
 
     if (this.watch && go && me.dr && me.sp > 11 && !me.done) this.watch.s.drift += dt;
 
@@ -282,14 +283,15 @@ export class Play {
     const m = k.r;
     m.done = t;
     m.ghost = 1e9;
+    m.park = this.count;
     k.place = ++this.count;
     if (!k.me) return;
     if (this.net) {
-      // победителят се знае чак когато са известни и двете времена
+      // резултатът излиза веднага; ако другият още кара, времето му се дописва, когато финишира
       this.net.send('f', t);
       this.G.hud.finish(0, tr('Финал!'));
       this.G.snd.beep(700, 0.35, 0.14, 'triangle');
-      this.settle();
+      this.over = 1.8;
       return;
     }
     this.over = 2.6;
@@ -311,19 +313,24 @@ export class Play {
       this.foe.r.done = v;
       this.foe.r.ghost = 1e9;
       if (!this.me.r.done) this.G.hud.say(tr('Другият финишира'), 2);
-      this.settle();
     }
   }
-  settle() {
-    if (this.me.r.done && (this.foe.r.done || this.gone)) this.over = this.over || 1.8;
-  }
-  left() {
-    this.gone = true;
-    if (this.me.r.done) this.settle();
-    else {
-      this.G.hud.say(tr('Другият излезе'), 2.5);
-      this.over = 2.6;
+  // Край без финал: колата си кара сама зад резултата, но няма време
+  halt() {
+    const m = this.me.r;
+    if (!m.done) {
+      m.done = Math.max(0.01, this.t);
+      m.quit = true;
     }
+  }
+  // Другия го няма. why: какво е станало; cut: прекъсната връзка, тогава няма победител
+  left(why, cut) {
+    if (this.gone) return;
+    this.gone = why;
+    this.cut = cut;
+    if (this.me.r.done) return;
+    this.G.hud.say(why.replace(/\.$/, ''), 2.5);
+    if (!this.foe.r.done) this.over = 2.6; // ако той вече е финиширал, ти си караш докрай
   }
 
   // Вихрушка, дупка, локва или порив
@@ -402,7 +409,7 @@ export class Play {
     if (e.k === 'by') snd.by(clamp(1.15 - e.gap / 4.6, 0.2, 1), e.sg);
     else if (e.k === 'near') {
       snd.pass();
-      hud.near(e.pts, e.combo);
+      hud.near(e.pts, e.combo, e.hair);
     } else if (e.k === 'horn') snd.horn();
     else {
       this.spark(m.x + Math.cos(m.rh) * e.sg * 0.95, m.y + 0.5, m.z - Math.sin(m.rh) * e.sg * 0.95, m, e.k === 'crash' ? 34 : 9);
@@ -411,6 +418,7 @@ export class Play {
       snd.hit(e.k === 'crash' ? 1 : e.p);
       if (e.k === 'crash') {
         this.crash = true;
+        this.flh = false;
         m.done = m.t;
         m.wreck = true;
         m.spin = 1.5;
@@ -478,6 +486,8 @@ export class Play {
         this.net.send('s', pack(this.me.r, Math.max(0, t - this.acc)));
       }
       this.acc = Math.min(this.acc + dt, 0.4);
+      const G = this.foe.ghost;
+      if (t > 4 && !this.gone && !this.foe.r.done && !this.me.r.done && (!G.p || G.age > 2)) this.G.hud.say(tr('Връзката с другия се губи'), 0.4);
     } else {
       this.t += dt;
       this.acc = Math.min(this.acc + dt, 0.1);
@@ -614,19 +624,19 @@ export class Play {
     this.skid.flush();
     this.dust.tick(dt);
     if (this.traffic) {
-      const f = this.fl < 0.11 || (this.fl > 0.18 && this.fl < 0.42) ? 1 : 0,
-        k = (this.hi = (this.hi || 0) + (f - (this.hi || 0)) * Math.min(1, dt * 40));
+      const f = this.flh || this.fl < 0.09 ? 1 : 0,
+        k = (this.hi = (this.hi || 0) + (f - (this.hi || 0)) * Math.min(1, dt * 45));
       me.beam.material.color.setScalar(1 + k * 3.2);
       me.beam.scale.set(1 + k * 0.25, 1, 1 + k * 0.75);
       me.c.lamps(1 + k * 2);
-      this.glow.set(this.view > 1 ? k * 0.35 : k);
+      this.glow.set(this.view === 2 || this.view === 3 ? k * 0.35 : k);
       this.traffic.draw(me.r, this.t + 10, 1 + k * 5, this.camera.position);
     }
 
     const m = me.r;
     me.eng?.set(m.rpm, m.thr, Math.abs(m.sp), m.slip + (m.spin > 0 ? 0.8 : 0), m.off && Math.abs(m.sp) > 2);
     // чуват се и двете най-близки чужди коли
-    if ((this.voiceT = (this.voiceT || 0) - dt) < 0 && snd.on) {
+    if ((this.voiceT = (this.voiceT || 0) - dt) < 0 && snd.on && !this.still) {
       this.voiceT = 0.5;
       const near = this.cars
         .filter(k => !k.me)
@@ -650,6 +660,7 @@ export class Play {
   setView(v) {
     this.view = v;
     this.cam.y = null;
+    this.cam.sky = this.cam.up = undefined;
   }
 
   // Изглед от капака или от шофьорското място: камерата е закачена за колата, главата леко залита
@@ -675,6 +686,33 @@ export class Play {
     this.head.rotation.set(inn ? -0.052 : -0.07, Math.PI + c.look, 0);
     cam.quaternion.copy(root.quaternion).multiply(this.head.quaternion);
     cam.fov = c.fov;
+  }
+
+  // Изглед от небето: като дрон над колата. Гледа накъдето отива пътят, а колкото по-бързо караш, толкова повече се вдига и изостава, за да се вижда напред
+  sky(dt, kv) {
+    const k = this.me,
+      m = k.r,
+      c = this.cam,
+      cam = this.camera,
+      P = this.P,
+      S = v => v * v * (3 - 2 * v),
+      e = this.t < 0 && !this.traffic ? S(clamp((-this.t - 0.5) / 3, 0, 1)) : 0;
+    const to = P.h[P.at(m.i + Math.round((8 + Math.max(0, m.sp) * 0.42) / STEP))];
+    c.sky = c.sky === undefined ? to : c.sky + wrapA(to - c.sky) * Math.min(1, dt * 3);
+    c.up = c.up === undefined ? kv : c.up + (kv - c.up) * Math.min(1, dt * 1.6);
+    // наклонът е такъв, че колата да стои под средата на екрана, над скоростта
+    const u = c.up,
+      H = 17 + u * 12 + e * 14,
+      tilt = 0.98 - u * 0.35 + e * 0.25,
+      D = H / Math.tan(tilt + 0.22),
+      L = H / Math.tan(tilt) - D,
+      s = Math.sin(c.sky),
+      q = Math.cos(c.sky),
+      sk = c.shake * 0.25,
+      j = () => (rnd() - 0.5) * sk;
+    cam.position.set(k.pos.x - s * D + j(), k.pos.y + H + j(), k.pos.z - q * D + j());
+    cam.lookAt(tmp.set(k.pos.x + s * L, k.pos.y, k.pos.z + q * L));
+    cam.fov = 56;
   }
 
   // Уредите и воланът отвътре
@@ -704,6 +742,7 @@ export class Play {
     const view = m.done || m.wreck ? 0 : this.view; // след финала и при удар колата се гледа отвън
     k.c.inside(view === 3);
     if (view === 3) this.dash();
+    if (view === 4) return this.sky(dt, kv);
     if (view > 1) return this.ride(dt, view, kv);
     const away = view === 1 ? 1 : this.traffic ? 0.4 : 0; // между колите се гледа малко по-отвисоко, за да се вижда пътят пред теб
     if (m.done && !this.traffic) {
@@ -760,19 +799,21 @@ export class Play {
       };
     }
     if (this.net) {
-      const T = k => k.r.done || (this.gone && !k.me ? 1e6 : 9e5),
+      const end = k => (k.r.quit ? 0 : k.r.done),
+        T = k => end(k) || (k.me ? 9e5 : 1e6),
         rows = this.cars
-          .map(k => ({ k, name: k.name, car: k.r.c.name, me: k.me, t: T(k), done: !!k.r.done }))
+          .map(k => ({ k, name: k.name, car: k.r.c.name, me: k.me, t: T(k), done: !!end(k) }))
           .sort((a, b) => a.t - b.t || (this.o.slot ? 1 : -1)),
         place = rows.findIndex(r => r.me) + 1;
       return {
         net: true,
         gone: this.gone,
+        cut: !!this.cut && !end(this.me),
         place,
         rows,
-        time: this.me.r.done,
+        time: end(this.me),
         lap: this.lapT.length ? Math.min(...this.lapT) : 0,
-        coins: this.me.r.done ? PRIZE[place - 1] : 0,
+        coins: end(this.me) ? PRIZE[place - 1] : 0,
         top: Math.round(this.me.r.maxV * 3.6),
       };
     }
@@ -795,6 +836,7 @@ export class Play {
   }
 
   quiet() {
+    this.still = true;
     for (const k of this.cars) k.eng?.stop();
     for (const v of this.voices) v.e.stop();
     this.voices = [];

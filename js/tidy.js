@@ -1,0 +1,69 @@
+// Преглежда запазеното и това, което праща другият телефон: повредено или непознато (от по-нова версия) става нормално, вместо да спре играта
+import { CARS, carOf, FINS, STRIPES, STICKERS } from './cars.js';
+import { STAGES } from './track.js';
+import { CUPS } from './goals.js';
+import { save } from './store.js';
+
+const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const int = (v, a, b, d) => (v === null || v === '' || !Number.isFinite(+v) ? d : Math.max(a, Math.min(b, Math.round(+v))));
+const hex = v => (/^#[0-9a-f]{6}$/i.test(v) ? v : undefined);
+const one = (v, list, d) => (list.includes(v) ? v : d);
+
+// Видът на една кола
+export function tidyTune(t) {
+  if (!obj(t)) return {};
+  const o = {};
+  if (hex(t.paint)) {
+    o.paint = t.paint;
+    if (FINS.some(f => f.id === t.fin)) o.fin = t.fin;
+  }
+  if (carOf(t.rim)) o.rim = t.rim;
+  for (const k of ['rimC', 'cal', 'strC']) if (hex(t[k])) o[k] = t[k];
+  if (STRIPES.some(s => s.id === t.str)) o.str = t.str;
+  if (STICKERS.some(s => s.id === t.stk)) o.stk = t.stk;
+  if (t.num !== undefined) o.num = int(t.num, -1, 99, -1);
+  if (t.plate !== undefined) o.plate = one(t.plate, [0, 1, 2], 1);
+  return o;
+}
+
+export function tidy() {
+  const o = save.opt,
+    free = CARS.filter(c => !c.price).map(c => c.id);
+  save.coins = int(save.coins, 0, 1e9, 0);
+  save.races = int(save.races, 0, 1e9, 0);
+  for (const k of ['tune', 'own', 'up', 'rec', 'cup', 'cups']) if (!obj(save[k])) save[k] = {};
+  if (!obj(save.jobs)) save.jobs = { n: 0, last: '', list: [], top: {} };
+  if (!Array.isArray(save.adm)) save.adm = [];
+  if (!obj(save.day)) save.day = { no: 0, n: 0 };
+  save.cars = [...new Set([...free, ...(Array.isArray(save.cars) ? save.cars : obj(save.cars) ? Object.values(save.cars) : [])])].filter(carOf);
+  if (!save.cars.includes(save.car)) save.car = free[0];
+  for (const c of CARS) {
+    if (save.tune[c.id]) save.tune[c.id] = tidyTune(save.tune[c.id]);
+    if (save.own[c.id] && !Array.isArray(save.own[c.id])) save.own[c.id] = [];
+    if (save.up[c.id]) save.up[c.id] = { e: int(save.up[c.id].e, 0, 3, 0), t: int(save.up[c.id].t, 0, 3, 0) };
+  }
+  for (const k in save.rec)
+    for (const n of ['time', 'lap', 'score'])
+      if (save.rec[k]?.[n] !== undefined && !(save.rec[k][n] > 0 && Number.isFinite(save.rec[k][n]))) delete save.rec[k][n];
+  o.steer = one(o.steer, ['arrows', 'wheel', 'tilt'], 'arrows');
+  o.sens = one(o.sens, [0, 1, 2], 1);
+  o.q = one(o.q, ['auto', 'low', 'high'], 'auto');
+  o.mode = one(o.mode, ['laps', 'race', 'traffic', 'cup'], 'laps');
+  o.lvl = one(o.lvl, [0, 1, 2], 1);
+  o.view = one(o.view, [0, 1, 2, 3, 4], 0);
+  o.rule = one(o.rule, ['eq', 'real'], 'eq');
+  o.lang = one(o.lang, ['', 'bg', 'en'], '');
+  o.riv = int(o.riv, 0, 7, 5);
+  o.mute = !!o.mute;
+  if (!obj(o.stage)) o.stage = {};
+  for (const m of ['laps', 'race', 'traffic']) {
+    const L = STAGES.filter(s => s.mode === m).map(s => s.id);
+    o.stage[m] = one(o.stage[m], L, L[0]);
+  }
+  o.stage.cup = one(
+    o.stage.cup,
+    CUPS.map(c => c.id),
+    CUPS[0].id,
+  );
+  if (o.duo && !STAGES.some(s => s.id === o.duo && s.mode !== 'traffic')) delete o.duo;
+}

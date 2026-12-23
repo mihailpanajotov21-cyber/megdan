@@ -8,9 +8,10 @@ import { Hud, clock, outline } from './hud.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { Net } from './net.js';
-import { Plaza, GarageUI } from './garage.js';
+import { Plaza, GarageUI, unlock } from './garage.js';
 import { t, dec, isEn, auto, bind, setLang, latin, cyrillic } from './lang.js';
 import { jobs, jobText, jobPay, jobPart, today, dayDone, streak, WEEK, DAY_COINS, CUPS, cupOf, cupRun, cupScore } from './goals.js';
+import { tidy, tidyTune } from './tidy.js';
 import { save, store, load, cloudSave, admin, money, tuneOf, upOf, adminKey, adminMake, adminTry } from './store.js';
 
 const $ = i => document.getElementById(i);
@@ -40,6 +41,7 @@ const MODES = [
   PLACES = ['Първо', 'Второ', 'Трето', 'Четвърто', 'Пето', 'Шесто', 'Седмо', 'Осмо'].map(x => x + ' място');
 
 load();
+tidy();
 bind(app);
 setLang(save.opt.lang || auto());
 let cup = null; // купата, която се кара в момента: { id, q }
@@ -105,7 +107,9 @@ function size() {
   app.style.height = H + 'px';
   app.style.transform = rot ? `translate(${iw}px,0) rotate(90deg)` : oy ? `translate(0,${oy}px)` : '';
   document.body.classList.toggle('rot', rot);
-  document.documentElement.style.fontSize = 16 * Math.max(0.78, Math.min(1.75, H / 400, W / 750)) + 'px';
+  const rem = 16 * Math.max(0.78, Math.min(1.75, H / 400, W / 750));
+  document.documentElement.style.fontSize = rem + 'px';
+  document.body.classList.toggle('tight', W / rem < 50); // екран 16 на 9: долният ред в „Сам“ е по-сбит
   R.setPixelRatio((ratio.now = ratio()));
   R.setSize(W, H, false);
   const px = v => {
@@ -126,7 +130,11 @@ addEventListener('resize', () => {
 
 function go(m) {
   mode = m;
+  go.n = (go.n || 0) + 1; // който чака нещо от мрежата, вижда дали екранът междувременно е сменен
   document.body.dataset.mode = m;
+  const still = !!play && !play.net && (m === 'pause' || m === 'settings'); // в пауза двигателят мълчи
+  if (still !== !!snd.hushed) snd.hush(still);
+  hold();
   document.body.classList.toggle('keys', !touched);
 }
 function purses() {
@@ -448,6 +456,10 @@ $('s-go').onclick = () => {
   full();
   start();
 };
+$('w-no').onclick = () => {
+  snd.tick();
+  back();
+};
 $('s-new').onclick = () => {
   snd.tick();
   delete save.cup[save.opt.stage.cup];
@@ -457,9 +469,12 @@ $('s-new').onclick = () => {
 
 // --- гараж ---
 // Суперколите са във втори файл, който се тегли, след като началото вече се вижда
+const parked = async () => {
+  while (mode === 'race') await new Promise(r => setTimeout(r, 400));
+}; // разопаковането накъсва картината, затова изчаква края на състезанието
 const rest = f => {
   if (f) rest.f = f;
-  return (rest.p ||= loadFleet('data/cars2.txt', x => rest.f?.(x), fleet).catch(e => {
+  return (rest.p ||= loadFleet('data/cars2.txt', x => rest.f?.(x), fleet, parked).catch(e => {
     rest.p = null;
     throw e;
   }));
@@ -475,11 +490,13 @@ async function garage(from) {
     $('w-t').textContent = t('Гараж');
     $('w-s').textContent = t('Зареждам колите');
     $('w-b').style.transform = 'scaleX(0)';
+    away = from === 'duo' ? duo : from === 'solo' ? solo : home;
     go('wait');
+    const n = go.n;
     await allCars(f => {
-      $('w-b').style.transform = `scaleX(${f})`;
+      if (n === go.n) $('w-b').style.transform = `scaleX(${f})`;
     });
-    if (mode !== 'wait') return;
+    if (n !== go.n) return;
   }
   go('garage');
   plaza.face(-0.85);
@@ -579,11 +596,16 @@ function settings() {
         o.steer,
         async v => {
           tiltNote = '';
+          o.steer = v;
+          store();
           if (v === 'tilt') {
-            const ok = await input.askTilt();
+            settings();
+            const n = go.n,
+              ok = await input.askTilt();
             tiltNote = ok ? '' : t('Тук телефонът не дава наклона. Работи в приложението, дотогава остават стрелките.');
+            if (n !== go.n) return; // вече е на друг екран
           }
-          put('steer', v);
+          settings();
         },
       ),
     ),
@@ -614,6 +636,7 @@ function settings() {
           [1, t('Далече')],
           [2, t('От капака')],
           [3, t('От мястото')],
+          [4, t('От небето')],
         ],
         o.view || 0,
         v => {
@@ -723,16 +746,12 @@ function settings() {
 // --- админ ---
 async function adminUi(msg = '') {
   go('admin');
-  const w = $('adm'),
+  const n = go.n,
+    w = $('adm'),
     k = await adminKey(),
     note = el('p', '', msg);
+  if (n !== go.n) return;
   if (admin.on) {
-    const cars = btn('bt', t('Отключи всички коли'), () => {
-      save.cars = CARS.map(c => c.id);
-      store();
-      snd.coins();
-      adminUi(t('Всички коли са твои.'));
-    });
     const coins = btn('bt', t('Добави 10 000'), () => {
       save.coins += 10000;
       store();
@@ -750,8 +769,8 @@ async function adminUi(msg = '') {
       settings();
     });
     const list = [
-      el('p', '', t('Монетите са безкрайни, докато си в админ: купуваш, без да се вадят.')),
-      row(t('Монети и коли'), '', coins, cars),
+      el('p', '', t('Всичко е отключено: колите, боята, джантите, лентите, стикерите и частите. Остава твое и след изхода.')),
+      row(t('Монети'), '', coins),
       row(t('Скорост|кадри'), t('Кадри в секунда и колко тежи картината, по време на каране.'), fps),
     ];
     if (k && !k.fixed) {
@@ -809,7 +828,10 @@ async function adminUi(msg = '') {
     }
     note.textContent = t('Проверявам…');
     ok.disabled = true;
-    if (await adminTry(a.value)) {
+    const good = await adminTry(a.value);
+    if (good) unlock();
+    if (n !== go.n) return purses(); // излязъл е, докато паролата се е проверявала
+    if (good) {
       snd.coins();
       purses();
       adminUi(k ? '' : t('Паролата е запазена. Не я забравяй, няма как да се види отново.'));
@@ -821,7 +843,7 @@ async function adminUi(msg = '') {
     }
   };
   w.replaceChildren(
-    el('p', '', k ? t('Въведи паролата си.') : t('Още няма парола. Измисли я сега: поне 8 знака. Който я знае, има безкрайни монети.')),
+    el('p', '', k ? t('Въведи паролата си.') : t('Още няма парола. Измисли я сега: поне 8 знака. Който я знае, отключва всичко.')),
     f,
     note,
   );
@@ -835,16 +857,16 @@ const DUO = STAGES.filter(s => s.mode !== 'traffic');
 async function serverInfo() {
   const q = new URLSearchParams(location.search).get('server');
   if (q) return { url: q };
-  if (serverInfo.v === undefined) {
+  if (!serverInfo.v)
     try {
-      const r = await fetch('server.json', { cache: 'no-store' });
+      const r = await fetch('server.json', { cache: 'no-store', signal: AbortSignal.timeout?.(8000) });
       serverInfo.v = r.ok ? await r.json() : {};
     } catch {
-      serverInfo.v = {};
-    }
-  }
+      return { off: true };
+    } // без мрежа: следващия път пита пак
   return serverInfo.v;
 }
+const NONET = 'Няма връзка със сървъра. Провери интернета и пробвай пак.';
 const duoView = (...n) => {
   $('duo-rows').replaceChildren(...n);
   if (mode !== 'duo') go('duo');
@@ -866,8 +888,19 @@ async function duo(msg = '') {
   end();
   hangUp();
   plaza.show(save.car, tuneOf(save.car));
-  const info = await serverInfo(),
-    note = msg ? [el('p', '', msg)] : [];
+  const note = msg ? [el('p', '', msg)] : [],
+    my = (duo.n = (duo.n || 0) + 1);
+  duoView(...note, el('p', '', t('Момент…')));
+  const info = await serverInfo();
+  if (my !== duo.n || mode !== 'duo') return; // междувременно е отишъл другаде
+  if (info.off)
+    return duoView(
+      el('p', '', t(NONET)),
+      btn('go white', t('Пробвай пак'), () => {
+        snd.tick();
+        duo();
+      }),
+    );
   if (!info.url) {
     const tx = el(
         'p',
@@ -915,17 +948,20 @@ async function duo(msg = '') {
 
 async function dial(then) {
   // свързване със сървъра, после then()
-  const info = await serverInfo(),
-    tx = el('p', '', t('Свързвам се…'));
+  const tx = el('p', '', t('Свързвам се…')),
+    my = (duo.n = (duo.n || 0) + 1);
   duoView(
     tx,
     btn('bt', t('Откажи'), () => duo()),
   );
+  const info = await serverInfo();
+  if (my !== duo.n || mode !== 'duo') return;
+  if (!info.url || navigator.onLine === false) return duo(t(NONET));
   const n = (net = new Net(info.url, (e, d) => {
-    if (net === n || !net) signal(e, d, tx);
+    if (net === n) signal(e, d, tx);
   }));
   if (!(await n.connect())) {
-    if (net === n) duo(t('Няма връзка със сървъра. Провери интернета и пробвай пак.'));
+    if (net === n) duo(t(NONET));
     return;
   }
   if (net === n) then();
@@ -1003,24 +1039,26 @@ function signal(e, d, tx) {
     return lobby();
   }
   if (e === 'bye' || e === 'lost') {
-    const why = e === 'bye' ? t('Другият излезе.') : t('Връзката прекъсна.');
-    if (play?.net && !play.ended && mode !== 'result') {
-      play.left();
-      if (mode === 'pause' || mode === 'settings') go('race');
-      if (mode === 'wait') duo(why);
-    } else if (mode === 'result') {
-      for (const b of $('res').querySelectorAll('[data-net]')) b.disabled = true;
-      $('res').querySelector('.won small').textContent = why;
-    } else duo(why);
+    const cut = e === 'lost' || !!d.lost,
+      why = e === 'lost' ? t('Връзката прекъсна.') : cut ? t('Другият изгуби връзка.') : t('Другият излезе.');
+    if (!play?.net || mode === 'wait') return duo(why);
+    play.left(why, cut);
+    if (mode === 'result') result();
+    else if (mode !== 'race') {
+      hud.layout();
+      go('race');
+    }
     return;
   }
   if (e !== 'msg' || !duel) return;
   const [k, v] = d;
   if (k === 'car') {
-    duel.foe = v;
+    duel.foe = { ...v, tune: tidyTune(v?.tune) };
     if (old() && carOf(save.car).two) net.send('car', myCar());
     if (mode === 'duo') lobby();
-  } else if (k === 'pick') {
+  } else if ((k === 'pick' || k === 'race') && !DUO.some(s => s.id === v))
+    return; // трасе, което тази версия не познава
+  else if (k === 'pick') {
     duel.stage = v;
     if (mode === 'duo') lobby();
   } else if (k === 'rule') {
@@ -1033,12 +1071,21 @@ function signal(e, d, tx) {
     duel.foeReady = true;
     fire();
   } else if (k === 'go') {
-    if (play) play.zero = net.toMine(v);
+    // докато тече броенето, часовниците се сверяват още веднъж
+    const p = play,
+      set = () => {
+        if (p && play === p && net) p.zero = net.toMine(v);
+      };
+    set();
+    net.sync(8).then(set);
   } else if (k === 'again') {
     duel.foeAgain = true;
     rematch();
   } else if (k === 'lobby') lobby();
-  else play?.hear(k, v);
+  else {
+    play?.hear(k, v);
+    if (k === 'f' && mode === 'result' && play?.net) result();
+  } // финишира, докато гледам резултата
 }
 
 function lobby() {
@@ -1152,7 +1199,8 @@ const TIPS = [
 ];
 const KEYTIPS = ['Стрелките завиват, нагоре е газ, надолу е спирачка. Shift пуска вихъра, V сменя изгледа.', ...TIPS.slice(1)];
 const ROADTIP =
-  'Приближи колата отпред и ѝ присветни с фаровете: ще се дръпне. Минеш ли на косъм, точките растат и вихърът се пълни. Тежък удар е край.';
+    'Приближи колата отпред и ѝ присветни с фаровете: ще се дръпне. Минеш ли на косъм, точките растат и вихърът се пълни. Тежък удар е край.',
+  TWOTIP = 'Твоите ленти са двете вдясно. Отвъд двойната линия колите идват срещу теб и не се дръпват, но там точките са двойни.';
 
 const ctx = () => ({
   fleet,
@@ -1177,15 +1225,23 @@ async function prepare(st, make, sub) {
   end();
   $('w-t').textContent = t(st.name);
   $('w-s').textContent = sub || t(st.sub);
-  $('w-b').style.transform = 'scaleX(0)';
+  const bar = f => {
+    $('w-b').style.transform = `scaleX(${f})`;
+  };
+  bar(0);
+  away = duel ? duo : solo;
   go('wait');
-  const turn = (prepare.n = (prepare.n || 0) + 1),
-    stale = () => mode !== 'wait' || turn !== prepare.n;
+  const n = go.n,
+    stale = () => n !== go.n;
   await new Promise(r => setTimeout(r, 60));
-  await allCars();
+  // вторият файл се чака само ако в него е моята кола, джантите ѝ или колата на другия
+  if ([save.car, tuneOf(save.car).rim, duel?.foe?.car, duel?.foe?.tune.rim].some(id => carOf(id)?.two))
+    await allCars(f => {
+      if (!stale()) bar(f * 0.5);
+    });
   if (stale()) return false;
   const S = await buildStage(R, st.id, QUAL[o.q][1], f => {
-    $('w-b').style.transform = `scaleX(${f * 0.9})`;
+    if (!stale()) bar(f * 0.9);
   });
   if (stale()) {
     S.dispose();
@@ -1194,11 +1250,9 @@ async function prepare(st, make, sub) {
   R.toneMappingExposure = S.L.exp;
   play = make(S);
   play.chase(0, 0);
-  try {
-    await R.compileAsync(S.scene, play.camera);
-  } catch {
-    /* ще се компилират при първия кадър */
-  }
+  busy = R.compileAsync(S.scene, play.camera).catch(() => {}); // при грешка ще се компилират при първия кадър
+  await busy;
+  if (!stale()) busy = null;
   if (stale() || !play) return false;
   save.races++;
   slow = 0;
@@ -1233,17 +1287,26 @@ async function start() {
   input.clear();
   if (st.mode === 'traffic' && save.rec[st.id]?.score) {
     hud.open(play);
-    hud.note(jobs().map(jobText).join('\n'), 5.5, t('Мисии'));
-  } else hud.open(play, t(st.mode === 'traffic' ? ROADTIP : (touched ? TIPS : KEYTIPS)[save.races - 1] || ''));
+    hud.drawer(true, play.t + 5);
+  } // мисиите се показват за 5 секунди
+  else hud.open(play, t(st.two ? TWOTIP : st.mode === 'traffic' ? ROADTIP : (touched ? TIPS : KEYTIPS)[save.races - 1] || ''));
   go('race');
   last = performance.now();
 }
+let away = home; // накъде води „Откажи“ от екрана за изчакване
+let busy = null; // докато материалите се компилират, трасето не бива да се изхвърля
 function end() {
-  if (play) {
-    play.dispose();
-    play = null;
-    dropGeo(fleet, [save.car, tuneOf(save.car).rim]);
+  if (!play) return;
+  const p = play,
+    b = busy;
+  play = busy = null;
+  if (b) {
+    p.quiet();
+    b.then(() => p.dispose());
+    return;
   }
+  p.dispose();
+  dropGeo(fleet, [save.car, tuneOf(save.car).rim]);
 }
 
 function pause() {
@@ -1255,14 +1318,12 @@ function pause() {
   $('p-jobs').replaceChildren(...(play?.traffic ? [jobList(play.watch)] : []));
   $('p-home').firstChild.textContent = play?.traffic ? t('Приключи') : t('Излез');
   store();
-  if (!play?.net) snd.ctx?.suspend?.();
   $('p-on').focus({ preventScroll: true });
 }
 function resume() {
   if (mode !== 'pause') return;
   hud.layout();
   go('race');
-  snd.ctx?.resume?.();
   last = performance.now();
 }
 function nextView() {
@@ -1286,17 +1347,19 @@ for (const [id, fn] of [
   }; // само от клавиатура
 }
 $('p-on').onclick = resume;
+$('p-on').addEventListener('pointerup', () => {
+  if (input.ptr.size) resume();
+}); // с палец върху газта няма click
 $('p-set').onclick = () => {
-  snd.ctx?.resume?.();
   snd.tick();
   settings();
 };
 $('p-again').onclick = () => {
-  snd.ctx?.resume?.();
+  snd.tick();
   start();
 };
 $('p-home').onclick = () => {
-  snd.ctx?.resume?.();
+  snd.tick();
   if (play?.net) duo();
   else if (play?.traffic) {
     play.frozen = true;
@@ -1304,12 +1367,19 @@ $('p-home').onclick = () => {
   } else home();
 };
 document.addEventListener('visibilitychange', () => {
+  snd.sleep(document.hidden);
   if (!document.hidden) look();
   else if (!play?.net) pause();
 });
 $('c').addEventListener('webglcontextlost', e => {
   e.preventDefault();
   pause();
+});
+$('c').addEventListener('webglcontextrestored', () => {
+  // телефонът е взел паметта на картината и я е върнал: отраженията се правят наново
+  plaza?.bake();
+  play?.S.bake();
+  if (play && (mode === 'pause' || mode === 'settings')) draw(0, performance.now());
 });
 
 // --- резултат ---
@@ -1319,10 +1389,13 @@ function result() {
     old = save.rec[id] || {},
     box = $('res'),
     done = play.watch?.done || [],
-    C = cup;
+    C = cup,
+    had = play.paid; // had: онлайн резултатът вече е на екрана и само се допълва
   let from = 0; // колко от монетите са от купата
   if (!r.traffic && !r.net) play.watch.finish(r.place, r.rows.length - 1);
+  if (r.net && !r.time) play.halt();
   play.quiet();
+  input.clear();
   box.replaceChildren();
   box.className = '';
   let rec = '';
@@ -1345,20 +1418,24 @@ function result() {
     box.append(f);
     box.classList.toggle('win', best);
   } else if (r.net) {
-    const won = r.place === 1,
+    const won = r.place === 1 && !r.cut,
       [x, y] = r.rows;
-    box.append(el('h2', '', won ? t('Победа') : t('Загуба')));
+    box.append(el('h2', '', won ? t('Победа') : r.cut ? t('Няма победител') : t('Загуба')));
     box.classList.toggle('win', won);
     const l = el('ol');
     r.rows.forEach((q, i) => {
       const n = el('li', q.me ? 'me' : ''),
         m = el('span', '', q.name + ' ');
       m.append(el('small', '', t(q.car)));
-      n.append(el('span', '', i + 1), m, el('span', '', q.done ? clock(q.t, 2) : q.me ? '' : r.gone ? t('излезе') : t('още кара')));
+      n.append(
+        el('span', '', r.cut ? '' : i + 1),
+        m,
+        el('span', '', q.done ? clock(q.t, 2) : q.me ? '' : r.gone ? (play.cut ? '' : t('излезе')) : t('още кара')),
+      );
       l.append(n);
     });
     box.append(l);
-    rec = x.done && y.done ? t('Разлика {0} сек', dec((y.t - x.t).toFixed(2))) : r.gone ? t('Другият излезе.') : '';
+    rec = r.gone || (x.done && y.done ? t('Разлика {0} сек', dec((y.t - x.t).toFixed(2))) : '');
   } else {
     const alone = r.rows.length === 1,
       who = x => (x.me ? 0 : play.cars.indexOf(x.k) + 1);
@@ -1401,7 +1478,8 @@ function result() {
   }
   const alone = !r.traffic && !r.net && r.rows.length === 1,
     coins = (alone ? 60 : r.coins) + from; // сам на пистата не печели от място
-  save.coins += coins;
+  save.coins += coins - (had || 0);
+  play.paid = coins;
   store();
   // мисиите и задачата за деня вече са платени, тук само се изброяват
   const J = done.filter(a => a.job),
@@ -1436,10 +1514,9 @@ function result() {
         net.send('lobby');
         lobby();
       });
-    for (const b of [again, other]) {
-      b.dataset.net = 1;
-      b.disabled = !!r.gone;
-    }
+    if (duel?.meAgain) again.firstChild.textContent = t('Чакам го');
+    again.disabled = !!r.gone || !!duel?.meAgain;
+    other.disabled = !!r.gone || !r.rows.every(q => q.done); // докато другият кара, трасето не се сменя
     p.append(
       again,
       other,
@@ -1453,9 +1530,29 @@ function result() {
     );
   box.append(w, p);
   purses();
-  snd.coins();
-  go('result');
+  if (had === undefined) {
+    snd.coins();
+    go('result');
+  }
 }
+
+// --- назад ---
+// Копчето на телефона (и Escape): в състезанието е пауза, в менютата предишният екран, а от началото излиза от играта
+function back() {
+  if (mode === 'race') pause();
+  else if (mode === 'pause') resume();
+  else if (mode === 'result') play?.net ? home() : solo();
+  else if (mode === 'wait') away();
+  else if (mode !== 'home') document.querySelector(`#${mode} .back`)?.click();
+}
+const phone = !!document.querySelector('link[rel=manifest]'),
+  hold = () => {
+    if (phone && mode !== 'home' && mode !== 'load' && !history.state?.in) history.pushState({ in: 1 }, '');
+  };
+if (phone)
+  addEventListener('popstate', () => {
+    if (!history.state?.in) back();
+  });
 
 // --- клавиатура ---
 addEventListener('keydown', e => {
@@ -1470,10 +1567,8 @@ addEventListener('keydown', e => {
     if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) pause();
     if ((e.code === 'KeyV' || e.code === 'KeyC') && !e.repeat) nextView();
   } else if (e.repeat) return;
-  else if (e.code === 'Escape') {
-    if (mode === 'pause') resume();
-    else if (['solo', 'garage', 'settings', 'admin', 'duo'].includes(mode)) document.querySelector(`#${mode} .back`).click();
-  } else if (e.code === 'Enter' && document.activeElement === document.body) {
+  else if (e.code === 'Escape') back();
+  else if (e.code === 'Enter' && document.activeElement === document.body) {
     if (mode === 'home') $('h-solo').click();
     else if (mode === 'solo') $('s-go').click();
     else if (mode === 'result') $('res').querySelector('.white')?.click();
@@ -1491,7 +1586,7 @@ addEventListener(
   true,
 );
 addEventListener('blur', () => {
-  input.clear();
+  input.clear(true);
 });
 
 // --- цикъл ---
@@ -1582,7 +1677,9 @@ function loop(now) {
       };
     [fleet] = await Promise.all([
       loadFleet('data/cars.txt', f => bar(two ? f * 0.64 : f)),
-      ...['italic 900 40px SofiaX', '700 40px SofiaX', '500 16px SofiaC'].map(f => document.fonts.load(f, 'Мегдан Megdan 29')),
+      ...['italic 900 40px SofiaX', '700 40px SofiaX', '500 16px SofiaC'].map(f =>
+        Promise.race([document.fonts.load(f, 'Мегдан Megdan 29'), new Promise(r => setTimeout(r, 6000))]).catch(() => {}),
+      ), // и без шрифтове се играе
     ]);
     if (two) await allCars(f => bar(0.64 + f * 0.36));
   } catch (e) {
@@ -1621,9 +1718,19 @@ function loop(now) {
       })
       .catch(() => {});
   }
-  const inv = new URLSearchParams(location.search).get('s');
+  const q = new URLSearchParams(location.search),
+    inv = q.get('s');
+  if (inv) {
+    q.delete('s');
+    try {
+      history.replaceState(history.state, '', location.pathname + (String(q) && '?' + q));
+    } catch {
+      /* вградена страница */
+    }
+  } // при презареждане да не търси старата стая
   if (inv && (await serverInfo()).url) dial(() => net.raw({ t: 'join', code: cyrillic(inv.slice(0, 4)) }));
   if (await cloudSave()) {
+    tidy();
     snd.setMute(save.opt.mute);
     setLang(save.opt.lang || auto());
     if (mode === 'home') home();

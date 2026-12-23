@@ -12,7 +12,10 @@ const MAX = 96,
 const SPEED = [35, 31, 27, 23]; // обичайна скорост на лентата, м/с
 const TWO = [24, 30, 30, 24]; // при насрещно движение: двете леви ленти идват срещу играча
 const WAY = 3.1; // по-близо от това встрани кола ти е на пътя, м
-const REACH = [40, 90, 1.15]; // присветването се вижда най-малко от 40 и най-много от 90 м, иначе от 1,15 сек път
+const REACH = [58, 130, 1.65]; // присветването се вижда най-малко от 58 и най-много от 130 м, иначе от 1,65 сек път
+
+const HAIR = 1.25,
+  NEAR_OK = 2; // разминаване: до 1,25 м между двете коли е на косъм, до 2 м пак се брои, но за по-малко точки
 
 export class Traffic {
   constructor(S, seen = true) {
@@ -34,6 +37,7 @@ export class Traffic {
     this.k = 1; // насрещно точките са двойни
     this.side = 0; // от коя страна е минала последната кола
     this.sideT = 0;
+    this.late = 2; // след колко време ще те изпревари някой, ако караш бавно
     LANES.forEach((_, i) => {
       while (this.next[i] < AHEAD) {
         if (this.fits(i, this.next[i])) this.spawn(i, this.next[i]);
@@ -206,7 +210,7 @@ export class Traffic {
       .sort((a, b) => a.b.length - b.b.length || gap(b.q) - gap(a.q))[0];
     if (!side) {
       c.push = 14;
-      c.off = Math.sign(LANES[c.lane]) * 1.5;
+      c.off = Math.sign(LANES[c.lane]) * (TYPES[c.t].slow ? 1.2 : 1.5);
       c.quick = true;
       return;
     } // крайна лента: качва се на банкета
@@ -223,21 +227,24 @@ export class Traffic {
   }
 
   // d: разстояние от играча по пътя. Връща какво се е случило: near на косъм, gate между две коли, by профучала насрещна, horn, hit, crash
-  step(dt, me) {
-    const v = me.vf * Math.cos(me.vd - me.rh),
-      ev = [];
+  // over: след удара колите само си карат нататък, без случки и точки
+  step(dt, me, over = false) {
+    const v = me.sp * Math.cos(me.vd - me.rh),
+      ev = []; // с колко напредвам по пътя, накъдето и да сочи носът
     this.time += dt;
-    this.dist += Math.max(0, v) * dt;
-    this.k = this.two && me.l > 0.4 ? 2 : 1;
-    if (this.k > 1) this.anti += Math.max(0, v) * dt;
-    this.score += Math.max(0, v) * dt * (v > 28 ? v / 42 : 0.3) * this.k;
+    if (!over) {
+      this.dist += Math.max(0, v) * dt;
+      this.k = this.two && me.l > 0.4 ? 2 : 1;
+      if (this.k > 1) this.anti += Math.max(0, v) * dt;
+      this.score += Math.max(0, v) * dt * (v > 28 ? v / 42 : 0.3) * this.k;
+    }
     if (this.sideT > 0) this.sideT -= dt;
     if (this.comboT > 0 && (this.comboT -= dt) <= 0) this.combo = 0;
 
     // нови коли: с пътя стават по-гъсти
     const gapK = clamp(1 - this.dist / 9000, 0, 1);
     for (let i = 0; i < 4; i++) {
-      this.next[i] -= (v - this.speed[i] * this.dir(i)) * dt;
+      this.next[i] -= Math.max(0, v - this.speed[i] * this.dir(i)) * dt; // и да спреш, пътят отпред не се изпразва
       if (this.next[i] < AHEAD && this.list.length < MAX) {
         const d = Math.max(this.next[i], AHEAD - 30);
         if (this.fits(i, d)) this.spawn(i, d);
@@ -245,47 +252,59 @@ export class Traffic {
       }
     }
 
+    // караш ли бавно, другите идват отзад и те изпреварват
+    if (v < 20 && (this.late -= dt) <= 0) {
+      this.late = 1 + Math.random() * 2.2;
+      const i = this.two ? 2 + Math.floor(Math.random() * 2) : Math.floor(Math.random() * 4);
+      if (this.list.length < MAX && this.list.every(c => (c.lane !== i && c.to !== i) || Math.abs(c.d + 42) > 26)) {
+        this.spawn(i, -42);
+        const c = this.list.at(-1);
+        c.v = Math.min(c.v, 26);
+      }
+    }
+
     for (const c of this.list) {
       // следва колата отпред
       let front = 1e9,
-        fv = 0,
-        hard = 8;
+        fv = 0;
       for (const o of this.list)
-        if (o !== c && (o.lane === c.lane || o.to === c.lane || o.lane === c.to)) {
+        if (o !== c && (o.lane === c.lane || o.to === c.lane || o.lane === c.to || o.to === c.to)) {
           const g = (o.d - c.d) * c.dir - (TYPES[o.t].L + TYPES[c.t].L) / 2;
           if (g > -2 && g < front) {
             front = g;
             fv = o.v;
           }
         }
-      if (c.dir > 0 && c.d < 0 && Math.abs(c.l - me.l) < 2.4) {
-        const g = -c.d - (me.dim.L + TYPES[c.t].L) / 2;
+      if (c.d * c.dir < 0 && (c.dir > 0 || over) && Math.abs(c.l - me.l) < 2.4) {
+        const g = Math.abs(c.d) - (me.dim.L + TYPES[c.t].L) / 2;
         if (g > -2 && g < front) {
           front = g;
-          fv = Math.max(0, v);
-          hard = 17;
+          fv = Math.max(0, v * c.dir);
         }
       } // спрял си пред него
       const v0 = c.v0 + (c.push || 0),
-        want = front < 14 + c.v * 0.5 ? Math.min(v0, fv + (front - 9) * 0.4) : v0,
+        want = front < 14 + c.v * 0.5 ? Math.max(0, Math.min(v0, fv + (front - 9) * 0.4)) : v0,
         was = c.v;
+      const hard = clamp((1.3 * (c.v * c.v - fv * fv)) / (2 * Math.max(1, front - 4)), 8, 17); // колко силно трябва да спре
       c.v += clamp(want - c.v, -hard * dt, (c.push > 0 ? 8 : 2.5) * dt);
       c.push = 0;
       c.brake += ((c.v < was - 0.01 && want < c.v - 0.5 ? 1 : 0) - c.brake) * Math.min(1, dt * 8);
       // смяна на лента, винаги с мигач
       c.wait -= dt;
+      const stuck = c.dir > 0 && c.d < 0 && c.v < 14 && c.lane === c.to && Math.abs(c.l - me.l) < 2.4; // чака зад теб: заобикаля
+      if (stuck) c.wait = Math.min(c.wait, 0.5);
       if (c.lane === c.to && c.wait < 0) {
         c.wait = 6 + Math.random() * 16;
         const to = c.lane + (Math.random() < 0.5 ? 1 : -1);
         if (
           this.own(c, to) &&
           !(this.fast(to) && TYPES[c.t].slow) &&
-          c.d > (c.dir > 0 ? 60 : 340) &&
+          (stuck || c.d > (c.dir > 0 ? 60 : 340)) &&
           this.list.every(o => o === c || (o.lane !== to && o.to !== to) || Math.abs(o.d - c.d) > 24)
         ) {
           c.to = to;
-          c.sig = 1.3;
-        }
+          c.sig = stuck ? 0.5 : 1.3;
+        } else if (stuck) c.wait = 0.4;
       }
       if (c.flee > 0) {
         c.flee -= dt;
@@ -311,6 +330,10 @@ export class Traffic {
       c.hi = c.dir < 0 && c.d > 0 && c.d < 330 && Math.abs(c.l - me.l) < WAY && (this.time * 4.2 + c.vr * 0.13) % 1 < 0.55 ? 1 : 0; // насрещната ти присветва, че си в нейната лента
       c.roll = (c.roll + c.v * dt) % 400;
 
+      if (over) {
+        if (c.hit) c.hit = Math.max(0, c.hit - dt);
+        continue;
+      }
       // удар или разминаване
       const T = TYPES[c.t],
         dl = me.l - c.l,
@@ -338,7 +361,8 @@ export class Traffic {
           c.hit = 0.5;
         } else if (Math.abs(close) > 12) {
           ev.push({ k: 'crash', p: 1, c });
-          if (close > 0) c.v += close * 0.35 * c.dir;
+          if (close > 0) c.v = Math.max(-14, c.v + close * 0.35 * c.dir);
+          c.v0 = c.push = 0;
           c.hit = 9;
         } else {
           // лек удар отзад или отпред
@@ -370,15 +394,16 @@ export class Traffic {
           }
         }
         if (c.dir < 0 && gap < 4.6 && close > 40) ev.push({ k: 'by', gap, sg: -sd });
-        if (gap < 1.25 && close > 7) {
+        if (gap < NEAR_OK && close > 7) {
           this.combo = Math.min(9, this.combo + 1);
           this.comboT = 4;
           this.near++;
           this.best = Math.max(this.best, this.combo);
-          const pts = Math.round((60 + 90 * clamp(1.2 - gap, 0, 1)) / 10) * 10 * this.combo * this.k;
+          const hair = gap < HAIR,
+            pts = (hair ? Math.round((60 + 90 * clamp(1.2 - gap, 0, 1)) / 10) * 10 : 40) * this.combo * this.k; // колкото по-близо, толкова повече точки
           this.score += pts;
-          me.boost = Math.min(1, me.boost + 0.13);
-          ev.push({ k: 'near', pts, combo: this.combo, sg: -sd, big: !!T.slow, anti: c.dir < 0 });
+          me.boost = Math.min(1, me.boost + (hair ? 0.13 : 0.08));
+          ev.push({ k: 'near', hair, pts, combo: this.combo, sg: -sd, big: !!T.slow, anti: c.dir < 0 });
           if (gap < 0.35 && Math.random() < 0.5) ev.push({ k: 'horn' }); // подплашеният свири
         }
       }

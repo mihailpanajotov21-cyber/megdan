@@ -61,6 +61,8 @@ const EN = {
   Насрещно: 'Oncoming',
   'Двете леви ленти идват срещу теб. Монетите са двойни, а насрещно и точките.':
     'The two left lanes come at you. Double coins, and double points on that side.',
+  'Твоите ленти са двете вдясно. Отвъд двойната линия колите идват срещу теб и не се дръпват, но там точките са двойни.':
+    'Your lanes are the two on the right. Past the double line the cars come at you and will not move over, but points are double there.',
   // мисии, задача за деня, купи
   Мисии: 'Missions',
   '{0} от {1}': '{0} of {1}',
@@ -247,6 +249,8 @@ const EN = {
   'Последна обиколка. {0}': 'Final lap. {0}',
   '{0}, най-бърза': '{0}, fastest',
   'На косъм, {0} поред': 'Near miss, {0} in a row',
+  Наблизо: 'Close',
+  'Наблизо, {0} поред': 'Close, {0} in a row',
   'На косъм': 'Near miss',
   'Победа!': 'You win!',
   'Втори!': 'Second!',
@@ -278,6 +282,7 @@ const EN = {
   'Отзад отдалече': 'Far behind',
   'От капака': 'Bonnet',
   'От шофьорското място': "Driver's seat",
+  'От небето': 'From the sky',
   'Бате Сашо': 'Big Sasho',
   'Кольо Гумата': 'Kolyo the Tyre',
   'Леля Мара': 'Auntie Mara',
@@ -296,7 +301,7 @@ const EN = {
   'Обратно на пътя': 'Back on the road',
   'Финал!': 'Finish!',
   'Другият финишира': 'Your opponent finished',
-  'Другият излезе': 'Your opponent left',
+  'Връзката с другия се губи': 'Losing your opponent’s signal',
   'Дупка!': 'Pothole!',
   Локва: 'Puddle',
   'Порив отдясно': 'Gust from the right',
@@ -348,15 +353,16 @@ const EN = {
   'Влязъл си': 'Signed in',
   Влез: 'Sign in',
   // админ
-  'Отключи всички коли': 'Unlock all cars',
-  'Всички коли са твои.': 'Every car is yours.',
+  'Всичко е отключено: колите, боята, джантите, лентите, стикерите и частите. Остава твое и след изхода.':
+    'Everything is unlocked: cars, paint, rims, stripes, stickers and parts. It stays yours after you sign out.',
+  'Всичко е отключено и се запазва само.': 'Everything is unlocked and saves itself.',
+  'Степен {0} от 3. Сменя се с докосване.': 'Level {0} of 3. Tap to change it.',
   'Добави 10 000': 'Add 10,000',
   'Сега имаш {0} монети и след изхода.': 'You now have {0} coins, even after you sign out.',
   'Скрий кадрите': 'Hide frame rate',
   'Покажи кадрите': 'Show frame rate',
   'Излез от админ': 'Sign out',
-  'Монетите са безкрайни, докато си в админ: купуваш, без да се вадят.': 'Coins are endless while you are signed in: buying takes nothing away.',
-  'Монети и коли': 'Coins and cars',
+  Монети: 'Coins',
   'Скорост|кадри': 'Performance',
   'Кадри в секунда и колко тежи картината, по време на каране.': 'Frames per second and how heavy the picture is, while driving.',
   'Отпечатък на паролата': 'Password fingerprint',
@@ -376,8 +382,8 @@ const EN = {
   'Паролата е запазена. Не я забравяй, няма как да се види отново.': 'Password saved. Do not forget it, it cannot be shown again.',
   'Грешна парола.': 'Wrong password.',
   'Въведи паролата си.': 'Enter your password.',
-  'Още няма парола. Измисли я сега: поне 8 знака. Който я знае, има безкрайни монети.':
-    'No password yet. Make one now, at least 8 characters. Whoever knows it has endless coins.',
+  'Още няма парола. Измисли я сега: поне 8 знака. Който я знае, отключва всичко.':
+    'No password yet. Make one now, at least 8 characters. Whoever knows it unlocks everything.',
   // двама онлайн
   Равни: 'Equal',
   Истински: 'Real',
@@ -406,6 +412,8 @@ const EN = {
   'В тази стая вече сте двама.': 'That room already has two players.',
   'Сървърът е пълен. Пробвай след малко.': 'The server is full. Try again shortly.',
   'Другият излезе.': 'Your opponent left.',
+  'Другият изгуби връзка.': 'Your opponent lost the connection.',
+  'Пробвай пак': 'Try again',
   'Връзката прекъсна.': 'The connection dropped.',
   'Ти: {0}. Другият: {1}.': 'You: {0}. Opponent: {1}.',
   'Другият е със стара версия. Нека затвори играта и пак да я отвори.':
@@ -432,6 +440,7 @@ const EN = {
   Изминато: 'Distance',
   'Разминавания на косъм': 'Near misses',
   Победа: 'Victory',
+  'Няма победител': 'No winner',
   Загуба: 'Defeat',
   излезе: 'left',
   'още кара': 'still driving',

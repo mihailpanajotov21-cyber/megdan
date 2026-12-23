@@ -31,45 +31,43 @@ export class Input {
     this.road = false; // „Между колите“: има бутон за фаровете
     this.gasAt = 0; // кога е натисната газта, за точния старт
     this.q = { W: 800, H: 400, u: 1, sl: 0, sr: 0, sb: 0 };
-    const pos = e => {
-      const [x, y] = this.map(e.clientX, e.clientY);
-      return { x, y };
-    };
+    // Пръстите се следят по целия екран и през цялото време: който е сложил палец на газта още докато се зарежда, тръгва с газ
+    addEventListener(
+      'pointerdown',
+      e => {
+        if (e.target.closest?.('button, a, input, textarea, .sld')) return;
+        const [x, y] = this.map(e.clientX, e.clientY);
+        this.ptr.set(e.pointerId, { x, y });
+      },
+      true,
+    );
+    addEventListener(
+      'pointermove',
+      e => {
+        const p = this.ptr.get(e.pointerId);
+        if (!p) return;
+        if (e.pointerType === 'mouse' && !e.buttons)
+          this.ptr.delete(e.pointerId); // пусната е извън прозореца
+        else [p.x, p.y] = this.map(e.clientX, e.clientY);
+      },
+      true,
+    );
+    for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => this.ptr.delete(e.pointerId), true);
     el.addEventListener('pointerdown', e => {
       e.preventDefault();
-      const p = pos(e),
-        left = p.x < this.q.W * 0.46,
-        z = this.zones().flash,
-        m = 7 * this.q.u;
       try {
         el.setPointerCapture(e.pointerId);
       } catch {
         /* стар браузър */
       }
-      this.ptr.set(e.pointerId, {
-        left,
-        flash: this.road && p.x < z.x + z.w + m && p.y > z.y - m && p.y < z.y + z.h + m,
-        x: p.x,
-        y: p.y,
-        x0: p.x,
-        s0: 0,
-      });
     });
-    el.addEventListener('pointermove', e => {
-      const o = this.ptr.get(e.pointerId);
-      if (!o) return;
-      const p = pos(e);
-      o.x = p.x;
-      o.y = p.y;
-    });
-    const up = e => this.ptr.delete(e.pointerId);
-    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, up);
     el.addEventListener('contextmenu', e => e.preventDefault());
     el.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   }
 
-  clear() {
-    this.ptr.clear();
+  // Пуска всичко. Пръстите, които още са на стъклото, остават, освен при gone: прозорецът вече не е отпред и няма да се разбере кога са вдигнати
+  clear(gone) {
+    if (gone) this.ptr.clear();
     this.key = {};
     this.out.s = this.out.g = this.out.b = this.out.n = this.out.h = 0;
   }
@@ -159,20 +157,40 @@ export class Input {
       n = k.n ? 1 : this.pad.n,
       h = k.h ? 1 : this.pad.h;
     this.held = { l: false, r: false, g: false, b: false, both: false, n: false, h: false };
+    const { W, H, u } = this.q,
+      f = z.flash,
+      wheel = this.opt.steer === 'wheel';
     for (const p of this.ptr.values()) {
-      if (p.flash) {
-        h = 1;
-        this.held.h = true;
-      } else if (p.left) {
-        if (this.opt.steer === 'wheel') s = clamp(((p.x0 - p.x) / (72 * this.q.u)) * sens, -1, 1);
-        else if (this.opt.steer !== 'tilt' || !this.tiltOn) {
+      if (!p.on) {
+        // стъпва върху педал или стрелка; горе и в средата няма нищо, там пръстът не пипа колата
+        p.left = p.x < W * 0.46;
+        if (
+          p.left
+            ? p.y < (this.road && p.x < f.x + f.w ? f.y - 34 * u : H * 0.28)
+            : p.x < z.brake.x - 70 * u || p.y < (p.x < z.boost.x - 30 * u ? z.brake.y - 46 * u : z.boost.y - 26 * u)
+        )
+          continue;
+        p.on = true;
+      }
+      if (p.left) {
+        // фаровете или стрелките: според това къде е палецът сега; воланът, веднъж хванат, си остава волан
+        if (this.road && !p.whl && p.x < f.x + f.w + 7 * u && p.y > f.y - 34 * u && p.y < f.y + f.h + 7 * u) {
+          h = 1;
+          this.held.h = true;
+        } else if (wheel) {
+          if (!p.whl) {
+            p.whl = true;
+            p.x0 = p.x;
+          }
+          s = clamp(((p.x0 - p.x) / (72 * u)) * sens, -1, 1);
+        } else if (this.opt.steer !== 'tilt' || !this.tiltOn) {
           s = p.x < z.arrows.x + z.arrows.w / 2 ? 1 : -1;
           d = 1;
           this.held[s > 0 ? 'l' : 'r'] = true;
         }
       } else {
-        const m = 10 * this.q.u;
-        if (p.y < z.gas.y - m * 0.3) {
+        const m = 10 * u;
+        if (p.y < z.gas.y - m * 0.3 && p.x > z.boost.x - 30 * u) {
           n = 1;
           g = 1;
           this.held.n = this.held.g = true;

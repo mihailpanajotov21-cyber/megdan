@@ -386,7 +386,8 @@ const T = {
 };
 
 // Сваля и разопакова файл с мрежи. into: добавя колите към вече заредените
-export async function loadFleet(url, onProgress, into) {
+// into: към кои коли да се добавят; ready: изчаква се, преди да се разопакова
+export async function loadFleet(url, onProgress, into, ready) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(r.status);
   const total = +r.headers.get('content-length') || 0,
@@ -400,6 +401,7 @@ export async function loadFleet(url, onProgress, into) {
     got += value.length;
     onProgress?.(total && total >= got ? got / total : Math.min(0.96, got / (into ? 2e6 : 3.6e6)));
   }
+  await ready?.();
   const t = await new Blob(parts).text(),
     bin = Uint8Array.from(atob(t.slice(t.indexOf('\n') + 1).trim()), c => c.charCodeAt(0));
   const b = new Uint8Array(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());

@@ -50,7 +50,7 @@ export const LOOK = {
     rock: '#a59a86',
     top: '#ab9447',
     low: '#978a6c',
-    floor: -1.6,
+    floor: -2.7,
     rim: 'floor',
     ring: { hs: 0.42, peak: [0.9, -0.3], seed: 5 },
     sea: 'field',

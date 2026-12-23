@@ -214,7 +214,7 @@ export const STAGES = [
   {
     id: 'magistralata',
     mode: 'traffic',
-    sh: 1.7,
+    sh: 0.55,
     far: 150,
     cell: 12.5,
     name: 'Магистралата',
@@ -232,7 +232,7 @@ export const STAGES = [
     id: 'nasreshto',
     mode: 'traffic',
     two: 1,
-    sh: 1.7,
+    sh: 0.55,
     far: 150,
     cell: 12.5,
     name: 'Насрещно',

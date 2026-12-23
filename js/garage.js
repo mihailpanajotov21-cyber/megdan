@@ -20,6 +20,7 @@ export class Plaza {
   constructor(R, fleet) {
     this.R = R;
     this.fleet = fleet;
+    this.bake = () => Wd.bakeEnv();
     const Wd = makeWorld(R, { envSize: 256, sun: [-0.7, 0.3, 0.62], peak: [0.2, -0.97] }),
       s = (this.scene = Wd.scene);
     Wd.key.castShadow = false;
@@ -223,6 +224,25 @@ const PRICE = { paint: 100, rim: 500, rimC: 80, cal: 60, strC: 60, num: 100, par
 // Частите струват повече при по-скъпите коли: безплатните плащат основната цена, най-скъпата три пъти по толкова
 const partOf = (id, step) => Math.round((PRICE.part[step] * (1 + carOf(id).price / 12000)) / 50) * 50;
 const PART = { e: ['Двигател', 'Ускорение и максимална скорост'], t: ['Гуми', 'Сцепление в завоите и при спиране'] };
+// Админ: всички коли, бои, джанти, ленти, стикери и части стават твои наведнъж.
+// save.adm помни кои коли вече са получили частите, за да остане свалената после степен
+export function unlock() {
+  save.cars = CARS.map(c => c.id);
+  for (const c of CARS) {
+    save.own[c.id] = [
+      'num',
+      ...FINS.map(f => 'fin' + f.id),
+      ...CARS.map(k => 'rim' + k.id),
+      ...STRIPES.map(s => 'str' + s.id),
+      ...STICKERS.map(s => 'stk' + s.id),
+    ];
+    if (!save.adm.includes(c.id)) {
+      save.up[c.id] = { e: 3, t: 3 };
+      save.adm.push(c.id);
+    }
+  }
+  store();
+}
 const BARS = [
   ['a', 'Ускорение', c => (c.a - 11) / 7.6],
   ['v', 'Скорост', c => (c.v - 74) / 35],
@@ -278,7 +298,7 @@ export class GarageUI {
       id = this.id,
       L = [],
       add = (n, p, k) => L.push({ n, p, k });
-    if (d.paint && d.paint !== b.paint) add(t('Боя'), PRICE.paint);
+    if (d.paint && d.paint !== b.paint && d.paint !== carOf(id).c) add(t('Боя'), PRICE.paint); // фабричният цвят е безплатен
     if (d.paint && d.fin && d.fin !== 'gloss' && d.fin !== b.fin && !owns(id, 'fin' + d.fin)) {
       const f = FINS.find(f => f.id === d.fin);
       add(t(f.name), f.price, 'fin' + d.fin);
@@ -465,6 +485,10 @@ export class GarageUI {
       keep = P.scrollTop,
       same = this.last === this.tab;
     this.last = this.tab;
+    if (admin.on && this.mine && this.changed()) {
+      save.tune[id] = { ...d };
+      store();
+    } // в админ всичко е отключено и се запазва без „Купи“
     if (!this.mine && this.tab !== 'cars') this.tab = 'cars';
     $('g-name').textContent = t(c.name);
     $('g-tag').textContent = t(c.tag);
@@ -564,7 +588,7 @@ export class GarageUI {
     } else if (this.tab === 'cal') {
       L.push(
         el('p', 'lbl', t('Цвят на спирачките зад джантите')),
-        this.swatches(CALC, d.cal || CALC[0], v => this.set('cal', v)),
+        this.swatches(CALC, d.cal || CALC[0], v => this.set('cal', v === CALC[0] ? undefined : v)),
       );
     } else if (this.tab === 'str') {
       L.push(
@@ -577,7 +601,9 @@ export class GarageUI {
       if (d.str)
         L.push(
           el('p', 'lbl', t('Цвят на лентите')),
-          this.swatches(['#fbf5f1', ...PAINTS.filter(p => p !== '#fbf5f1')], d.strC || '#fbf5f1', v => this.set('strC', v)),
+          this.swatches(['#fbf5f1', ...PAINTS.filter(p => p !== '#fbf5f1')], d.strC || '#fbf5f1', v =>
+            this.set('strC', v === '#fbf5f1' ? undefined : v),
+          ),
         );
     } else if (this.tab === 'num') {
       const n = d.num ?? -1,
@@ -640,14 +666,22 @@ export class GarageUI {
           el(
             'span',
             '',
-            u[k] < 3 ? t('Степен {0} от 3. Следващата е {1} и дава до 2%.', u[k], money(partOf(id, u[k]))) : t('Готово, повече няма накъде.'),
+            admin.on
+              ? t('Степен {0} от 3. Сменя се с докосване.', u[k])
+              : u[k] < 3
+                ? t('Степен {0} от 3. Следващата е {1} и дава до 2%.', u[k], money(partOf(id, u[k])))
+                : t('Готово, повече няма накъде.'),
           ),
           e,
         );
-        b.disabled = u[k] >= 3;
+        b.disabled = u[k] >= 3 && !admin.on;
         b.onclick = () => {
-          this.part = k;
           this.snd.tick();
+          if (admin.on) {
+            u[k] = (u[k] + 1) % 4;
+            save.up[id] = u;
+            store();
+          } else this.part = k;
           this.draw();
         };
         L.push(b);
@@ -679,6 +713,10 @@ export class GarageUI {
     N.hidden = Y.hidden = false;
     lab(t('Купи'));
     let price = 0;
+    if (admin.on && this.mine) {
+      N.hidden = Y.hidden = true;
+      return sum(0, t('Всичко е отключено и се запазва само.'));
+    }
     if (!this.mine) sum((price = c.price), t('Купуваш {0}', t(c.name)));
     else if (this.tab === 'parts' && this.part) {
       const u = upOf(this.id);

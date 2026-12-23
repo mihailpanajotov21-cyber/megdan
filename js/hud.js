@@ -1,10 +1,14 @@
 // Екранът по време на каране: място, обиколка, скорост, вихър, карта, бутони
 import { clamp } from './race.js';
 import { money } from './store.js';
+import { jobs, jobText, jobPart, jobPay } from './goals.js';
 import { t as tr, dec } from './lang.js';
 
 const $ = i => document.getElementById(i);
-export const clock = (t, d = 1) => `${Math.floor(t / 60)}:${dec((t % 60).toFixed(d).padStart(3 + d, '0'))}`;
+export const clock = (t, d = 1) => {
+  const q = Math.round(t * 10 ** d) / 10 ** d;
+  return `${Math.floor(q / 60)}:${dec((q % 60).toFixed(d).padStart(3 + d, '0'))}`;
+}; // първо закръгля, за да няма 0:60,0
 const pop = (e, c) => {
   e.classList.remove(c);
   void e.offsetWidth;
@@ -43,6 +47,8 @@ export class Hud {
     this.input = input;
     this.e = Object.fromEntries(
       [
+        'jobs',
+        'joblist',
         'pos',
         'of',
         'l1',
@@ -72,7 +78,54 @@ export class Hud {
     this.txt = {};
     this.until = 0;
     this.frames = [];
+    // С палец върху газта няма click, затова се хваща самото докосване
+    this.e.jobs.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      this.drawer(!this.dr);
+    });
+    this.e.jobs.onclick = e => {
+      if (!e.detail) this.drawer(!this.dr);
+    };
+    this.e.hint.addEventListener('pointerdown', () => this.note('', 0));
   }
+
+  // Мисиите между колите: чекмедже най-горе. В началото се показва за малко, после се прибира само; отваря се и се затваря с докосване
+  drawer(open, till = Infinity) {
+    this.dr = open;
+    this.drT = till;
+    this.e.jobs.classList.toggle('open', open);
+    this.e.jobs.setAttribute('aria-expanded', open);
+    if (open) {
+      if (this.txt.hint) this.note('', 0);
+      this.jobT = 0;
+      this.jobRows();
+    }
+    this.crowd();
+  }
+  jobRows() {
+    // докъде е стигнала всяка мисия в сегашното каране
+    const L = jobs(),
+      W = this.play.watch,
+      box = this.e.joblist;
+    while (box.children.length < L.length) {
+      const r = document.createElement('span');
+      r.className = 'job';
+      r.append(document.createElement('span'), document.createElement('em'));
+      box.append(r);
+    }
+    L.forEach((j, i) => {
+      const r = box.children[i],
+        q = jobPart(j, W),
+        a = jobText(j),
+        b = q.part > 0 ? q.text : '+' + money(jobPay(j));
+      if (r.firstChild.textContent !== a) r.firstChild.textContent = a;
+      if (r.lastChild.textContent !== b) r.lastChild.textContent = b;
+      r.style.setProperty('--v', q.part.toFixed(3));
+    });
+  }
+  crowd() {
+    this.e.race.classList.toggle('hinted', !!this.txt.hint || !!this.dr);
+  } // горе има табелка: другите надписи слизат под нея
 
   set(k, v) {
     if (this.txt[k] !== v) {
@@ -110,6 +163,8 @@ export class Hud {
     this.e.race.classList.remove('fin');
     this.e.race.classList.toggle('road', (this.input.road = !!play.traffic));
     this.e.near.replaceChildren();
+    this.e.jobs.hidden = !play.traffic;
+    this.drawer(false);
     const c = this.e.map,
       d = Math.min(2, devicePixelRatio || 1),
       w = c.clientWidth || 130,
@@ -144,7 +199,7 @@ export class Hud {
     const b = document.createElement('b');
     b.textContent = title || '';
     this.e.hint.replaceChildren(...(title ? [b, text] : [text]));
-    this.e.race.classList.toggle('hinted', !!text);
+    this.crowd();
     this.e.hint.classList.toggle('gold', !!title);
   }
   award(a) {
@@ -177,11 +232,17 @@ export class Hud {
   lap(l, of, t, best) {
     if (l < of) this.say(l === of - 1 ? tr('Последна обиколка. {0}', clock(t, 2)) : best ? tr('{0}, най-бърза', clock(t, 2)) : clock(t, 2), 2.2);
   }
-  near(pts, combo) {
+  near(pts, combo, hair) {
     const n = document.createElement('div');
     n.innerHTML = '<b></b><span></span>';
     n.firstChild.textContent = '+' + pts;
-    n.lastChild.textContent = combo > 1 ? tr('На косъм, {0} поред', combo) : tr('На косъм');
+    n.lastChild.textContent = hair
+      ? combo > 1
+        ? tr('На косъм, {0} поред', combo)
+        : tr('На косъм')
+      : combo > 1
+        ? tr('Наблизо, {0} поред', combo)
+        : tr('Наблизо');
     this.e.near.replaceChildren(n);
     this.got();
   }
@@ -243,6 +304,13 @@ export class Hud {
     if (p.t > 0 && !m.done && !this.until)
       this.set('msg', p.traffic?.k > 1 ? tr('Насрещно, точките са двойни') : m.dr ? tr('Плъзгане') : m.draft > 0.5 ? tr('Въздушна струя') : '');
     if (this.txt.hint && p.t > this.hintT) this.note('', 0);
+    if (this.dr) {
+      if (p.t > this.drT) this.drawer(false);
+      else if ((this.jobT -= dt) < 0) {
+        this.jobT = 0.25;
+        this.jobRows();
+      }
+    }
     if (!p.traffic && (this.mapT -= dt) < 0) {
       this.mapT = 0.07;
       this.drawMap();

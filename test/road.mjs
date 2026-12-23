@@ -6,7 +6,7 @@ import { drive } from '../js/ai.js';
 import { Traffic } from '../js/traffic.js';
 import { CARS } from '../js/cars.js';
 const cfg = STAGES.find(s => s.id === (process.env.ST || 'magistralata')), P = makePath(cfg);
-const S = { cfg, P, h: P.w / 2, wall: P.w / 2 + 1.7, bank: i => clamp(P.k[i] * 5, -.065, .065), things: [], scene: { add() {} }, at: (i, l, u = 0) => new THREE.Vector3(P.x[i] + Math.cos(P.h[i]) * l, P.y[i] + u, P.z[i] - Math.sin(P.h[i]) * l) };
+const S = { cfg, P, h: P.w / 2, wall: P.w / 2 + cfg.sh, bank: i => clamp(P.k[i] * 5, -.065, .065), things: [], scene: { add() {} }, at: (i, l, u = 0) => new THREE.Vector3(P.x[i] + Math.cos(P.h[i]) * l, P.y[i] + u, P.z[i] - Math.sin(P.h[i]) * l) };
 const run = (nerve, react) => {
   const m = new Racer(CARS[0], { L: 4.5, wb: 2.6 }, S, 0); m.put(200, -2, 27); m.boost = .3;
   const T = new Traffic(S, false), dt = 1 / 120; let n = 0, tl = -2, look = 0, crash = null, hits = 0, t = 0;

@@ -4,6 +4,7 @@ import { t as tr } from './lang.js';
 import { noiseTex, makeTerrain } from './world.js';
 import { makePath, rng, STEP, STAGES } from './track.js';
 import { LOOK, RELIEF } from './looks.js';
+import { skirt } from './race.js';
 import { skyUniforms, skyMat, terrainMat, roadMat, seaMat } from './mats.js';
 import { addThings } from './props.js';
 import { dress } from './dress.js';
@@ -54,7 +55,8 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
   key.position.copy(L.kd ? V(...L.kd).normalize() : sun);
   scene.add(key);
   if (L.night) scene.add(new THREE.HemisphereLight('#ffb877', '#20150c', 0.55 * L.night + (L.night < 1 ? 0.25 : 0)));
-  {
+  S.bake = () => {
+    // отраженията в боята; наново, ако телефонът изгуби картината
     const pm = new THREE.PMREMGenerator(renderer),
       es = new THREE.Scene(),
       n = L.night || 0;
@@ -78,6 +80,7 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
       }
     const v = U.disc.value;
     U.disc.value = 0;
+    S.env?.dispose();
     S.env = pm.fromScene(es, 0, 0.1, 12000, { size: 256 });
     U.disc.value = v;
     scene.environment = S.env.texture;
@@ -88,7 +91,8 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
         o.geometry.dispose();
         o.material.dispose();
       }
-  }
+  };
+  S.bake();
   onStep(0.1);
   await breathe();
 
@@ -190,11 +194,14 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
     const edge = L.rim === 'up' && !inWater ? n.y + L.rimY : L.rim === 'deep' || inWater ? Math.min(y, floorY - 4) : (floorY ?? n.y + L.floor);
     y = mix(y, edge, ss(FAR * 0.64, FAR, n.d));
     const f = Math.max(flat(n.i), id === 'karierata' ? 0.75 : 0); // край старта и финала е равно, там стои публиката; в кариерата склонът почва зад стените
-    return mix(n.y - 0.8, y, ss(e0 - 1.5 + f * 4, e0 + 9 + f * 7, n.d));
+    const sd = (x - P.x[n.i]) * Math.cos(P.h[n.i]) - (zz - P.z[n.i]) * Math.sin(P.h[n.i]); // под пътя земята е наклонена като него
+    return mix(n.y - S.bank(n.i) * Math.max(-wl - 6, Math.min(wl + 6, sd)) - 0.8, y, ss(e0 - 1.5 + f * 4, e0 + 9 + f * 7, n.d));
   };
+  S.bank = i => Math.max(-0.065, Math.min(0.065, P.k[i] * 5));
+  let ground = () => null; // височината на готовия терен, за да не висят и да не потъват дърветата
   S.heightAt = (x, zz) => {
     const n = near(x, zz, 200);
-    return { y: height(n, x, zz), n };
+    return { y: ground(x, zz) ?? height(n, x, zz), n };
   };
 
   // --- терен на парчета
@@ -225,6 +232,40 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
         await breathe();
       }
     }
+    // триъгълникът под дадена точка: трите му върха и колко тежи всеки
+    const tri = (x, zz) => {
+      const u = (x - x0) / cell,
+        v = (zz - z0) / cell,
+        a = Math.floor(u),
+        b = Math.floor(v),
+        f = u - a,
+        g = v - b,
+        o = b * W + a;
+      if (a < 0 || b < 0 || a >= nx || b >= nzz) return null;
+      return f + g <= 1 ? [o, o + 1, o + W, 1 - f - g, f, g] : [o + W + 1, o + W, o + 1, f + g - 1, 1 - f, 1 - g];
+    };
+    // клетките са едри и склонът може да легне върху банкета: там земята се сваля, докато се скрие под пътя
+    for (let k = 0, bad = 1; bad && k < 12; k++) {
+      bad = 0;
+      for (let i = 0; i < P.n; i++)
+        for (let j = -8; j <= 8; j++) {
+          const l = (j / 8) * (wl + 0.4),
+            t = tri(P.x[i] + Math.cos(P.h[i]) * l, P.z[i] - Math.sin(P.h[i]) * l);
+          if (!t) continue;
+          const [a, b, c, p, q2, r2] = t,
+            over = H[a] * p + H[b] * q2 + H[c] * r2 - (P.y[i] - S.bank(i) * l - skirt(Math.abs(l) - h, wl - h) - 0.13);
+          if (over < 0.005) continue;
+          const m = over / (p * p + q2 * q2 + r2 * r2);
+          H[a] -= m * p;
+          H[b] -= m * q2;
+          H[c] -= m * r2;
+          bad++;
+        }
+    }
+    ground = (x, zz) => {
+      const t = tri(x, zz);
+      return !t || D[t[0]] > 990 || D[t[1]] > 990 || D[t[2]] > 990 ? null : H[t[0]] * t[3] + H[t[1]] * t[4] + H[t[2]] * t[5];
+    };
     const n = G + 1;
     for (let cj = 0; cj < nzz; cj += G)
       for (let ci = 0; ci < nx; ci += G) {
@@ -281,7 +322,6 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
   await breathe();
 
   // --- път
-  S.bank = i => Math.max(-0.065, Math.min(0.065, P.k[i] * 5));
   S.at = (i, l, up = 0) => {
     const a = Math.cos(P.h[i]),
       b = -Math.sin(P.h[i]);

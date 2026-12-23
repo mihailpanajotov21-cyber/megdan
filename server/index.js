@@ -20,11 +20,11 @@ function newCode() { // съгласна, гласна, съгласна, гла
 }
 const send = (ws, o) => { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); };
 
-function leave(ws) {
+function leave(ws, lost) { // lost: връзката му е прекъснала, не е излязъл сам
   const r = rooms.get(ws.code);
   if (!r) return;
   rooms.delete(ws.code);
-  for (const o of r) if (o) { o.code = null; if (o !== ws) send(o, { t: 'bye' }); }
+  for (const o of r) if (o) { o.code = null; if (o !== ws) send(o, { t: 'bye', lost: lost ? 1 : 0 }); }
 }
 
 const server = http.createServer((q, r) => {
@@ -40,7 +40,7 @@ wss.on('connection', ws => {
   ws.tries = 0;
   ws.on('pong', () => { ws.alive = true; });
   ws.on('error', () => {});
-  ws.on('close', () => leave(ws));
+  ws.on('close', () => leave(ws, true));
   ws.on('message', (data, bin) => {
     ws.alive = true;
     if (bin || ++ws.n > MAX_RATE) return;
@@ -78,5 +78,5 @@ wss.on('connection', ws => {
 });
 
 setInterval(() => { for (const ws of wss.clients) ws.n = 0; }, 1000);
-setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 20000);
+setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 10000);
 server.listen(PORT, () => console.log('Мегдан слуша на порт', PORT));

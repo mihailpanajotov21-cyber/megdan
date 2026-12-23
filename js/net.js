@@ -19,14 +19,13 @@ export class Net {
     while (!this.dead && performance.now() - t0 < 100000) {
       try {
         await new Promise((ok, no) => {
-          const ws = new WebSocket(this.url),
+          const ws = (this.ws = new WebSocket(this.url)),
             t = setTimeout(() => {
               ws.close();
               no();
             }, 25000);
           ws.onopen = () => {
             clearTimeout(t);
-            this.ws = ws;
             ok();
           };
           ws.onerror = () => {
@@ -34,15 +33,23 @@ export class Net {
             no();
           };
         });
-        this.open = true;
-        this.ws.onmessage = e => this.got(e.data);
-        this.ws.onclose = () => {
-          if (!this.open) return;
-          this.open = false;
-          clearInterval(this.beat);
-          if (!this.dead) this.on('lost');
+        if (this.dead) {
+          this.ws.close();
+          return false;
+        } // отказал се е точно докато се отваряше
+        this.open = this.heard = true;
+        this.ws.onmessage = e => {
+          this.heard = true;
+          this.got(e.data);
         };
-        this.beat = setInterval(() => this.raw({ t: 'ping' }), 20000);
+        this.ws.onclose = () => this.drop();
+        // телефонът не казва, когато мрежата изчезне: пита сървъра през 3 секунди, три пъти без отговор е прекъсната връзка
+        this.beat = setInterval(() => {
+          this.miss = this.heard ? 0 : this.miss + 1;
+          this.heard = false;
+          if (this.miss > 2) this.drop();
+          else this.raw({ t: 'ping' });
+        }, 3000);
         return true;
       } catch {
         if (this.dead) return false;
@@ -53,6 +60,17 @@ export class Net {
     return false;
   }
 
+  drop() {
+    if (!this.open) return;
+    this.open = false;
+    clearInterval(this.beat);
+    try {
+      this.ws.close();
+    } catch {
+      /* вече е затворена */
+    }
+    if (!this.dead) this.on('lost', {});
+  }
   close() {
     this.dead = true;
     clearInterval(this.beat);
@@ -75,23 +93,26 @@ export class Net {
       const [k, v] = JSON.parse(s.slice(1));
       if (k === 'tq') return this.send('ta', [v, performance.now()]); // сверяване на часовниците
       if (k === 'ta') {
+        // по-бързият отговор е по-точен; а ако старата разлика вече е невъзможна, единият телефон е спал и часовникът му е стоял
         const now = performance.now(),
-          rtt = now - v[0];
-        if (rtt < this.best) {
+          rtt = now - v[0],
+          off = v[1] - (v[0] + rtt / 2);
+        if (rtt < this.best || Math.abs(off - this.off) > (rtt + this.best) / 2 + 5) {
           this.best = rtt;
-          this.off = v[1] - (v[0] + rtt / 2);
+          this.off = off;
         }
         return;
       }
       return this.on('msg', [k, v]);
     }
     const m = JSON.parse(s);
+    if (m.t === 'pong') return;
     if (m.t === 'pair') {
       this.you = m.you;
       this.code = m.code;
       this.best = 1e9;
     }
-    if (m.t !== 'pong') this.on(m.t, m);
+    this.on(m.t, m);
   }
 
   // Няколко бързи въпроса „колко е часът при теб“, остава най-точният

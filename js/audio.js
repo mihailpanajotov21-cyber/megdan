@@ -7,7 +7,7 @@ export class Sound {
   // Тръгва чак след докосване, иначе браузърът го спира
   start() {
     if (this.ctx) {
-      this.ctx.resume?.();
+      if (!document.hidden) this.ctx.resume?.();
       return;
     }
     const A = window.AudioContext || window.webkitAudioContext;
@@ -18,6 +18,9 @@ export class Sound {
     m.gain.value = this.mute ? 0 : 0.8;
     m.connect(k);
     k.connect(c.destination);
+    this.bus = c.createGain(); // двигателите, гумите и вятърът: в пауза млъкват, а бутоните пак щракат
+    this.bus.gain.value = this.hushed ? 0 : 1;
+    this.bus.connect(m);
     const n = c.sampleRate * 2,
       b = (this.noise = c.createBuffer(1, n, c.sampleRate)),
       d = b.getChannelData(0);
@@ -33,6 +36,14 @@ export class Sound {
     this.mute = v;
     if (this.master) this.master.gain.setTargetAtTime(v ? 0 : 0.8, this.ctx.currentTime, 0.05);
   }
+
+  hush(v) {
+    this.hushed = v;
+    this.bus?.gain.setTargetAtTime(v ? 0 : 1, this.ctx.currentTime, 0.03);
+  }
+  sleep(v) {
+    v ? this.ctx?.suspend?.() : this.ctx?.resume?.();
+  } // когато играта не се вижда
 
   loop(type, f, q, out) {
     const c = this.ctx,
@@ -88,8 +99,8 @@ export class Sound {
     out.connect(vol);
     if (pan) {
       vol.connect(pan);
-      pan.connect(this.master);
-    } else vol.connect(this.master);
+      pan.connect(this.bus);
+    } else vol.connect(this.bus);
     const ty = this.loop('bandpass', 1050, 3.2, vol),
       wi = this.loop('lowpass', 500, 0.4, vol),
       gv = this.loop('bandpass', 240, 0.7, vol);
@@ -168,16 +179,9 @@ export class Sound {
     this.beep(196, 0.16, 0.12, 'square');
     this.beep(156, 0.2, 0.12, 'square', 0.13);
   }
-  // Присветване: двойно щракване на лоста
   flash() {
-    for (const [f, w] of [
-      [1900, 0],
-      [1250, 0.06],
-      [1900, 0.17],
-      [1250, 0.3],
-    ])
-      this.beep(f, 0.018, 0.06, 'square', w);
-  }
+    this.beep(1900, 0.018, 0.06, 'square');
+  } // лостът на фаровете щраква при всяко натискане
 
   horn() {
     for (const f of [392, 466]) this.beep(f, 0.42, 0.045, 'sawtooth');

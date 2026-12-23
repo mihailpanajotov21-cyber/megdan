@@ -7,7 +7,7 @@ import { Traffic } from '../js/traffic.js';
 import { AUTOS } from '../js/autos.js';
 import { carOf } from '../js/cars.js';
 const cfg = STAGES.find(s => s.id === (process.env.ST || 'magistralata')), P = makePath(cfg), dt = 1 / 120;
-const S = { cfg, P, h: P.w / 2, wall: P.w / 2 + 1.7, bank: () => 0, things: [], scene: { add() {} }, at: (i, l, u = 0) => new THREE.Vector3(P.x[i] + l, u, P.z[i]) };
+const S = { cfg, P, h: P.w / 2, wall: P.w / 2 + cfg.sh, bank: () => 0, things: [], scene: { add() {} }, at: (i, l, u = 0) => new THREE.Vector3(P.x[i] + l, u, P.z[i]) };
 function run(id, flash, l0) {
   const m = new Racer(carOf(id), { L: 4.5, wb: 2.6 }, S, 0); m.put(200, l0, 27);
   const T = new Traffic(S, false); let t = 0, n = 0, crash = 0, hits = 0, over = 0, shown = 0, gap = 0, cur = null; const seen = new Set();
