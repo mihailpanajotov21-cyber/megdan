@@ -124,15 +124,29 @@ function go(m) {
 function purses() {
   for (const p of document.querySelectorAll('.purse')) p.replaceChildren(el('i'), el('b', '', admin.on ? '∞' : money(save.coins)));
 }
+// Цял екран и хоризонтално. Искат се при докосване, а не в манифеста: Xiaomi не пуска от иконата
+// приложение, което ги иска още при отваряне.
 const full = () => {
-  // цял екран и заключване, където може
   snd.start();
-  if (!coarse || document.fullscreenElement || matchMedia('(display-mode:fullscreen)').matches) return;
+  if (!coarse || full.busy) return;
+  const turn = () => screen.orientation?.lock?.('landscape').catch(() => {});
+  if (document.fullscreenElement || matchMedia('(display-mode:fullscreen)').matches) return void (rot && turn());
+  full.busy = true;
   document.documentElement
     .requestFullscreen?.({ navigationUI: 'hide' })
-    ?.then?.(() => screen.orientation?.lock?.('landscape'))
-    .catch(() => {});
+    ?.then?.(turn)
+    .catch(() => {})
+    .finally(() => {
+      full.busy = false;
+    });
 };
+addEventListener(
+  'pointerup',
+  () => {
+    if (mode !== 'race' && mode !== 'load') full();
+  },
+  true,
+); // и след като някой излезе от цял екран
 
 // --- начало ---
 function home() {
