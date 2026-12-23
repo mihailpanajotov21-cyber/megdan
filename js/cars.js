@@ -1,10 +1,11 @@
-// Десетте коли: данни, разопаковане на мрежите, боя, джанти, ленти, номер и стикери
+// Колите: данни, разопаковане на мрежите, боя, джанти, ленти, номер и стикери
 import * as THREE from 'three';
 import { makeCabin, cutOf } from './cabin.js';
 
 // c боя, e отблясък, m метал, r грапавост, c2 втора боя, rim джанти, price цена в монети
-// cls клас по цена: трите безплатни са 0, най-скъпата е 7
-// a ускорение и g сцепление са за клас 0 (там десетте са равни), o извън пътя и на мокро, w маса (т)
+// cls клас по цена, от него идва скоростта: 0 е 299 км/ч, 7 е 340, 13.83 е 380
+// a ускорение и g сцепление са за клас 0 (там всички са равни), o извън пътя и на мокро, w маса (т), aero: вятърът я притиска
+// two: мрежата ѝ е във втория файл
 export const CARS = [
   {
     id: 'vihren',
@@ -185,7 +186,104 @@ export const CARS = [
     g: 1.317,
     o: 0.6,
     w: 0.98,
+    aero: 1,
     snd: { cyl: 6, hi: 9200, tone: 0.6, rasp: 0.25 },
+  },
+  {
+    id: 'sokol',
+    name: 'Сокол',
+    tag: 'Пикира в завоя и не изпуска линията',
+    price: 12000,
+    cls: 8.37,
+    two: 1,
+    c: '#f0b400',
+    e: '#fff0a0',
+    m: 0.12,
+    r: 0.25,
+    c2: '#111214',
+    rim: '#1d1e21',
+    a: 12.35,
+    g: 1.336,
+    o: 0.5,
+    w: 1.32,
+    snd: { cyl: 8, hi: 9000, tone: 0.8, rasp: 0.35 },
+  },
+  {
+    id: 'brasnach',
+    name: 'Бръснач',
+    tag: 'Реже правите, но на мокро е нервен',
+    price: 15000,
+    cls: 9.73,
+    two: 1,
+    c: '#aeb6bd',
+    e: '#eef4ff',
+    m: 0.92,
+    r: 0.3,
+    c2: '#101113',
+    rim: '#d5d9de',
+    a: 12.95,
+    g: 1.317,
+    o: 0.46,
+    w: 1.28,
+    snd: { cyl: 10, hi: 8800, tone: 0.6, rasp: 0.55 },
+  },
+  {
+    id: 'zmey',
+    name: 'Змей',
+    tag: 'Тежък и силен, стъпва здраво и на мокро',
+    price: 18000,
+    cls: 11.1,
+    two: 1,
+    c: '#0b5a35',
+    e: '#6cf0a4',
+    m: 0.62,
+    r: 0.26,
+    c2: '#0e100f',
+    rim: '#b98a45',
+    a: 13.5,
+    g: 1.299,
+    o: 0.66,
+    w: 1.58,
+    snd: { cyl: 12, hi: 8200, tone: 0.35, rasp: 0.65 },
+  },
+  {
+    id: 'hala',
+    name: 'Хала',
+    tag: 'Вятърът я притиска, колкото по-бързо лети',
+    price: 21000,
+    cls: 12.46,
+    two: 1,
+    c: '#4a2a8c',
+    e: '#c79bff',
+    m: 0.66,
+    r: 0.26,
+    c2: '#0f0e14',
+    rim: '#c4c8d0',
+    a: 12.7,
+    g: 1.309,
+    o: 0.54,
+    w: 1.36,
+    aero: 1,
+    snd: { cyl: 16, hi: 8400, tone: 0.5, rasp: 0.5 },
+  },
+  {
+    id: 'musala',
+    name: 'Мусала',
+    tag: 'По-бърза няма: 380 на права',
+    price: 24000,
+    cls: 13.83,
+    two: 1,
+    c: '#e6edf2',
+    e: '#a9d8ff',
+    m: 0.18,
+    r: 0.25,
+    c2: '#14181d',
+    rim: '#5f7890',
+    a: 13.15,
+    g: 1.318,
+    o: 0.53,
+    w: 1.44,
+    snd: { cyl: 12, hi: 9600, tone: 0.95, rasp: 0.3 },
   },
 ];
 
@@ -208,7 +306,8 @@ export const carOf = id => CARS.find(c => c.id === id);
 export const kmh = (c, e = 0) => Math.round(c.v * (1 + 0.01 * e) * 3.6); // e: степен на двигателя
 
 // n съперника с коли, близки до твоята. Когато няма толкова близки, по-далечните карат с твоята скорост.
-export function rivalsFor(id, n) {
+export function rivalsFor(id, n, ready = () => true) {
+  // ready: свалена ли е мрежата ѝ
   const me = carOf(id),
     far = c => Math.abs(c.cls - me.cls),
     mix = L => {
@@ -218,7 +317,7 @@ export function rivalsFor(id, n) {
       }
       return L;
     };
-  const near = mix(CARS.filter(c => c !== me))
+  const near = mix(CARS.filter(c => c !== me && ready(c)))
     .sort((a, b) => far(a) - far(b))
     .slice(0, Math.max(n, 4));
   return mix(near)
@@ -239,9 +338,14 @@ const PLACE = {
   tenekiata: { door: [0.0, 0.41, 0.27], top: [-0.21, 0.33], fen: [-0.81, 0.38, 0.24] },
   tok: { door: [0.0, 0.57, 0.27], top: [-1.87, 0.33], fen: [-0.86, 0.57, 0.24] },
   smyana: { door: [0.1, 0.5, 0.22], top: [-1.44, 0.33], fen: [-0.4, 0.5, 0.21] },
+  sokol: { door: [0.05, 0.53, 0.27], top: [-0.21, 0.33], fen: [0.61, 0.53, 0.24] },
+  brasnach: { door: [0.02, 0.53, 0.21], top: [-0.26, 0.33], fen: [-1.87, 0.72, 0.24] },
+  zmey: { door: [0.0, 0.55, 0.26], top: [-0.65, 0.33], fen: [-1.91, 0.69, 0.24] },
+  hala: { door: [0.35, 0.48, 0.23], top: [-0.17, 0.33], fen: [-1.9, 0.66, 0.23] },
+  musala: { door: [0.11, 0.52, 0.27], top: [-0.18, 0.33], fen: [-2.01, 0.68, 0.24] },
 };
 
-// Материали от модела: цвят, метал, грапавост, лак, вид (1 боя, 2 втора боя, 3 джанта, 4 костюм, 5 каска, 6 спирачка, 7 гола ламарина, 8 отразителни ленти, 9 подложка под боята)
+// Материали от модела: цвят, метал, грапавост, лак, вид (1 боя, 2 втора боя, 3 джанта, 4 костюм, 5 каска, 6 спирачка, 7 гола ламарина, 8 отразителни ленти, 9 подложка под боята, 10 седалки и табло, които се крият, когато се гледа отвътре)
 const T = {
   paint: ['#ffffff', 0, 0, 1, 1],
   paint2: ['#ffffff', 0.15, 0.34, 1, 2],
@@ -275,10 +379,14 @@ const T = {
   ledR2: ['#a01418', 0, 0.4, 0, 0],
   beam: ['#dfe8f2', 0.3, 0.08, 1, 0],
   beamY: ['#f3c62a', 0.1, 0.1, 1, 0],
+  cabseat: ['#17171a', 0, 0.97, 0, 10],
+  cabdash: ['#121315', 0.15, 0.52, 0, 10],
+  cabtrim: ['#c2281d', 0, 0.8, 0, 10],
+  cabtub: ['#0f1013', 0, 0.96, 0, 10],
 };
 
-// Сваля и разопакова файла с мрежите
-export async function loadFleet(url, onProgress) {
+// Сваля и разопакова файл с мрежи. into: добавя колите към вече заредените
+export async function loadFleet(url, onProgress, into) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(r.status);
   const total = +r.headers.get('content-length') || 0,
@@ -290,7 +398,7 @@ export async function loadFleet(url, onProgress) {
     if (done) break;
     parts.push(value);
     got += value.length;
-    onProgress?.(total && total >= got ? got / total : Math.min(0.96, got / 3.6e6));
+    onProgress?.(total && total >= got ? got / total : Math.min(0.96, got / (into ? 2e6 : 3.6e6)));
   }
   const t = await new Blob(parts).text(),
     bin = Uint8Array.from(atob(t.slice(t.indexOf('\n') + 1).trim()), c => c.charCodeAt(0));
@@ -304,9 +412,14 @@ export async function loadFleet(url, onProgress) {
     o += c.len;
     c.g = b.subarray(o, o + c.gnd);
     o += c.gnd;
+    c.H = H;
     H.by[c.id] = c;
   }
   H.b = b;
+  if (into) {
+    into.cars.push(...H.cars);
+    Object.assign(into.by, H.by);
+  }
   return H;
 }
 
@@ -652,7 +765,10 @@ export function carMaterial(car, o = {}, same) {
       .replace('#include <common>', '#include <common>\nattribute vec4 cr, mr; varying vec4 vC, vM; varying vec3 vOP, vON;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvC=vec4(cr.rgb/255.0,cr.a>8.5?0.0:cr.a); vM=mr; vOP=position; vON=normal;')
       // черната подложка лежи точно под боята: малко по-назад по погледа, за да не прозира на точки
-      .replace('#include <project_vertex>', '#include <project_vertex>\nif(cr.a>8.5) gl_Position=projectionMatrix*vec4(mvPosition.xyz*1.0009,1.0);');
+      .replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\nif(cr.a>8.5) gl_Position=projectionMatrix*vec4(mvPosition.xyz*1.0009,1.0);\n#ifdef DOUBLE_SIDED\nif(cr.a>9.5) gl_Position=vec4(2.0,2.0,2.0,1.0);\n#endif',
+      );
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
@@ -707,7 +823,7 @@ export function carMaterial(car, o = {}, same) {
         'float aoV=vM.w*vM.w; reflectedLight.indirectDiffuse*=aoV; clearcoatSpecularIndirect*=smoothstep(0.0,.55,aoV+.02); { float dv=saturate(dot(geometryNormal,geometryViewDir)); reflectedLight.indirectSpecular*=computeSpecularOcclusion(dv,aoV,material.roughness); }',
       );
   };
-  m.customProgramCacheKey = () => 'uber5';
+  m.customProgramCacheKey = () => 'uber6';
   return m;
 }
 
@@ -786,9 +902,9 @@ export function makeCar(H, id, o = {}) {
   const parts = cid => {
     const c = H.by[cid];
     if (!c.geo) {
-      const N = decode(H, c);
+      const N = decode(c.H, c);
       c.geo = {};
-      for (const k in N) if (!(cid.startsWith('driver') && k !== 'body|solid')) c.geo[k] = geom(H, N[k]);
+      for (const k in N) if (!(cid.startsWith('driver') && k !== 'body|solid')) c.geo[k] = geom(c.H, N[k]);
     }
     return c.geo;
   };

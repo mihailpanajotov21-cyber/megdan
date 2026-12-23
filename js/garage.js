@@ -79,6 +79,10 @@ export class Plaza {
 
   // Слага кола на площадката; същата кола само сменя вида си
   show(id, tune) {
+    if (!this.fleet.by[id]) {
+      id = 'vihren';
+      tune = tuneOf(id);
+    } // суперколите са във втория файл и може още да не са свалени
     if (this.car && this.id === id) {
       this.car.tune(tune);
       return;
@@ -118,7 +122,7 @@ export class Plaza {
     this.R.render(this.scene, c);
   }
 
-  // Малки снимки на десетте джанти
+  // Малки снимки на джантите
   rims() {
     if (this.thumbs) return this.thumbs;
     const n = 112,
@@ -133,6 +137,7 @@ export class Plaza {
     this.thumbs = {};
     const tm = R.toneMapping;
     for (const k of CARS) {
+      if (!this.fleet.by[k.id]) continue;
       const o = makeCar(this.fleet, k.id, { driver: false, lod: true }),
         w = o.wheels.find(q => !q.f && q.g.position.x < 0),
         g = w.g;
@@ -208,13 +213,18 @@ const RIMN = {
   tenekiata: 'Каскет',
   tok: 'Шайба',
   smyana: 'Турбина',
+  sokol: 'Пера',
+  brasnach: 'Ножчета',
+  zmey: 'Нокти',
+  hala: 'Вихрушка',
+  musala: 'Върхове',
 };
 const PRICE = { paint: 100, rim: 500, rimC: 80, cal: 60, strC: 60, num: 100, part: [800, 1600, 2600] };
 const PART = { e: ['Двигател', 'Ускорение и максимална скорост'], t: ['Гуми', 'Сцепление в завоите и при спиране'] };
 const BARS = [
-  ['a', 'Ускорение', c => (c.a - 11.2) / 5.8],
-  ['v', 'Скорост', c => (c.v - 78) / 20],
-  ['g', 'Завои', c => (c.g - 1.2) / 0.34],
+  ['a', 'Ускорение', c => (c.a - 11) / 7.6],
+  ['v', 'Скорост', c => (c.v - 74) / 35],
+  ['g', 'Завои', c => (c.g - 1.16) / 0.47],
   ['o', 'Мокро и чакъл', c => (c.o - 0.2) / 0.6],
 ];
 
@@ -247,7 +257,7 @@ export class GarageUI {
 
   open() {
     this.id = save.car;
-    this.part = null;
+    this.part = this.last = null;
     this.reset();
     this.draw();
   }
@@ -486,6 +496,7 @@ export class GarageUI {
         if (!has) s.append(el('i', 'coin'), money(k.price));
         b.append(el('em', '', t('{0} км/ч', kmh(k, has ? upOf(k.id).e : 0))), s);
         b.setAttribute('aria-pressed', k.id === id);
+        b.disabled = !this.P.fleet.by[k.id]; // без интернет при първото отваряне може да не е свалена
         b.onclick = () => {
           this.id = k.id;
           if (has) {
@@ -534,7 +545,7 @@ export class GarageUI {
       const th = this.P.rims();
       L.push(
         this.opts(
-          CARS.map(k => {
+          CARS.filter(k => this.P.fleet.by[k.id]).map(k => {
             const pic = el('img');
             pic.src = th[k.id];
             pic.alt = '';
@@ -642,6 +653,10 @@ export class GarageUI {
     if (this.tab === 'parts') L.push(el('p', 'lbl', t('Онлайн частите важат само когато сте избрали „Истински“.')));
     P.replaceChildren(...L);
     if (same) P.scrollTop = keep;
+    else if (this.tab === 'cars') {
+      const b = P.querySelector('[aria-pressed=true]');
+      if (b) P.scrollTop = b.offsetTop - P.offsetTop - (P.clientHeight - b.offsetHeight) / 2;
+    } // отваря се на твоята кола
     this.foot();
   }
 

@@ -40,12 +40,22 @@ inline vector<WMesh> buildWheel(const WheelSpec&w){vector<WMesh>o;double R=w.R,h
     double per=2*M_PI/w.N;double A=a-w.tw*t;double d=A-per*round(A/per);double u=y-(lip-10-8*(1-t));double hole=rmax(fabs(d)*r-mixd(4,11,t),max(ri*0.52-r,r-(ri-34)),4);f=max(max(u,-u-9),-hole);}
   else if(w.style==7){ // широки плоски перки с големи прозорци, спирачките се виждат
     double per=2*M_PI/w.N;double A=a-w.tw*t;double d=A-per*round(A/per);double u=y-(lip-12-w.dish*(1-t));double hw_=max(5.0,r*per*0.5-mixd(30,21,t));double hole=rmax(fabs(d)*r-hw_,max(ri*0.36-r,r-(ri-27)),9);f=max(max(u,-u-13),-hole);}
+  else if(w.style>=8){ // джантите на новите коли
+    double per=2*M_PI/w.N;double A=a-w.tw*pow(t,1.2);double d=A-per*round(A/per);double U=r*cos(d),Vv=r*sin(d),u=y-fc;double g=1e9;(void)U;
+    if(w.style==8)g=fabs(fabs(Vv)-mixd(15,17,t))-mixd(7.5,6,t);                                   // двойни успоредни остриета
+    else if(w.style==9)g=fabs(Vv)-mixd(27,5.5,pow(t,0.8));                                          // нокти
+    else if(w.style==10){double cx=U-ri*0.735;g=-(hypot(cx,Vv)-ri*0.735*sin(per/2)*0.80);g=max(g,-(r-ri*0.40)*0+(-1e9));}   // кръг от звънчета
+    else if(w.style==11)g=min(fabs(Vv)-mixd(13,6,t),fabs(r*sin(d-0.30*per*sstep(0.18,1.0,t)*1.0))-mixd(9,5,t)); // пера
+    else if(w.style==12)g=max(fabs(Vv)-mixd(44,33,t),-max(fabs(Vv)-mixd(6,17,sstep(0.35,1,t)),0.34-t>0?(0.34-t)*200:-1e9)); // щит с прорез
+    else if(w.style==13)g=fabs(Vv)-mixd(8.5,6,t);                                                   // вихър от тънки перки
+    else {double q=fabs(d)/(per/2);double zz=r*per*0.5*fabs(q-(1-t))*0.72;g=zz-mixd(9,7,t);}        // върхове: триъгълници
+    f=max(g,max(u,-u-th*(w.style==12?0.8:1)));}
   else if(w.style==5){ // стоманена с кръгли отвори
     double per=2*M_PI/w.N;double d=a-per*round(a/per);double u=y-(lip-46+30*sq(sin(M_PI*clampd(t*1.1,0,1))));double cx=r*cos(d)-(ri*0.70),cz=r*sin(d);f=max(max(u,-u-10),21-hypot(cx,cz));}
   double hub=rmax(r-72,max(y-(face(66)+3),face(66)-60-y),6);f=smin(f,hub,14);f=max(f,r-(ri-6));f=smin(f,ring,11);
   // гнезда за болтове
   double p5=2*M_PI/5;double d5=a-p5*round(a/p5);double bx=r*cos(d5)-50,bz=r*sin(d5);f=rmax(f,-max(hypot(bx,bz)-13.5,(face(66)-9)-y),1.6);f=rmax(f,-max(r-26,(face(66)-5)-y),1.6);return f;};
- double h=(w.det>1?2.0:3.4)*w.q;Mesh r=polygonize(rim,{V3(-ri-5,-10,-ri-5),V3(ri+5,hw,ri+5)},h);r=simplifyMesh(r,w.det>1?0.26:2.0,w.det>1?0.18:0.06);o.push_back({"rim","rim",r,false});
+ bool nw=w.style>=8;double h=(w.det>1?2.0:nw?2.7:3.4)*w.q;Mesh r=polygonize(rim,{V3(-ri-5,-10,-ri-5),V3(ri+5,hw,ri+5)},h);r=simplifyMesh(r,w.det>1?0.26:nw?1.25:2.0,w.det>1?0.18:nw?0.09:0.06);o.push_back({"rim","rim",r,false});
  {Mesh n;for(int i=0;i<5;i++){double a=2*M_PI*i/5;Mesh b=lathe({{10.5,face(66)-10},{10.5,face(66)+6},{8.5,face(66)+9},{5.5,face(66)+9},{5.5,face(66)+3},{0,face(66)+3}},w.det>1?6:6,V3(50*cos(a),0,50*sin(a)));append(n,b);}o.push_back({"nuts","alu",n,false});
   o.push_back({"cap","carbon",lathe({{25,face(66)-6},{25,face(66)-2},{22,face(66)+0.5},{0,face(66)+1.5}},32,V3()),false});}
  // спирачен диск

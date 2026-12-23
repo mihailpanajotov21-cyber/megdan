@@ -132,7 +132,7 @@ export class Racer {
     const c = this.c,
       s = this.st.cfg;
     let g = this.grip;
-    if (c.id === 'smyana') g *= 0.965 + 0.07 * clamp(this.sp / 70, 0, 1.1); // притисната от въздуха
+    if (c.aero) g *= 0.965 + 0.07 * clamp(this.sp / 70, 0, 1.1); // притисната от въздуха
     if (s.wet > 0.5) g = g * 0.79 + c.o * 0.17;
     if (this.aq) g *= 1 - (0.5 - 0.34 * c.o) * this.aq;
     if (this.off) g *= 0.62 + 0.38 * c.o;

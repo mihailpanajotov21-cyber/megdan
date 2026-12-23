@@ -24,4 +24,4 @@ CARS.forEach((c, i) => {
   if (d?.some(x => x >= 0)) bad++;
   console.log(`${c.name} ${kmh(c)}`.padEnd(16), d ? d.map(pad).join('') + '  % спрямо най-бързата по-евтина' : T[i].map(pad).join('') + '  сек');
 });
-if (!flat) { const g = T[0].map((t, j) => (1 - T[9][j] / t) * 100); console.log('най-скъпата е по-бърза от първата с', g.map(x => x.toFixed(1)).join(' '), '%'); console.log(bad ? 'ИМА КОЛА, КОЯТО НЕ Е ПО-БЪРЗА' : 'всяка кола е по-бърза от по-евтините на всички трасета'); }
+if (!flat) { const g = T[0].map((t, j) => (1 - T.at(-1)[j] / t) * 100); console.log('най-скъпата е по-бърза от първата с', g.map(x => x.toFixed(1)).join(' '), '%'); console.log(bad ? 'ИМА КОЛА, КОЯТО НЕ Е ПО-БЪРЗА' : 'всяка кола е по-бърза от по-евтините на всички трасета'); }

@@ -237,8 +237,9 @@ export class Traffic {
 
   // Клаксон: колите на пътя ти търсят къде да се дръпнат, а съседните не влизат отпред
   honk(me) {
+    const far = Math.max(HEAR, (me.sp - 25) * 2.3); // над 340 км/ч се чува по-отдалече, за да стигне времето
     for (const c of this.list) {
-      if (c.d < 0 || c.d > HEAR) continue;
+      if (c.d < 0 || c.d > far) continue;
       c.wait = Math.max(c.wait, 2.5);
       if (Math.min(Math.abs(LANES[c.lane] - me.l), Math.abs(LANES[c.to] - me.l), Math.abs(c.l - me.l)) > WAY) continue;
       if (c.flee <= 0) c.react = 0.08 + Math.random() * 0.22; // докато шофьорът реагира

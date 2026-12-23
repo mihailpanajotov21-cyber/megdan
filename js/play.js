@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Racer, DT, clamp, wrapA, gapS, things, drafts, collide } from './race.js';
 import { drive, rubber } from './ai.js';
-import { makeCar, carOf, rivalsFor, at } from './cars.js';
+import { makeCar, carOf, CARS, rivalsFor, at } from './cars.js';
 import { STEP } from './track.js';
 import { shade, beam, makeDust, makeSkid } from './fx.js';
 import { Traffic } from './traffic.js';
@@ -73,7 +73,7 @@ export class Play {
     if (this.net) {
       // равни: двете коли са с класа на по-бързата и без купени части; истински: всяка със своето
       const seat = [o.slot, 1 - o.slot],
-        cls = o.rule === 'real' ? undefined : Math.max(carOf(o.car).cls, carOf(o.rival.car).cls);
+        cls = o.rule === 'real' ? undefined : Math.max(carOf(o.car).cls, (carOf(o.rival.car) || CARS[0]).cls);
       this.foe = this.add(o.rival.car, seat[1], { name: tr('Другият'), tune: o.rival.tune, suit: '#2467d6', cls });
       this.foe.ghost = new Ghost(this.foe.r);
       this.me = this.add(o.car, seat[0], { name: tr('Ти'), me: true, tune: o.tune, suit: '#d3261c', cls, up: o.rule === 'real' ? o.up : undefined });
@@ -85,7 +85,9 @@ export class Play {
     }
     const n = this.traffic ? 0 : o.rivals,
       names = shuffle([...NAMES]);
-    rivalsFor(o.car, n).forEach((c, i) => this.add(c.id, i, { name: tr(names[i]), suit: SUITS[i % SUITS.length], lod: true, cls: c.cls }));
+    rivalsFor(o.car, n, c => G.fleet.by[c.id]).forEach((c, i) =>
+      this.add(c.id, i, { name: tr(names[i]), suit: SUITS[i % SUITS.length], lod: true, cls: c.cls }),
+    );
     this.me = this.add(o.car, n, { name: tr('Ти'), me: true, tune: o.tune, up: o.up, suit: '#c2281d' });
     if (this.traffic) {
       this.me.r.put(200, -2, 27);
@@ -96,6 +98,7 @@ export class Play {
   }
 
   add(id, slot, o) {
+    if (!this.G.fleet.by[id]) id = 'vihren'; // непозната или несвалена кола
     const { fleet, snd } = this.G,
       S = this.S,
       dark = S.L.rain || S.L.night;

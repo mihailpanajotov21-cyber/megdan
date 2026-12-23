@@ -3,7 +3,8 @@
 #include "gcar.hpp"
 inline WheelSpec WS(const Spec&s,bool r,int st,int n,double tw,double dish){WheelSpec w;w.R=r?s.rr:s.rf;w.W=r?s.wr:s.wf;w.rim=w.R-(w.R<330?98:92);w.style=st;w.N=n;w.tw=tw;w.dish=dish;w.rear=r;w.disc=min(190.0,w.rim-58);w.calA=r?M_PI-0.25:0.30;w.det=1;return w;}
 struct Car{GSpec g;Feat f;};
-inline Car mk(const string&id){Car c;Feat&f=c.f;auto wh=[&](int st,int n,double tw,double d){f.wf=WS(c.g.s,false,st,n,tw,d);f.wr=WS(c.g.s,true,st,n,tw,d);};
+#include "super.hpp"
+inline Car mk(const string&id){Car c;Feat&f=c.f;if(superCar(id,c))return c;auto wh=[&](int st,int n,double tw,double d){f.wf=WS(c.g.s,false,st,n,tw,d);f.wr=WS(c.g.s,true,st,n,tw,d);};
  if(id=="krivets"){c.g=krivets();wh(4,7,0,44);
   f.fc={{RPoly({{-600,40},{600,40},{520,232},{-520,232}},28),420},{RPoly({{650,96},{872,96},{888,286},{700,250}},22),380}};
   f.lamps={{RPoly({{590,376},{862,432},{886,506},{628,452}},8),70,{{{650,404},{676,444}},{{722,420},{748,462}},{{794,436},{820,480}}},{},5.5}};

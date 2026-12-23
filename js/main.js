@@ -333,10 +333,31 @@ $('s-go').onclick = () => {
 };
 
 // --- гараж ---
-function garage(from) {
+// Суперколите са във втори файл, който се тегли, след като началото вече се вижда
+const rest = f => {
+  if (f) rest.f = f;
+  return (rest.p ||= loadFleet('data/cars2.txt', x => rest.f?.(x), fleet).catch(e => {
+    rest.p = null;
+    throw e;
+  }));
+};
+async function allCars(f) {
+  if (CARS.some(c => !fleet.by[c.id])) await rest(f).catch(() => {});
+} // без връзка се кара с останалите
+async function garage(from) {
   end();
   garage.from = from;
   purses();
+  if (CARS.some(c => !fleet.by[c.id])) {
+    $('w-t').textContent = t('Гараж');
+    $('w-s').textContent = t('Зареждам колите');
+    $('w-b').style.transform = 'scaleX(0)';
+    go('wait');
+    await allCars(f => {
+      $('w-b').style.transform = `scaleX(${f})`;
+    });
+    if (mode !== 'wait') return;
+  }
   go('garage');
   plaza.face(-0.85);
   gui.open();
@@ -713,7 +734,9 @@ const hangUp = () => {
     n.close();
   }
 };
-const myCar = () => ({ car: save.car, tune: tuneOf(save.car), v: 3 }); // v: версия, за да се разбере, ако другият е със стара
+const VER = 4,
+  old = () => (duel?.foe?.v || 0) < VER; // версия, за да се разбере, ако другият е със стара: тя не познава суперколите
+const myCar = () => ({ car: duel?.foe && old() && carOf(save.car).two ? 'smyana' : save.car, tune: tuneOf(save.car), v: VER });
 const RULES = { eq: 'Равни', real: 'Истински' }; // равни: двете коли са с класа на по-бързата, частите не важат
 
 async function duo(msg = '') {
@@ -872,6 +895,7 @@ function signal(e, d, tx) {
   const [k, v] = d;
   if (k === 'car') {
     duel.foe = v;
+    if (old() && carOf(save.car).two) net.send('car', myCar());
     if (mode === 'duo') lobby();
   } else if (k === 'pick') {
     duel.stage = v;
@@ -918,7 +942,7 @@ function lobby() {
   }
   const f = el('div', 'inline');
   f.append(el('p', 'vs', t('Ти: {0}. Другият: {1}.', t(carOf(save.car).name), foe)));
-  if (duel.foe && !duel.foe.v) f.append(el('p', '', t('Другият е със стара версия. Нека затвори играта и пак да я отвори.')));
+  if (duel.foe && old()) f.append(el('p', '', t('Другият е със стара версия. Нека затвори играта и пак да я отвори.')));
   if (h) {
     const b = btn('go red', t('Карай'), () => {
         full();
@@ -940,7 +964,7 @@ function lobby() {
         },
       ),
     );
-    b.disabled = !duel.foe;
+    b.disabled = !duel.foe || old();
     f.append(w, b);
   } else
     f.append(
@@ -1033,6 +1057,8 @@ async function prepare(st, make) {
   const turn = (prepare.n = (prepare.n || 0) + 1),
     stale = () => mode !== 'wait' || turn !== prepare.n;
   await new Promise(r => setTimeout(r, 60));
+  await allCars();
+  if (stale()) return false;
   const S = await buildStage(R, st.id, QUAL[o.q][1], f => {
     $('w-b').style.transform = `scaleX(${f * 0.9})`;
   });
@@ -1363,12 +1389,15 @@ function loop(now) {
   size();
   purses();
   try {
-    [fleet] = await Promise.all([
-      loadFleet('data/cars.txt', f => {
+    const two = carOf(save.car)?.two,
+      bar = f => {
         $('ld').style.transform = `scaleX(${f})`;
-      }),
+      };
+    [fleet] = await Promise.all([
+      loadFleet('data/cars.txt', f => bar(two ? f * 0.64 : f)),
       ...['italic 900 40px SofiaX', '700 40px SofiaX', '500 16px SofiaC'].map(f => document.fonts.load(f, 'Мегдан Megdan 29')),
     ]);
+    if (two) await allCars(f => bar(0.64 + f * 0.36));
   } catch (e) {
     fail(t('Колите не се заредиха. Провери връзката и презареди страницата.'));
     throw e;
@@ -1385,6 +1414,10 @@ function loop(now) {
     /* няма памет */
   }
   window.ready = 1;
+  setTimeout(async () => {
+    await allCars();
+    if (mode === 'home' && plaza.id !== save.car) plaza.show(save.car, tuneOf(save.car));
+  }, 500);
   if (document.querySelector('link[rel=manifest]') && navigator.serviceWorker) {
     const had = !!navigator.serviceWorker.controller; // при първо отваряне няма какво да се обновява
     navigator.serviceWorker.addEventListener('controllerchange', () => {
