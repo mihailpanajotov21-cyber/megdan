@@ -61,11 +61,16 @@ try {
   throw e;
 }
 R.toneMapping = THREE.ACESFilmicToneMapping;
-const QUAL = { auto: [1.5, 0.8], low: [1, 0.45], high: [2, 1] };
-let dpr = 1;
+// [разделителна способност в състезание, гъстота на дърветата, разделителна способност в менютата]
+const QUAL = { auto: [1.6, 0.8, 2.25], low: [1, 0.45, 1.25], high: [2.2, 1, 2.5] },
+  REAL = devicePixelRatio || 1;
+let dpr = 1,
+  top = 2.2; // top: докъде може да се вдига сама, ако телефонът има запас
 const setQuality = () => {
-  dpr = Math.min(devicePixelRatio || 1, QUAL[save.opt.q][0]);
+  dpr = Math.min(REAL, QUAL[save.opt.q][0]);
+  top = Math.min(REAL, 2.2);
 };
+const ratio = () => (play ? dpr : Math.min(REAL, QUAL[save.opt.q][2]));
 setQuality();
 
 const map = (x, y) => (rot ? [y, innerWidth - x] : [x, y - oy]);
@@ -93,7 +98,7 @@ function size() {
   app.style.transform = rot ? `translate(${iw}px,0) rotate(90deg)` : oy ? `translate(0,${oy}px)` : '';
   document.body.classList.toggle('rot', rot);
   document.documentElement.style.fontSize = 16 * Math.max(0.78, Math.min(1.75, H / 400, W / 750)) + 'px';
-  R.setPixelRatio(dpr);
+  R.setPixelRatio((ratio.now = ratio()));
   R.setSize(W, H, false);
   const px = v => {
     const t = el('i');
@@ -326,11 +331,25 @@ function seg(list, cur, fn) {
 }
 let tiltNote = '',
   install = null; // install: Chrome предлага да сложи играта на екрана
+const putInstall = e => {
+  install = e;
+  $('h-install').hidden = !e;
+  if (mode === 'settings' && !play) settings();
+};
+const doInstall = async () => {
+  const p = install;
+  putInstall(null);
+  await p?.prompt();
+};
 addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
-  install = e;
-  if (mode === 'settings') settings();
+  putInstall(e);
 });
+addEventListener('appinstalled', () => putInstall(null));
+$('h-install').onclick = () => {
+  snd.tick();
+  doInstall();
+};
 function settings() {
   const o = save.opt,
     live = !!play,
@@ -433,19 +452,7 @@ function settings() {
       ),
     ),
   );
-  if (install && !live)
-    rows.push(
-      row(
-        'Приложение',
-        'Икона на екрана, цял екран и каране без интернет.',
-        btn('bt', 'Инсталирай', async () => {
-          const p = install;
-          install = null;
-          await p.prompt();
-          settings();
-        }),
-      ),
-    );
+  if (install && !live) rows.push(row('Приложение', 'Икона на екрана, цял екран и каране без интернет.', btn('bt', 'Инсталирай', doInstall)));
   if (!live)
     rows.push(
       row(
@@ -500,7 +507,28 @@ async function adminUi(msg = '') {
       t.readOnly = true;
       t.value = JSON.stringify({ salt: k.salt, hash: k.hash });
       t.setAttribute('aria-label', 'Отпечатък на паролата');
-      list.push(row('Код за приложението', 'Това е отпечатък, не паролата. С него в приложението важи само твоята.', t));
+      const cp = btn('bt', 'Копирай', async () => {
+          try {
+            await navigator.clipboard.writeText(t.value);
+          } catch {
+            t.select();
+            document.execCommand('copy');
+          }
+          cp.firstChild.textContent = 'Копирано';
+        }),
+        op = el('a', 'bt link'),
+        rw = row(
+          'Само твоята парола',
+          'Сложи този код в admin.json в GitHub и в приложението никой друг няма да може да влезе. Това е отпечатък, не паролата.',
+          t,
+          cp,
+          op,
+        );
+      op.href = 'https://github.com/mihailpanajotov21-cyber/megdan/edit/main/admin.json';
+      op.target = '_blank';
+      op.rel = 'noopener';
+      op.append(el('span', '', 'Отвори файла'));
+      list.push(rw);
     }
     list.push(row('', '', out));
     if (msg) list.unshift(note);
@@ -1087,14 +1115,20 @@ function adapt(ms) {
   const a = sum / cnt;
   sum = cnt = 0;
   if (save.opt.q !== 'auto') return;
-  slow = a > 19.5 ? slow + 1 : 0;
+  slow = a > 19.5 ? Math.max(1, slow + 1) : a < 10.5 ? Math.min(-1, slow - 1) : 0; // бързите екрани показват дали има запас
   if (slow >= 2 && dpr > 0.75) {
     dpr = Math.max(0.75, dpr * 0.84);
+    top = dpr;
+    slow = 0;
+    size();
+  } else if (slow <= -3 && dpr < top) {
+    dpr = Math.min(top, dpr * 1.12);
     slow = 0;
     size();
   }
 }
 function draw(dt, now) {
+  if (ratio.now !== ratio()) size();
   if (play) {
     play.frame(dt, now);
     const c = play.camera;
@@ -1151,7 +1185,13 @@ function loop(now) {
   requestAnimationFrame(loop);
   document.body.classList.add('rdy');
   window.ready = 1;
-  if (document.querySelector('link[rel=manifest]')) navigator.serviceWorker?.register('sw.js').catch(() => {});
+  if (document.querySelector('link[rel=manifest]') && navigator.serviceWorker) {
+    const had = !!navigator.serviceWorker.controller; // нова версия: презарежда се веднага, ако си в началото
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (had && mode === 'home') location.reload();
+    });
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
   const inv = new URLSearchParams(location.search).get('s');
   if (inv && (await serverInfo()).url) dial(() => net.raw({ t: 'join', code: inv.slice(0, 4).toUpperCase() }));
   if (await cloudSave()) {

@@ -56,7 +56,7 @@ header .purse { margin-left: auto; }
 /* начало */
 #home { flex-direction: column; justify-content: space-between; background: linear-gradient(100deg, rgba(27, 36, 54, .82) 12%, rgba(27, 36, 54, .30) 46%, transparent 62%); }
 #home h1 { text-shadow: 0 .1rem 1.6rem rgba(27, 36, 54, .5); }
-#home nav { display: grid; gap: .6rem; width: 19.5rem; }
+#home nav { display: grid; gap: .5rem; width: 19.5rem; }
 #home .go { text-align: left; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
 #home .bt { background: rgba(20, 26, 40, .78); }
@@ -132,7 +132,7 @@ aside { position: absolute; right: 0; top: 0; bottom: 0; width: calc(25rem + var
 .inline { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
 input[type=password], input[type=text] { font: 700 1.5rem/1 var(--x); height: 3rem; width: 15rem; padding: 0 .8rem; border: 0; border-radius: 0; background: var(--marble); color: var(--dusk); user-select: text; -webkit-user-select: text; }
 input:focus-visible { outline: 3px solid var(--blue); }
-textarea { width: 100%; height: 5.4rem; font: 500 .95rem/1.3 var(--c); padding: .5rem; border: 0; background: rgba(251, 245, 241, .9); color: var(--dusk); user-select: text; -webkit-user-select: text; resize: none; }
+textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: .5rem; border: 0; background: rgba(251, 245, 241, .9); color: var(--dusk); user-select: text; -webkit-user-select: text; resize: none; }
 
 /* двама онлайн */
 .code { display: flex; gap: .5rem; } .code b { width: 3.6rem; height: 4.2rem; background: rgba(251, 245, 241, .12); font: italic 900 3.4rem/4.2rem var(--x); text-align: center; } .code .cur { box-shadow: inset 0 -.25rem var(--marble); }
