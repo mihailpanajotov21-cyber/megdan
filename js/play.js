@@ -8,6 +8,7 @@ import { shade, beam, makeDust, makeSkid } from './fx.js';
 import { Traffic } from './traffic.js';
 import { Ghost, pack } from './net.js';
 import { eyeOf, hoodOf } from './cabin.js';
+import { t as tr } from './lang.js';
 
 export const VIEWS = ['Отзад близо', 'Отзад отдалече', 'От капака', 'От шофьорското място'];
 export const PRIZE = [500, 350, 250, 180, 130, 100, 80, 60];
@@ -73,9 +74,9 @@ export class Play {
       // равни: двете коли са с класа на по-бързата и без купени части; истински: всяка със своето
       const seat = [o.slot, 1 - o.slot],
         cls = o.rule === 'real' ? undefined : Math.max(carOf(o.car).cls, carOf(o.rival.car).cls);
-      this.foe = this.add(o.rival.car, seat[1], { name: 'Другият', tune: o.rival.tune, suit: '#2467d6', cls });
+      this.foe = this.add(o.rival.car, seat[1], { name: tr('Другият'), tune: o.rival.tune, suit: '#2467d6', cls });
       this.foe.ghost = new Ghost(this.foe.r);
-      this.me = this.add(o.car, seat[0], { name: 'Ти', me: true, tune: o.tune, suit: '#d3261c', cls, up: o.rule === 'real' ? o.up : undefined });
+      this.me = this.add(o.car, seat[0], { name: tr('Ти'), me: true, tune: o.tune, suit: '#d3261c', cls, up: o.rule === 'real' ? o.up : undefined });
       this.racers = this.cars.map(k => k.r);
       this.voices = [];
       this.t = -9;
@@ -84,8 +85,8 @@ export class Play {
     }
     const n = this.traffic ? 0 : o.rivals,
       names = shuffle([...NAMES]);
-    rivalsFor(o.car, n).forEach((c, i) => this.add(c.id, i, { name: names[i], suit: SUITS[i % SUITS.length], lod: true, cls: c.cls }));
-    this.me = this.add(o.car, n, { name: 'Ти', me: true, tune: o.tune, up: o.up, suit: '#c2281d' });
+    rivalsFor(o.car, n).forEach((c, i) => this.add(c.id, i, { name: tr(names[i]), suit: SUITS[i % SUITS.length], lod: true, cls: c.cls }));
+    this.me = this.add(o.car, n, { name: tr('Ти'), me: true, tune: o.tune, up: o.up, suit: '#c2281d' });
     if (this.traffic) {
       this.me.r.put(200, -2, 27);
       this.me.r.boost = 0.3;
@@ -169,11 +170,11 @@ export class Play {
       r.step(dt, { go: go || !!this.traffic, hands: k.me, rubber: k.me || !go ? 0 : rubber(r, me, lvl) });
       if (k.me && k.r.spun) {
         r.spun = false;
-        hud.say('Завъртя се!', 1);
+        hud.say(tr('Завъртя се!'), 1);
       }
       if (k.me && r.saved) {
         r.saved = false;
-        hud.say('Обратно на пътя', 1.1);
+        hud.say(tr('Обратно на пътя'), 1.1);
       }
     }
     if (go && !this.traffic) {
@@ -259,7 +260,7 @@ export class Play {
     if (this.net) {
       // победителят се знае чак когато са известни и двете времена
       this.net.send('f', t);
-      this.G.hud.finish(0, 'Финал!');
+      this.G.hud.finish(0, tr('Финал!'));
       this.G.snd.beep(700, 0.35, 0.14, 'triangle');
       this.settle();
       return;
@@ -282,7 +283,7 @@ export class Play {
     } else if (k === 'f') {
       this.foe.r.done = v;
       this.foe.r.ghost = 1e9;
-      if (!this.me.r.done) this.G.hud.say('Другият финишира', 2);
+      if (!this.me.r.done) this.G.hud.say(tr('Другият финишира'), 2);
       this.settle();
     }
   }
@@ -293,7 +294,7 @@ export class Play {
     this.gone = true;
     if (this.me.r.done) this.settle();
     else {
-      this.G.hud.say('Другият излезе', 2.5);
+      this.G.hud.say(tr('Другият излезе'), 2.5);
       this.over = 2.6;
     }
   }
@@ -341,7 +342,7 @@ export class Play {
       if (k.me) {
         snd.hit(0.45);
         this.cam.shake = Math.max(this.cam.shake, 0.55);
-        hud.say('Дупка!', 0.7);
+        hud.say(tr('Дупка!'), 0.7);
       }
     } else if (e.k === 'l') {
       for (let i = 0; i < 22; i++) {
@@ -360,9 +361,9 @@ export class Play {
       }
       if (k.me) {
         snd.splash();
-        hud.say('Локва', 0.6);
+        hud.say(tr('Локва'), 0.6);
       }
-    } else if (k.me) hud.say(e.dir > 0 ? 'Порив отдясно' : 'Порив отляво', 1.3);
+    } else if (k.me) hud.say(e.dir > 0 ? tr('Порив отдясно') : tr('Порив отляво'), 1.3);
   }
 
   // Случки между колите на магистралата
@@ -414,7 +415,7 @@ export class Play {
     }
     if (this.t >= 0 && this.said !== 0) {
       this.said = 0;
-      hud.big('Давай!');
+      hud.big(tr('Давай!'));
       snd.beep(840, 0.5, 0.18);
       this.goAt = performance.now();
     }
@@ -427,7 +428,7 @@ export class Play {
         m.sp = Math.max(m.sp, 8);
         m.boost = Math.min(1, m.boost + 0.3);
         m.vel();
-        hud.say('Точен старт', 1.3);
+        hud.say(tr('Точен старт'), 1.3);
         snd.pick();
       }
       if (now - this.goAt > 400) this.clean = true;

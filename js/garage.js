@@ -4,6 +4,7 @@ import { makeWorld } from './world.js';
 import { CARS, carOf, kmh, makeCar, dropGeo, FINS, STRIPES, STICKERS, drawSticker } from './cars.js';
 import { shade } from './fx.js';
 import { clamp } from './race.js';
+import { t } from './lang.js';
 import { save, store, admin, money, can, pay, owns, own, tuneOf, upOf } from './store.js';
 
 const $ = i => document.getElementById(i);
@@ -224,7 +225,7 @@ export class GarageUI {
     this.app = app;
     this.tab = 'cars';
     for (const [id, n] of TABS) {
-      const b = el('button', '', n);
+      const b = el('button', '', t(n));
       b.role = 'tab';
       b.onclick = () => {
         this.tab = id;
@@ -265,23 +266,23 @@ export class GarageUI {
       id = this.id,
       L = [],
       add = (n, p, k) => L.push({ n, p, k });
-    if (d.paint && d.paint !== b.paint) add('Боя', PRICE.paint);
+    if (d.paint && d.paint !== b.paint) add(t('Боя'), PRICE.paint);
     if (d.paint && d.fin && d.fin !== 'gloss' && d.fin !== b.fin && !owns(id, 'fin' + d.fin)) {
       const f = FINS.find(f => f.id === d.fin);
-      add(f.name, f.price, 'fin' + d.fin);
+      add(t(f.name), f.price, 'fin' + d.fin);
     }
-    if (d.rim && d.rim !== id && d.rim !== b.rim && !owns(id, 'rim' + d.rim)) add('Джанти ' + RIMN[d.rim], PRICE.rim, 'rim' + d.rim);
-    if (d.rimC && d.rimC !== b.rimC) add('Цвят на джантите', PRICE.rimC);
-    if (d.cal && d.cal !== b.cal) add('Спирачки', PRICE.cal);
+    if (d.rim && d.rim !== id && d.rim !== b.rim && !owns(id, 'rim' + d.rim)) add(t('Джанти {0}', t(RIMN[d.rim])), PRICE.rim, 'rim' + d.rim);
+    if (d.rimC && d.rimC !== b.rimC) add(t('Цвят на джантите'), PRICE.rimC);
+    if (d.cal && d.cal !== b.cal) add(t('Спирачки'), PRICE.cal);
     if (d.str && d.str !== b.str && !owns(id, 'str' + d.str)) {
       const f = STRIPES.find(f => f.id === d.str);
-      add(f.name, f.price, 'str' + d.str);
+      add(t(f.name), f.price, 'str' + d.str);
     }
-    if (d.str && d.strC && d.strC !== b.strC) add('Цвят на лентите', PRICE.strC);
-    if ((d.num ?? -1) >= 0 && !owns(id, 'num')) add('Номер', PRICE.num, 'num');
+    if (d.str && d.strC && d.strC !== b.strC) add(t('Цвят на лентите'), PRICE.strC);
+    if ((d.num ?? -1) >= 0 && !owns(id, 'num')) add(t('Номер'), PRICE.num, 'num');
     if (d.stk && d.stk !== b.stk && !owns(id, 'stk' + d.stk)) {
       const f = STICKERS.find(f => f.id === d.stk);
-      add('Стикер ' + f.name, f.price, 'stk' + d.stk);
+      add(t('Стикер {0}', t(f.name)), f.price, 'stk' + d.stk);
     }
     return L;
   }
@@ -302,7 +303,7 @@ export class GarageUI {
     const car = carOf(this.id),
       fail = () => {
         this.snd.no();
-        $('g-sum').replaceChildren('Не стигат монетите', el('small', '', 'Печелят се от всяко състезание.'));
+        $('g-sum').replaceChildren(t('Не стигат монетите'), el('small', '', t('Печелят се от всяко състезание.')));
       };
     if (!this.mine) {
       if (!pay(car.price)) return fail();
@@ -338,7 +339,7 @@ export class GarageUI {
     if (first) {
       const b = el('button', 'sw');
       b.style.setProperty('--k', first);
-      b.setAttribute('aria-label', 'Фабричен цвят');
+      b.setAttribute('aria-label', t('Фабричен цвят'));
       b.setAttribute('aria-pressed', !cur);
       b.onclick = () => fn(undefined);
       w.append(b);
@@ -346,7 +347,7 @@ export class GarageUI {
     for (const c of list) {
       const b = el('button', 'sw');
       b.style.setProperty('--k', c);
-      b.setAttribute('aria-label', 'Цвят ' + c);
+      b.setAttribute('aria-label', t('Цвят {0}', c));
       b.setAttribute('aria-pressed', cur === c);
       b.onclick = () => fn(c);
       w.append(b);
@@ -376,9 +377,9 @@ export class GarageUI {
         );
       });
     for (const [k, n] of [
-      ['h', 'Тон'],
-      ['s', 'Наситеност'],
-      ['l', 'Светлина'],
+      ['h', t('Тон')],
+      ['s', t('Наситеност')],
+      ['l', t('Светлина')],
     ]) {
       const e = el('div', 'sld');
       e.role = 'slider';
@@ -453,15 +454,18 @@ export class GarageUI {
       same = this.last === this.tab;
     this.last = this.tab;
     if (!this.mine && this.tab !== 'cars') this.tab = 'cars';
-    $('g-name').textContent = c.name;
-    $('g-tag').textContent = c.tag;
+    $('g-name').textContent = t(c.name);
+    $('g-tag').textContent = t(c.tag);
+    TABS.forEach(([, n], i) => {
+      $('g-rail').children[i].textContent = t(n);
+    });
     $('g-bars').replaceChildren(
       ...BARS.map(([k, n, f]) => {
         const r = el('div', '', ''),
           i = el('i'),
           up = k === 'a' ? 1 + 0.02 * u.e : k === 'v' ? 1 + 0.01 * u.e : k === 'g' ? 1 + 0.02 * u.t : 1;
-        r.append(el('span', '', n), i);
-        if (k === 'v') r.append(el('b', '', `${kmh(c, u.e)} км/ч`));
+        r.append(el('span', '', t(n)), i);
+        if (k === 'v') r.append(el('b', '', t('{0} км/ч', kmh(c, u.e))));
         i.style.setProperty('--v', clamp(f({ ...c, [k]: c[k] * up }), 0.06, 1));
         return r;
       }),
@@ -471,16 +475,16 @@ export class GarageUI {
       b.disabled = !this.mine && b.dataset.id !== 'cars';
     }
     this.app.purses();
-    const got = (k, p) => (owns(id, k) || !p ? 'имаш' : money(p)),
+    const got = (k, p) => (owns(id, k) || !p ? t('имаш') : money(p)),
       L = [];
     if (this.tab === 'cars') {
       const w = el('div');
       for (const k of CARS) {
         const has = save.cars.includes(k.id),
-          b = el('button', 'carrow', k.name),
-          s = el('span', '', has ? (save.car === k.id ? 'караш я' : 'твоя') : '');
+          b = el('button', 'carrow', t(k.name)),
+          s = el('span', '', has ? (save.car === k.id ? t('караш я') : t('твоя')) : '');
         if (!has) s.append(el('i', 'coin'), money(k.price));
-        b.append(el('em', '', `${kmh(k, has ? upOf(k.id).e : 0)} км/ч`), s);
+        b.append(el('em', '', t('{0} км/ч', kmh(k, has ? upOf(k.id).e : 0))), s);
         b.setAttribute('aria-pressed', k.id === id);
         b.onclick = () => {
           this.id = k.id;
@@ -498,7 +502,7 @@ export class GarageUI {
     } else if (this.tab === 'paint') {
       L.push(
         this.opts(
-          FINS.map(f => ({ id: f.id, name: f.name, sub: got('fin' + f.id, f.price) })),
+          FINS.map(f => ({ id: f.id, name: t(f.name), sub: got('fin' + f.id, f.price) })),
           d.paint ? d.fin || 'gloss' : null,
           v => {
             if (!d.paint) d.paint = c.c;
@@ -519,7 +523,7 @@ export class GarageUI {
         ),
       );
       L.push(
-        el('p', 'lbl', 'Или свой цвят'),
+        el('p', 'lbl', t('Или свой цвят')),
         this.mixer(d.paint || c.c, v => {
           d.paint = v;
           this.P.show(id, d);
@@ -527,39 +531,39 @@ export class GarageUI {
         }),
       );
     } else if (this.tab === 'rims') {
-      const t = this.P.rims();
+      const th = this.P.rims();
       L.push(
         this.opts(
           CARS.map(k => {
             const pic = el('img');
-            pic.src = t[k.id];
+            pic.src = th[k.id];
             pic.alt = '';
-            return { id: k.id, name: RIMN[k.id], sub: k.id === id ? 'нейните' : got('rim' + k.id, PRICE.rim), pic };
+            return { id: k.id, name: t(RIMN[k.id]), sub: k.id === id ? t('нейните') : got('rim' + k.id, PRICE.rim), pic };
           }),
           d.rim || id,
           v => this.set('rim', v === id ? undefined : v),
         ),
       );
       L.push(
-        el('p', 'lbl', 'Цвят'),
+        el('p', 'lbl', t('Цвят')),
         this.swatches(RIMC, d.rimC, v => this.set('rimC', v), c.rim),
       );
     } else if (this.tab === 'cal') {
       L.push(
-        el('p', 'lbl', 'Цвят на спирачките зад джантите'),
+        el('p', 'lbl', t('Цвят на спирачките зад джантите')),
         this.swatches(CALC, d.cal || CALC[0], v => this.set('cal', v)),
       );
     } else if (this.tab === 'str') {
       L.push(
         this.opts(
-          STRIPES.map(s => ({ id: s.id, name: s.name, sub: s.id ? got('str' + s.id, s.price) : ' ' })),
+          STRIPES.map(s => ({ id: s.id, name: t(s.name), sub: s.id ? got('str' + s.id, s.price) : ' ' })),
           d.str || 0,
           v => this.set('str', v),
         ),
       );
       if (d.str)
         L.push(
-          el('p', 'lbl', 'Цвят на лентите'),
+          el('p', 'lbl', t('Цвят на лентите')),
           this.swatches(['#fbf5f1', ...PAINTS.filter(p => p !== '#fbf5f1')], d.strC || '#fbf5f1', v => this.set('strC', v)),
         );
     } else if (this.tab === 'num') {
@@ -571,8 +575,8 @@ export class GarageUI {
         z = el('button', '', '+'),
         go = q => this.set('num', ((n < 0 ? (q > 0 ? 6 : 8) : n) + q + 100) % 100),
         ten = el('button', 'bt');
-      a.setAttribute('aria-label', 'По-малък номер');
-      z.setAttribute('aria-label', 'По-голям номер');
+      a.setAttribute('aria-label', t('По-малък номер'));
+      z.setAttribute('aria-label', t('По-голям номер'));
       ten.append(el('span', '', '+10'));
       a.onclick = () => go(-1);
       z.onclick = () => go(1);
@@ -583,10 +587,10 @@ export class GarageUI {
         w,
         this.opts(
           [
-            { id: 1, name: 'Светъл кръг' },
-            { id: 2, name: 'Тъмен кръг' },
-            { id: 0, name: 'Без кръг' },
-            { id: -1, name: 'Без номер' },
+            { id: 1, name: t('Светъл кръг') },
+            { id: 2, name: t('Тъмен кръг') },
+            { id: 0, name: t('Без кръг') },
+            { id: -1, name: t('Без номер') },
           ],
           n < 0 ? -1 : (d.plate ?? 1),
           v => {
@@ -606,7 +610,7 @@ export class GarageUI {
             const pic = el('canvas');
             pic.width = pic.height = 112;
             if (s.id) drawSticker(pic.getContext('2d'), s.id, 112, d.stk === s.id ? '#1b2436' : '#fbf5f1');
-            return { id: s.id, name: s.name, sub: s.id ? got('stk' + s.id, s.price) : ' ', pic: s.id ? pic : null };
+            return { id: s.id, name: t(s.name), sub: s.id ? got('stk' + s.id, s.price) : ' ', pic: s.id ? pic : null };
           }),
           d.stk || 0,
           v => this.set('stk', v),
@@ -618,9 +622,13 @@ export class GarageUI {
           e = el('em');
         for (let i = 0; i < 3; i++) e.append(el('i', i < u[k] ? 'y' : i === u[k] && this.part === k ? 't' : ''));
         b.append(
-          el('b', '', PART[k][0]),
-          el('span', '', PART[k][1]),
-          el('span', '', u[k] < 3 ? `Степен ${u[k]} от 3. Следващата е ${money(PRICE.part[u[k]])} и дава до 2%.` : 'Готово, повече няма накъде.'),
+          el('b', '', t(PART[k][0])),
+          el('span', '', t(PART[k][1])),
+          el(
+            'span',
+            '',
+            u[k] < 3 ? t('Степен {0} от 3. Следващата е {1} и дава до 2%.', u[k], money(PRICE.part[u[k]])) : t('Готово, повече няма накъде.'),
+          ),
           e,
         );
         b.disabled = u[k] >= 3;
@@ -631,7 +639,7 @@ export class GarageUI {
         };
         L.push(b);
       }
-    if (this.tab === 'parts') L.push(el('p', 'lbl', 'Онлайн частите важат само когато сте избрали „Истински“.'));
+    if (this.tab === 'parts') L.push(el('p', 'lbl', t('Онлайн частите важат само когато сте избрали „Истински“.')));
     P.replaceChildren(...L);
     if (same) P.scrollTop = keep;
     this.foot();
@@ -643,36 +651,40 @@ export class GarageUI {
       S = $('g-sum'),
       Y = $('g-yes'),
       N = $('g-no'),
-      lab = t => {
-        Y.firstChild.textContent = t;
+      lab = x => {
+        Y.firstChild.textContent = x;
       };
-    const sum = (p, t) => {
+    const sum = (p, x) => {
       S.replaceChildren();
       if (p) S.append(el('i', 'coin'), money(p));
-      if (t) S.append(el('small', '', t));
+      if (x) S.append(el('small', '', x));
     };
     N.hidden = Y.hidden = false;
-    lab('Купи');
+    lab(t('Купи'));
     let price = 0;
-    if (!this.mine) sum((price = c.price), `Купуваш ${c.name}`);
+    if (!this.mine) sum((price = c.price), t('Купуваш {0}', t(c.name)));
     else if (this.tab === 'parts' && this.part) {
       const u = upOf(this.id);
-      sum((price = PRICE.part[u[this.part]]), `${PART[this.part][0]}, степен ${u[this.part] + 1}`);
+      sum((price = PRICE.part[u[this.part]]), t('{0}, степен {1}', t(PART[this.part][0]), u[this.part] + 1));
     } else if (this.changed()) {
       const L = this.bill();
       price = L.reduce((s, x) => s + x.p, 0);
-      sum(price, L.map(x => x.n).join(', ') || 'Без доплащане');
-      if (!price) lab('Запази');
+      sum(price, L.map(x => x.n).join(', ') || t('Без доплащане'));
+      if (!price) lab(t('Запази'));
     } else {
       N.hidden = Y.hidden = true;
       sum(
         0,
-        this.tab === 'cars' ? 'Избери кола и я виж отблизо.' : this.tab === 'parts' ? 'Избери част.' : 'Пробвай на воля. Плащаш чак при „Купи“.',
+        this.tab === 'cars'
+          ? t('Избери кола и я виж отблизо.')
+          : this.tab === 'parts'
+            ? t('Избери част.')
+            : t('Пробвай на воля. Плащаш чак при „Купи“.'),
       );
       return;
     }
     Y.classList.toggle('red', can(price));
-    if (!can(price)) S.append(el('small', '', `Не стигат ${money(price - save.coins)}`));
+    if (!can(price)) S.append(el('small', '', t('Не стигат {0}', money(price - save.coins))));
   }
 }
 export { admin };

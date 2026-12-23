@@ -1,4 +1,5 @@
 // Запазване: монети, коли, вид, подобрения, рекорди, настройки
+import { isEn } from './lang.js';
 const KEY = 'megdan2';
 const fresh = () => ({
   v: 2,
@@ -22,6 +23,7 @@ const fresh = () => ({
     lvl: 1,
     view: 0,
     rule: 'eq',
+    lang: '',
   },
 });
 
@@ -96,7 +98,7 @@ export async function cloudSave() {
   }
 }
 
-export const money = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u202f');
+export const money = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, isEn() ? ',' : '\u202f');
 export const can = price => admin.on || save.coins >= price;
 export function pay(price) {
   if (!can(price)) return false;

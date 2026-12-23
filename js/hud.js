@@ -1,13 +1,10 @@
 // Екранът по време на каране: място, обиколка, скорост, вихър, карта, бутони
 import { clamp } from './race.js';
 import { money } from './store.js';
+import { t as tr, dec } from './lang.js';
 
 const $ = i => document.getElementById(i);
-export const clock = (t, d = 1) =>
-  `${Math.floor(t / 60)}:${(t % 60)
-    .toFixed(d)
-    .padStart(3 + d, '0')
-    .replace('.', ',')}`;
+export const clock = (t, d = 1) => `${Math.floor(t / 60)}:${dec((t % 60).toFixed(d).padStart(3 + d, '0'))}`;
 const pop = (e, c) => {
   e.classList.remove(c);
   void e.offsetWidth;
@@ -149,7 +146,7 @@ export class Hud {
     this.set('big', t);
     pop(this.e.big, 'pop');
     clearTimeout(this.bt);
-    if (t === 'Давай!') this.bt = setTimeout(() => this.set('big', ''), 900);
+    if (t === tr('Давай!')) this.bt = setTimeout(() => this.set('big', ''), 900);
   }
   got() {
     pop(this.e.boost, 'got');
@@ -158,20 +155,20 @@ export class Hud {
     pop(this.e.boost, 'got');
   }
   lap(l, of, t, best) {
-    if (l < of) this.say(l === of - 1 ? `Последна обиколка. ${clock(t, 2)}` : `${clock(t, 2)}${best ? ', най-бърза' : ''}`, 2.2);
+    if (l < of) this.say(l === of - 1 ? tr('Последна обиколка. {0}', clock(t, 2)) : best ? tr('{0}, най-бърза', clock(t, 2)) : clock(t, 2), 2.2);
   }
   near(pts, combo) {
     const n = document.createElement('div');
     n.innerHTML = '<b></b><span></span>';
     n.firstChild.textContent = '+' + pts;
-    n.lastChild.textContent = combo > 1 ? `На косъм, ${combo} поред` : 'На косъм';
+    n.lastChild.textContent = combo > 1 ? tr('На косъм, {0} поред', combo) : tr('На косъм');
     this.e.near.replaceChildren(n);
     this.got();
   }
   finish(place, text) {
     this.e.race.classList.add('fin');
     this.set('msg', '');
-    this.set('big', text || (place ? ['Победа!', 'Втори!', 'Трети!'][place - 1] || `${place}-ти` : 'Край!'));
+    this.set('big', text || tr(place ? ['Победа!', 'Втори!', 'Трети!', 'Четвърти!', 'Пети!', 'Шести!', 'Седми!', 'Осми!'][place - 1] : 'Край!'));
     pop(this.e.big, 'pop');
   }
 
@@ -183,11 +180,11 @@ export class Hud {
       held = i.held || {};
     e.race.classList.toggle('cab', p.view === 3 && !m.done && !m.wreck); // отвътре скоростта е на таблото
     this.set('spd', String(Math.round(Math.abs(m.sp) * 3.6)));
-    this.set('gear', m.sp < -0.5 ? 'назад' : m.c.snd.ev ? 'на ток' : m.gear + '-ва');
+    this.set('gear', tr(m.sp < -0.5 ? 'назад' : m.c.snd.ev ? 'на ток' : ['', '1-ва', '2-ра', '3-та', '4-та', '5-а', '6-а'][m.gear]));
     if (p.traffic) {
       this.set('pos', money(p.traffic.score));
-      this.set('l1', (p.traffic.dist / 1000).toFixed(1).replace('.', ',') + ' км');
-      this.set('l2', p.best ? 'Рекорд ' + money(p.best) : '');
+      this.set('l1', tr('{0} км', dec((p.traffic.dist / 1000).toFixed(1))));
+      this.set('l2', p.best ? tr('Рекорд {0}', money(p.best)) : '');
     } else {
       const o = p.order(),
         k = o.indexOf(p.me);
@@ -196,10 +193,8 @@ export class Hud {
       this.set(
         'l1',
         p.laps
-          ? `Обиколка ${clamp((p.me.lap ?? 0) + 1, 1, p.laps)} от ${p.laps}`
-          : `Още ${Math.max(0, (p.goal - m.S) / 1000)
-              .toFixed(1)
-              .replace('.', ',')} км`,
+          ? tr('Обиколка {0} от {1}', clamp((p.me.lap ?? 0) + 1, 1, p.laps), p.laps)
+          : tr('Още {0} км', dec(Math.max(0, (p.goal - m.S) / 1000).toFixed(1))),
       );
       this.set('l2', clock(Math.max(0, p.t)));
     }
@@ -224,7 +219,7 @@ export class Hud {
       this.set('msg', '');
       this.until = 0;
     }
-    if (p.t > 0 && !m.done && !this.until) this.set('msg', m.dr ? 'Плъзгане' : m.draft > 0.5 ? 'Въздушна струя' : '');
+    if (p.t > 0 && !m.done && !this.until) this.set('msg', m.dr ? tr('Плъзгане') : m.draft > 0.5 ? tr('Въздушна струя') : '');
     if (p.t > 7 && this.txt.hint) {
       this.set('hint', '');
       e.race.classList.remove('hinted');
@@ -236,7 +231,7 @@ export class Hud {
     if (this.fps) {
       this.frames.push(now);
       while (this.frames[0] < now - 1000) this.frames.shift();
-      this.set('fps', `${this.frames.length} к/с, ${this.fps()}`);
+      this.set('fps', tr('{0} к/с, {1}', this.frames.length, this.fps()));
     } else this.set('fps', '');
   }
 

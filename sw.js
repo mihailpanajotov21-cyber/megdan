@@ -1,52 +1,68 @@
 // Пази играта в телефона, за да тръгва и без интернет. VERSION и FILES се попълват при подготовка на страницата.
-const VERSION = 'megdan-8516fe0c59';
-const FILES = [
-  "./",
-  "admin.json",
-  "fonts.css",
-  "index.html",
-  "manifest.webmanifest",
-  "server.json",
-  "style.css",
-  "thumb.jpg",
-  "data/cars.txt",
-  "fonts/ccn.woff2",
-  "fonts/cln.woff2",
-  "fonts/xci.woff2",
-  "fonts/xcn.woff2",
-  "fonts/xli.woff2",
-  "fonts/xln.woff2",
-  "icons/icon-192.png",
-  "icons/icon-512.png",
-  "icons/icon-mask-512.png",
-  "js/ai.js",
-  "js/audio.js",
-  "js/cabin.js",
-  "js/cars.js",
-  "js/dress.js",
-  "js/fx.js",
-  "js/garage.js",
-  "js/hud.js",
-  "js/input.js",
-  "js/looks.js",
-  "js/main.js",
-  "js/mats.js",
-  "js/net.js",
-  "js/play.js",
-  "js/props.js",
-  "js/race.js",
-  "js/stage.js",
-  "js/store.js",
-  "js/track.js",
-  "js/traffic.js",
-  "js/world.js",
-  "lib/three.core.min.js",
-  "lib/three.module.min.js"
-];
-const LIVE = ['server.json', 'admin.json']; // тези винаги се питат първо от мрежата
+// FILES: файл и отпечатък. При нова версия се теглят само променените файлове, останалите се взимат от старата.
+const VERSION = 'megdan-7ec1656c0b';
+const FILES = {
+  "./": "4b0d3d49504cf5d84d9146531b2889fa35261bec",
+  "admin.json": "",
+  "fonts.css": "fefc8c6f61cfca86d85a75309dd5c2c4bdbbaa2e",
+  "index.html": "4b0d3d49504cf5d84d9146531b2889fa35261bec",
+  "manifest.webmanifest": "a230c71e794982282a7ecb4ebe272102189ad74c",
+  "server.json": "",
+  "style.css": "b9428e2ad0c7ac39b23eb94ea7f740b45ce45d05",
+  "thumb.jpg": "c3afffff048a84c815047b000e944bd34a812ec5",
+  "data/cars.txt": "0c09e29bb9fbb1ae25effedebdd7910efe2075d2",
+  "fonts/ccn.woff2": "5d2050fbf07e364f3887946de73e9226e2c03d01",
+  "fonts/cln.woff2": "fb0983fa96f42a90553a59144b15236e32f0ddde",
+  "fonts/xci.woff2": "b8fa6ce218e39fdb64f12f1660a27a7f82572e23",
+  "fonts/xcn.woff2": "c0a6104926c574c052627de656a18f9c01d1ba5f",
+  "fonts/xli.woff2": "075489482e3200c21ecec4ffca3351114aebc663",
+  "fonts/xln.woff2": "6050766c9ffcbdbcf905b341194153cd5cfe89af",
+  "icons/icon-192.png": "9f63bdfff33e4bf6f18d2833feeeb28b622c1a49",
+  "icons/icon-512.png": "b59ececf8103c11b2622d16433def4fa96f00921",
+  "icons/icon-mask-512.png": "c620ae27f8089bb970b79b666ba1ed29238c9e28",
+  "js/ai.js": "880a60e12f3e7845b7094189719e333d201a550a",
+  "js/audio.js": "8dd6c8a7d6964e2804ee12e6e4e72d5ca1b676fe",
+  "js/cabin.js": "f6a9375aa3d36373c5c170944e304085b538597b",
+  "js/cars.js": "9c23b90dc43ad9579517177f4f8aa0bea0b82843",
+  "js/dress.js": "c6d994d20a2acbe5c5116dce530e1e784a6b1eb5",
+  "js/fx.js": "49ddddf748b69d56826468e16d6c2cc11f02185b",
+  "js/garage.js": "e175fe1435812b442ec0c6acc5bac2869b8bd7dd",
+  "js/hud.js": "8bd583f4f072b41f345adb96851bb6378c1f4b9a",
+  "js/input.js": "c5136e49e2d239f9689de3a75b494cc96d1e5eab",
+  "js/lang.js": "15df62b9313bc1c542475f1b2c22205f8663c8ca",
+  "js/looks.js": "9a09f894c8fdf728268942e6bdd9e8de2d21c594",
+  "js/main.js": "eaa673856d16015ad3171a57d6fb59fa6a159066",
+  "js/mats.js": "671f2cc5b4daf071ad0cf47cddcdea6830604e34",
+  "js/net.js": "11c415588ea261115d2d3762c4c92c40e20c0496",
+  "js/play.js": "dc44083ee1bd7cca1892ea0594ef49fa00c64fee",
+  "js/props.js": "f74fb015c4bd572e1c1a6a48cc574b7b2def03c4",
+  "js/race.js": "e4387e669b2fc7d88d57d35b588c76cd37aad78e",
+  "js/stage.js": "46618dc9222dde3d77c01ee11d1f418019fb7e03",
+  "js/store.js": "c726d5f5de8944c06cb75e16791c8192bb268a24",
+  "js/track.js": "318175f02555e465f166bdebf73a031eac01a9f9",
+  "js/traffic.js": "f79697189327545746989fc0dd5c74dc99f5b27b",
+  "js/world.js": "72f602009369f6bc5d8083a734234de28f56fffb",
+  "lib/three.core.min.js": "d82ca54347b8a9c8056c07b25dd3b65144e53c1e",
+  "lib/three.module.min.js": "4e5a663f7ba2e26e43c8cfe5fa5dc9259e0ba6e8"
+};
+const LIVE = ['server.json', 'admin.json']; // тези винаги се питат първо от мрежата и могат да се сменят отделно
+
+const print = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-1', b))].map(x => x.toString(16).padStart(2, '0')).join('');
+async function put(cache, old, file, hash) {
+  const o = hash && (await old?.match(file));
+  if (o && (await print(await o.clone().arrayBuffer())) === hash) return cache.put(file, o);
+  const r = await fetch(new Request(file, { cache: 'reload' }));
+  if (!r.ok) throw new Error(file + ' ' + r.status);
+  if (hash && (await print(await r.clone().arrayBuffer())) !== hash) throw new Error(file + ' още е стар'); // сървърът не е сменил всичко, пробва се пак по-късно
+  return cache.put(file, r);
+}
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const was = (await caches.keys()).filter(n => n.startsWith('megdan-') && n !== VERSION).pop(), old = was && (await caches.open(was)), c = await caches.open(VERSION);
+    await Promise.all(Object.entries(FILES).map(([f, h]) => put(c, old, f, h)));
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== VERSION).map(n => caches.delete(n)))).then(() => self.clients.claim()));

@@ -9,6 +9,7 @@ import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { Net } from './net.js';
 import { Plaza, GarageUI } from './garage.js';
+import { t, dec, isEn, auto, bind, setLang, latin, cyrillic } from './lang.js';
 import { save, store, load, cloudSave, admin, money, tuneOf, upOf, adminKey, adminMake, adminTry } from './store.js';
 
 const $ = i => document.getElementById(i);
@@ -36,6 +37,8 @@ const MODES = [
   LEVELS = ['Неделен шофьор', 'Таксиджия', 'Рали пилот'];
 
 load();
+bind(app);
+setLang(save.opt.lang || auto());
 let mode = 'load',
   W = 1,
   H = 1,
@@ -47,8 +50,8 @@ let mode = 'load',
   play = null,
   last = 0,
   touched = coarse;
-const fail = t => {
-  $('ld-t').textContent = t;
+const fail = x => {
+  $('ld-t').textContent = x;
   $('ld').parentNode.hidden = true;
 };
 
@@ -57,7 +60,7 @@ let R;
 try {
   R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
 } catch (e) {
-  fail('Този браузър не пуска 3D графика. Отвори играта в Chrome или Safari.');
+  fail(t('Този браузър не пуска 3D графика. Отвори играта в Chrome или Safari.'));
   throw e;
 }
 R.toneMapping = THREE.ACESFilmicToneMapping;
@@ -153,6 +156,8 @@ addEventListener(
 function home() {
   end();
   hangUp();
+  if (newer) return reload();
+  look();
   purses();
   plaza.show(save.car, tuneOf(save.car));
   plaza.face(-0.75);
@@ -187,6 +192,39 @@ for (const b of document.querySelectorAll('.back'))
     else home();
   };
 
+// Език: по този на телефона, докато човек не избере друг
+function speak(v) {
+  save.opt.lang = v;
+  store();
+  setLang(v);
+  $('h-lang').firstChild.textContent = isEn() ? 'Български' : 'English';
+}
+$('h-lang').onclick = () => {
+  full();
+  snd.tick();
+  speak(isEn() ? 'bg' : 'en');
+  purses();
+};
+$('h-lang').firstChild.textContent = isEn() ? 'Български' : 'English';
+
+// Нова версия: началото се презарежда само, на другите екрани излиза бутон
+let newer = false;
+function look() {
+  // пита за нова версия при всяко връщане в играта, най-много веднъж на 2 минути
+  if (!look.reg || Date.now() - look.at < 12e4) return;
+  look.at = Date.now();
+  look.reg.update().catch(() => {});
+}
+const reload = () => {
+  try {
+    sessionStorage.setItem('up', '1');
+  } catch {
+    /* няма памет */
+  }
+  location.reload();
+};
+$('upd').onclick = reload;
+
 // --- сам ---
 const paths = {};
 function card(s) {
@@ -197,7 +235,7 @@ function card(s) {
     g = document.createElementNS(N, 'svg'),
     p = document.createElementNS(N, 'path'),
     c = document.createElementNS(N, 'circle'),
-    t = el('div'),
+    tx = el('div'),
     r = save.rec[s.id];
   g.setAttribute('viewBox', '0 0 240 120');
   p.setAttribute('d', 'M' + o.pts.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L'));
@@ -206,20 +244,22 @@ function card(s) {
   c.setAttribute('cy', cy);
   c.setAttribute('r', 6.5);
   g.append(p, c);
-  t.append(
-    el('b', '', s.name),
-    el('span', '', s.sub),
+  tx.append(
+    el('b', '', t(s.name)),
+    el('span', '', t(s.sub)),
     el(
       'em',
       '',
       s.mode === 'traffic'
         ? r?.score
-          ? `Рекорд ${money(r.score)} точки`
-          : 'Още няма рекорд'
-        : `${s.mode === 'laps' ? s.laps + ' обиколки' : (((P.end - P.line) * 4) / 1000).toFixed(1).replace('.', ',') + ' км'}${r?.time ? ', рекорд ' + clock(r.time, 1) : ''}`,
+          ? t('Рекорд {0} точки', money(r.score))
+          : t('Още няма рекорд')
+        : (q => (r?.time ? t('{0}, рекорд {1}', q, clock(r.time, 1)) : q))(
+            s.mode === 'laps' ? t('{0} обиколки', s.laps) : t('{0} км', dec((((P.end - P.line) * 4) / 1000).toFixed(1))),
+          ),
     ),
   );
-  b.append(g, t);
+  b.append(g, tx);
   b.setAttribute('aria-pressed', s.mode === 'traffic' || save.opt.stage[s.mode] === s.id);
   b.onclick = () => {
     if (s.mode !== 'traffic') {
@@ -240,7 +280,7 @@ function solo(keep) {
   plaza.show(save.car, tuneOf(save.car));
   $('s-mode').replaceChildren(
     ...MODES.map(([k, n]) => {
-      const b = btn('', n, () => {
+      const b = btn('', t(n), () => {
         o.mode = k;
         store();
         snd.tick();
@@ -258,7 +298,7 @@ function solo(keep) {
     .querySelector('.seg')
     .replaceChildren(
       ...LEVELS.map((n, i) => {
-        const b = btn('', n, () => {
+        const b = btn('', t(n), () => {
           o.lvl = i;
           store();
           snd.tick();
@@ -268,7 +308,7 @@ function solo(keep) {
         return b;
       }),
     );
-  $('s-car').querySelector('.bt span').textContent = carOf(save.car).name;
+  $('s-car').querySelector('.bt span').textContent = t(carOf(save.car).name);
   go('solo');
   if (keep) box.scrollLeft = at;
 }
@@ -332,9 +372,9 @@ function garage(from) {
 }
 
 // --- настройки ---
-function row(t, sub, ...c) {
+function row(name, sub, ...c) {
   const r = el('div', 'row'),
-    l = el('span', '', t);
+    l = el('span', '', name);
   if (sub) l.append(el('small', '', sub));
   const w = el('div', 'inline');
   w.append(...c);
@@ -384,20 +424,20 @@ function settings() {
     }; // live: отворени са от паузата
   const rows = [
     row(
-      'Завиване',
+      t('Завиване'),
       tiltNote,
       seg(
         [
-          ['arrows', 'Две стрелки'],
-          ['wheel', 'Волан'],
-          ['tilt', 'Накланяне'],
+          ['arrows', t('Две стрелки')],
+          ['wheel', t('Волан')],
+          ['tilt', t('Накланяне')],
         ],
         o.steer,
         async v => {
           tiltNote = '';
           if (v === 'tilt') {
             const ok = await input.askTilt();
-            tiltNote = ok ? '' : 'Тук телефонът не дава наклона. Работи в приложението, дотогава остават стрелките.';
+            tiltNote = ok ? '' : t('Тук телефонът не дава наклона. Работи в приложението, дотогава остават стрелките.');
           }
           put('steer', v);
         },
@@ -407,13 +447,13 @@ function settings() {
   if (o.steer !== 'arrows')
     rows.push(
       row(
-        'Чувствителност',
+        t('Чувствителност'),
         '',
         seg(
           [
-            [0, 'Мека'],
-            [1, 'Средна'],
-            [2, 'Остра'],
+            [0, t('Мека')],
+            [1, t('Средна')],
+            [2, t('Остра')],
           ],
           o.sens,
           v => put('sens', v),
@@ -422,14 +462,14 @@ function settings() {
     );
   rows.push(
     row(
-      'Изглед',
-      'По време на каране се сменя и с бутона до паузата.',
+      t('Изглед'),
+      t('По време на каране се сменя и с бутона до паузата.'),
       seg(
         [
-          [0, 'Близо'],
-          [1, 'Далече'],
-          [2, 'От капака'],
-          [3, 'От мястото'],
+          [0, t('Близо')],
+          [1, t('Далече')],
+          [2, t('От капака')],
+          [3, t('От мястото')],
         ],
         o.view || 0,
         v => {
@@ -445,12 +485,12 @@ function settings() {
   );
   rows.push(
     row(
-      'Звук',
+      t('Звук'),
       '',
       seg(
         [
-          [false, 'Пуснат'],
-          [true, 'Спрян'],
+          [false, t('Пуснат')],
+          [true, t('Спрян')],
         ],
         o.mute,
         v => {
@@ -463,12 +503,12 @@ function settings() {
   if (navigator.vibrate && coarse)
     rows.push(
       row(
-        'Вибрация',
+        t('Вибрация'),
         '',
         seg(
           [
-            [true, 'При удар'],
-            [false, 'Без'],
+            [true, t('При удар')],
+            [false, t('Без|вибрация')],
           ],
           o.buzz !== false,
           v => {
@@ -480,13 +520,13 @@ function settings() {
     );
   rows.push(
     row(
-      'Картина',
-      'Автоматичната сама намалява, ако телефонът се мъчи.',
+      t('Картина'),
+      t('Автоматичната сама намалява, ако телефонът се мъчи.'),
       seg(
         [
-          ['auto', 'Автоматична'],
-          ['low', 'Лека'],
-          ['high', 'Пълна'],
+          ['auto', t('Автоматична')],
+          ['low', t('Лека')],
+          ['high', t('Пълна')],
         ],
         o.q,
         v => {
@@ -499,18 +539,39 @@ function settings() {
       ),
     ),
   );
-  if (install && !live) rows.push(row('Приложение', 'Икона на екрана, цял екран и каране без интернет.', btn('bt', 'Инсталирай', doInstall)));
   if (!live)
     rows.push(
       row(
-        'Админ',
-        'Само за собственика на играта.',
-        btn('bt', admin.on ? 'Влязъл си' : 'Влез', () => {
+        t('Език'),
+        '',
+        seg(
+          [
+            ['bg', 'Български'],
+            ['en', 'English'],
+          ],
+          isEn() ? 'en' : 'bg',
+          v => {
+            speak(v);
+            settings();
+          },
+        ),
+      ),
+    );
+  if (install && !live)
+    rows.push(row(t('Приложение'), t('Икона на екрана, цял екран и каране без интернет.'), btn('bt', t('Инсталирай'), doInstall)));
+  if (!live)
+    rows.push(
+      row(
+        t('Админ'),
+        t('Само за собственика на играта.'),
+        btn('bt', admin.on ? t('Влязъл си') : t('Влез'), () => {
           snd.tick();
           adminUi();
         }),
       ),
     );
+  const ver = document.querySelector('meta[name=version]')?.content;
+  if (ver && !live) rows.push(el('p', 'dim', t('Версия {0}', ver)));
   $('set-rows').replaceChildren(...rows);
   go('settings');
 }
@@ -522,59 +583,59 @@ async function adminUi(msg = '') {
     k = await adminKey(),
     note = el('p', '', msg);
   if (admin.on) {
-    const cars = btn('bt', 'Отключи всички коли', () => {
+    const cars = btn('bt', t('Отключи всички коли'), () => {
       save.cars = CARS.map(c => c.id);
       store();
       snd.coins();
-      adminUi('Всичките десет коли са твои.');
+      adminUi(t('Всички коли са твои.'));
     });
-    const coins = btn('bt', 'Добави 10 000', () => {
+    const coins = btn('bt', t('Добави 10 000'), () => {
       save.coins += 10000;
       store();
       snd.coins();
-      adminUi(`Сега имаш ${money(save.coins)} монети и след изхода.`);
+      adminUi(t('Сега имаш {0} монети и след изхода.', money(save.coins)));
     });
-    const fps = btn('bt', hud.fps ? 'Скрий кадрите' : 'Покажи кадрите', () => {
+    const fps = btn('bt', hud.fps ? t('Скрий кадрите') : t('Покажи кадрите'), () => {
       hud.fps = hud.fps ? null : info;
       adminUi();
     });
-    const out = btn('bt', 'Излез от админ', () => {
+    const out = btn('bt', t('Излез от админ'), () => {
       admin.on = false;
       hud.fps = null;
       purses();
       settings();
     });
     const list = [
-      el('p', '', 'Монетите са безкрайни, докато си в админ: купуваш, без да се вадят.'),
-      row('Монети и коли', '', coins, cars),
-      row('Скорост', 'Кадри в секунда и колко тежи картината, по време на каране.', fps),
+      el('p', '', t('Монетите са безкрайни, докато си в админ: купуваш, без да се вадят.')),
+      row(t('Монети и коли'), '', coins, cars),
+      row(t('Скорост|кадри'), t('Кадри в секунда и колко тежи картината, по време на каране.'), fps),
     ];
-    if (!k?.fixed) {
-      const t = el('textarea');
-      t.readOnly = true;
-      t.value = JSON.stringify({ salt: k.salt, hash: k.hash });
-      t.setAttribute('aria-label', 'Отпечатък на паролата');
-      const cp = btn('bt', 'Копирай', async () => {
+    if (k && !k.fixed) {
+      const ta = el('textarea');
+      ta.readOnly = true;
+      ta.value = JSON.stringify({ salt: k.salt, hash: k.hash });
+      ta.setAttribute('aria-label', t('Отпечатък на паролата'));
+      const cp = btn('bt', t('Копирай'), async () => {
           try {
-            await navigator.clipboard.writeText(t.value);
+            await navigator.clipboard.writeText(ta.value);
           } catch {
-            t.select();
+            ta.select();
             document.execCommand('copy');
           }
-          cp.firstChild.textContent = 'Копирано';
+          cp.firstChild.textContent = t('Копирано');
         }),
         op = el('a', 'bt link'),
         rw = row(
-          'Само твоята парола',
-          'Сложи този код в admin.json в GitHub и в приложението никой друг няма да може да влезе. Това е отпечатък, не паролата.',
-          t,
+          t('Само твоята парола'),
+          t('Сложи този код в admin.json в GitHub и в приложението никой друг няма да може да влезе. Това е отпечатък, не паролата.'),
+          ta,
           cp,
           op,
         );
       op.href = 'https://github.com/mihailpanajotov21-cyber/megdan/edit/main/admin.json';
       op.target = '_blank';
       op.rel = 'noopener';
-      op.append(el('span', '', 'Отвори файла'));
+      op.append(el('span', '', t('Отвори файла')));
       list.push(rw);
     }
     list.push(row('', '', out));
@@ -585,38 +646,38 @@ async function adminUi(msg = '') {
   const f = el('form', 'inline'),
     a = el('input'),
     b = el('input'),
-    ok = btn('go red', k ? 'Влез' : 'Запази', () => {});
+    ok = btn('go red', k ? t('Влез') : t('Запази'), () => {});
   a.type = b.type = 'password';
   a.autocomplete = k ? 'current-password' : 'new-password';
   b.autocomplete = 'new-password';
-  a.setAttribute('aria-label', 'Парола');
-  a.placeholder = 'Парола';
-  b.placeholder = 'Още веднъж';
-  b.setAttribute('aria-label', 'Паролата още веднъж');
+  a.setAttribute('aria-label', t('Парола'));
+  a.placeholder = t('Парола');
+  b.placeholder = t('Още веднъж|парола');
+  b.setAttribute('aria-label', t('Паролата още веднъж'));
   f.append(a, ...(k ? [] : [b]), ok);
   f.onsubmit = async e => {
     e.preventDefault();
     if (!k) {
-      if (a.value.length < 8) return void (note.textContent = 'Паролата трябва да е поне 8 знака.');
-      if (a.value !== b.value) return void (note.textContent = 'Двете пароли са различни.');
-      note.textContent = 'Момент…';
+      if (a.value.length < 8) return void (note.textContent = t('Паролата трябва да е поне 8 знака.'));
+      if (a.value !== b.value) return void (note.textContent = t('Двете пароли са различни.'));
+      note.textContent = t('Момент…');
       await adminMake(a.value);
     }
-    note.textContent = 'Проверявам…';
+    note.textContent = t('Проверявам…');
     ok.disabled = true;
     if (await adminTry(a.value)) {
       snd.coins();
       purses();
-      adminUi(k ? '' : 'Паролата е запазена. Не я забравяй, няма как да се види отново.');
+      adminUi(k ? '' : t('Паролата е запазена. Не я забравяй, няма как да се види отново.'));
     } else {
       snd.no();
       ok.disabled = false;
       a.value = '';
-      note.textContent = 'Грешна парола.';
+      note.textContent = t('Грешна парола.');
     }
   };
   w.replaceChildren(
-    el('p', '', k ? 'Въведи паролата си.' : 'Още няма парола. Измисли я сега: поне 8 знака. Който я знае, има безкрайни монети.'),
+    el('p', '', k ? t('Въведи паролата си.') : t('Още няма парола. Измисли я сега: поне 8 знака. Който я знае, има безкрайни монети.')),
     f,
     note,
   );
@@ -662,30 +723,30 @@ async function duo(msg = '') {
   const info = await serverInfo(),
     note = msg ? [el('p', '', msg)] : [];
   if (!info.url) {
-    const t = el(
+    const tx = el(
         'p',
         '',
         info.app
-          ? 'Двама се карат в приложението: оттук страницата не може да се свърже с другия телефон.'
-          : 'Единият прави стая, другият въвежда код от четири букви и карате един срещу друг. Още го правя, ще работи в приложението.',
+          ? t('Двама се карат в приложението: оттук страницата не може да се свърже с другия телефон.')
+          : t('Единият прави стая, другият въвежда код от четири букви и карате един срещу друг. Още го правя, ще работи в приложението.'),
       ),
       l = el('a', 'go blue link');
     if (info.app) {
       l.href = info.app;
       l.target = '_blank';
       l.rel = 'noopener';
-      l.append(el('span', '', 'Отвори приложението'));
+      l.append(el('span', '', t('Отвори приложението')));
     }
-    return duoView(...note, t, info.app ? l : btn('go red', 'Сам', () => solo()));
+    return duoView(...note, tx, info.app ? l : btn('go red', t('Сам'), () => solo()));
   }
   const w = el('div', 'inline');
   w.append(
-    btn('go blue', 'Направи стая', () => {
+    btn('go blue', t('Направи стая'), () => {
       full();
       snd.tick();
       room();
     }),
-    btn('go white', 'Влез с код', () => {
+    btn('go white', t('Влез с код'), () => {
       full();
       snd.tick();
       keypad();
@@ -693,12 +754,12 @@ async function duo(msg = '') {
   );
   duoView(
     ...note,
-    el('p', '', 'Единият прави стая и казва кода на другия. На пистата сте само двамата. Който прави стаята, избира дали колите да са равни.'),
+    el('p', '', t('Единият прави стая и казва кода на другия. На пистата сте само двамата. Който прави стаята, избира дали колите да са равни.')),
     w,
     row(
-      'Твоята кола',
+      t('Твоята кола'),
       '',
-      btn('bt', carOf(save.car).name, () => {
+      btn('bt', t(carOf(save.car).name), () => {
         snd.tick();
         garage('duo');
       }),
@@ -709,16 +770,16 @@ async function duo(msg = '') {
 async function dial(then) {
   // свързване със сървъра, после then()
   const info = await serverInfo(),
-    t = el('p', '', 'Свързвам се…');
+    tx = el('p', '', t('Свързвам се…'));
   duoView(
-    t,
-    btn('bt', 'Откажи', () => duo()),
+    tx,
+    btn('bt', t('Откажи'), () => duo()),
   );
   const n = (net = new Net(info.url, (e, d) => {
-    if (net === n || !net) signal(e, d, t);
+    if (net === n || !net) signal(e, d, tx);
   }));
   if (!(await n.connect())) {
-    if (net === n) duo('Няма връзка със сървъра. Провери интернета и пробвай пак.');
+    if (net === n) duo(t('Няма връзка със сървъра. Провери интернета и пробвай пак.'));
     return;
   }
   if (net === n) then();
@@ -727,6 +788,7 @@ const room = () => dial(() => net.raw({ t: 'make' }));
 function keypad(code = '') {
   const C = 'БВГДЖЗКЛМНПРСТФХЦЧШ',
     V = 'АЕИОУ',
+    show = isEn() ? latin : x => x,
     slots = el('div', 'code'),
     keys = el('div', 'abc'),
     put = c => {
@@ -735,13 +797,13 @@ function keypad(code = '') {
       if (code.length === 4) dial(() => net.raw({ t: 'join', code }));
       else keypad(code);
     };
-  for (let i = 0; i < 4; i++) slots.append(el('b', i === code.length ? 'cur' : '', code[i] || ''));
+  for (let i = 0; i < 4; i++) slots.append(el('b', i === code.length ? 'cur' : '', show(code[i] || '')));
   for (const c of code.length % 2 ? V : C) {
-    const b = el('button', '', c);
+    const b = el('button', '', show(c));
     b.onclick = () => put(code + c);
     keys.append(b);
   }
-  const del = el('button', 'del', 'Изтрий');
+  const del = el('button', 'del', t('Изтрий'));
   del.onclick = () => {
     snd.tick();
     code ? keypad(code.slice(0, -1)) : duo();
@@ -750,32 +812,39 @@ function keypad(code = '') {
   duoView(slots, keys);
 }
 
-function signal(e, d, t) {
+function signal(e, d, tx) {
   if (e === 'state') {
-    t.textContent = `Сървърът се буди. След почивка първото свързване чака около минута. Минаха ${d} сек.`;
+    tx.textContent = t('Сървърът се буди. След почивка първото свързване чака около минута. Минаха {0} сек.', d);
     return;
   }
   if (e === 'room') {
-    const c = el('div', 'code big');
-    for (const x of d.code) c.append(el('b', '', x));
+    const c = el('div', 'code big'),
+      code = isEn() ? latin(d.code) : d.code; // другият може да е на другия език
+    for (const x of code) c.append(el('b', '', x));
     const link = `${location.origin}${location.pathname}?s=${encodeURIComponent(d.code)}`,
-      sh = btn('go blue', 'Прати кода', async () => {
-        const text = `Ела да се караме в Мегдан. Код: ${d.code}`;
+      sh = btn('go blue', t('Прати кода'), async () => {
+        const text = t('Ела да се караме в Мегдан. Код: {0}', code);
         try {
           if (navigator.share) await navigator.share({ text, url: link });
           else {
             await navigator.clipboard.writeText(`${text} ${link}`);
-            sh.firstChild.textContent = 'Копирано';
+            sh.firstChild.textContent = t('Копирано');
           }
         } catch {
           /* отказано */
         }
       });
-    return duoView(el('p', '', 'Кажи този код на другия:'), c, el('p', '', 'Чакам го да влезе…'), sh);
+    return duoView(
+      el('p', '', t('Кажи този код на другия:')),
+      c,
+      el('p', 'dim', isEn() ? t('На телефон с български кодът е {0}', d.code) : t('На телефон с английски кодът е {0}', latin(d.code))),
+      el('p', '', t('Чакам го да влезе…')),
+      sh,
+    );
   }
-  if (e === 'none') return duo('Няма стая с такъв код. Провери буквите.');
-  if (e === 'busy') return duo('В тази стая вече сте двама.');
-  if (e === 'full') return duo('Сървърът е пълен. Пробвай след малко.');
+  if (e === 'none') return duo(t('Няма стая с такъв код. Провери буквите.'));
+  if (e === 'busy') return duo(t('В тази стая вече сте двама.'));
+  if (e === 'full') return duo(t('Сървърът е пълен. Пробвай след малко.'));
   if (e === 'pair') {
     duel = { host: d.you === 0, foe: null, stage: save.opt.duo || 'yazovira', rule: (d.you === 0 && save.opt.rule) || 'eq' };
     net.send('car', myCar());
@@ -788,7 +857,7 @@ function signal(e, d, t) {
     return lobby();
   }
   if (e === 'bye' || e === 'lost') {
-    const why = e === 'bye' ? 'Другият излезе.' : 'Връзката прекъсна.';
+    const why = e === 'bye' ? t('Другият излезе.') : t('Връзката прекъсна.');
     if (play?.net && !play.ended && mode !== 'result') {
       play.left();
       if (mode === 'pause' || mode === 'settings') go('race');
@@ -830,7 +899,7 @@ function lobby() {
   end();
   Object.assign(duel, { foeReady: false, meReady: false, meAgain: false, foeAgain: false });
   const h = duel.host,
-    foe = duel.foe ? carOf(duel.foe.car)?.name : '…',
+    foe = duel.foe ? t(carOf(duel.foe.car)?.name || '…') : '…',
     box = el('div', 'strip');
   for (const s of DUO) {
     const b = card(s);
@@ -848,10 +917,10 @@ function lobby() {
     box.append(b);
   }
   const f = el('div', 'inline');
-  f.append(el('p', 'vs', `Ти: ${carOf(save.car).name}. Другият: ${foe}.`));
-  if (duel.foe && !duel.foe.v) f.append(el('p', '', 'Другият е със стара версия. Нека затвори играта и пак да я отвори.'));
+  f.append(el('p', 'vs', t('Ти: {0}. Другият: {1}.', t(carOf(save.car).name), foe)));
+  if (duel.foe && !duel.foe.v) f.append(el('p', '', t('Другият е със стара версия. Нека затвори играта и пак да я отвори.')));
   if (h) {
-    const b = btn('go red', 'Карай', () => {
+    const b = btn('go red', t('Карай'), () => {
         full();
         net.send('rule', duel.rule);
         net.send('race', duel.stage);
@@ -859,17 +928,28 @@ function lobby() {
       }),
       w = el('div', 'fld rule');
     w.append(
-      el('span', '', duel.rule === 'eq' ? 'Коли: никой няма предимство' : 'Коли: по-скъпата е по-бърза'),
-      seg(Object.entries(RULES), duel.rule, v => {
-        duel.rule = save.opt.rule = v;
-        store();
-        net.send('rule', v);
-        lobby();
-      }),
+      el('span', '', duel.rule === 'eq' ? t('Коли: никой няма предимство') : t('Коли: по-скъпата е по-бърза')),
+      seg(
+        Object.entries(RULES).map(([k, n]) => [k, t(n)]),
+        duel.rule,
+        v => {
+          duel.rule = save.opt.rule = v;
+          store();
+          net.send('rule', v);
+          lobby();
+        },
+      ),
     );
     b.disabled = !duel.foe;
     f.append(w, b);
-  } else f.append(el('p', '', `Другият избира трасето и пуска. ${duel.rule === 'eq' ? 'Колите са равни.' : 'По-скъпата кола е по-бърза.'}`));
+  } else
+    f.append(
+      el(
+        'p',
+        '',
+        duel.rule === 'eq' ? t('Другият избира трасето и пуска. Колите са равни.') : t('Другият избира трасето и пуска. По-скъпата кола е по-бърза.'),
+      ),
+    );
   const at = $('duo-rows').querySelector('.strip')?.scrollLeft;
   duoView(box, f);
   const on = box.querySelector('[aria-pressed=true]');
@@ -888,8 +968,8 @@ async function startDuel() {
     ))
   )
     return;
-  $('w-t').textContent = st.name;
-  $('w-s').textContent = 'Чакам другия да зареди.';
+  $('w-t').textContent = t(st.name);
+  $('w-s').textContent = t('Чакам другия да зареди.');
   $('w-b').style.transform = 'scaleX(1)';
   await net?.sync(6);
   if (duel !== D || !play) return;
@@ -904,7 +984,7 @@ function fire() {
     play.zero = performance.now() + 4400;
     net.send('go', play.zero);
   }
-  hud.open(play, save.races > 3 ? '' : (touched ? TIPS : KEYTIPS)[0]);
+  hud.open(play, save.races > 3 ? '' : t((touched ? TIPS : KEYTIPS)[0]));
   input.clear();
   go('race');
   last = performance.now();
@@ -946,8 +1026,8 @@ async function prepare(st, make) {
   const o = save.opt;
   if (o.steer === 'tilt' && !input.tiltOn) input.askTilt();
   end();
-  $('w-t').textContent = st.name;
-  $('w-s').textContent = st.sub;
+  $('w-t').textContent = t(st.name);
+  $('w-s').textContent = t(st.sub);
   $('w-b').style.transform = 'scaleX(0)';
   go('wait');
   const turn = (prepare.n = (prepare.n || 0) + 1),
@@ -986,7 +1066,7 @@ async function start() {
     return;
   play.best = save.rec[st.id]?.score || 0;
   input.clear();
-  hud.open(play, o.mode === 'traffic' ? (save.rec[st.id]?.score ? '' : ROADTIP) : (touched ? TIPS : KEYTIPS)[save.races - 1] || '');
+  hud.open(play, t(o.mode === 'traffic' ? (save.rec[st.id]?.score ? '' : ROADTIP) : (touched ? TIPS : KEYTIPS)[save.races - 1] || ''));
   go('race');
   last = performance.now();
 }
@@ -1004,7 +1084,7 @@ function pause() {
   input.clear();
   snd.honk(false);
   $('p-again').hidden = !!play?.net;
-  $('p-n').textContent = play?.net ? 'Другият кара, играта не спира.' : '';
+  $('p-n').textContent = play?.net ? t('Другият кара, играта не спира.') : '';
   if (!play?.net) snd.ctx?.suspend?.();
   $('p-on').focus({ preventScroll: true });
 }
@@ -1018,7 +1098,7 @@ function resume() {
 function nextView() {
   if (mode !== 'race' || !play) return;
   play.setView((save.opt.view = ((save.opt.view || 0) + 1) % VIEWS.length));
-  hud.say(VIEWS[save.opt.view], 1.3);
+  hud.say(t(VIEWS[save.opt.view]), 1.3);
   snd.tick();
   store();
 }
@@ -1051,7 +1131,8 @@ $('p-home').onclick = () => {
   else home();
 };
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && !play?.net) pause();
+  if (!document.hidden) look();
+  else if (!play?.net) pause();
 });
 $('c').addEventListener('webglcontextlost', e => {
   e.preventDefault();
@@ -1064,7 +1145,7 @@ function result() {
     id = play.S.id,
     old = save.rec[id] || {},
     box = $('res'),
-    ord = ['Първо', 'Второ', 'Трето', 'Четвърто', 'Пето', 'Шесто', 'Седмо', 'Осмо'];
+    ord = ['Първо', 'Второ', 'Трето', 'Четвърто', 'Пето', 'Шесто', 'Седмо', 'Осмо'].map(x => x + ' място');
   play.quiet();
   box.replaceChildren();
   box.className = '';
@@ -1072,14 +1153,14 @@ function result() {
   if (r.traffic) {
     const best = r.score > (old.score || 0);
     if (best) save.rec[id] = { ...old, score: r.score };
-    box.append(el('h2', '', best ? 'Нов рекорд' : 'Удар!'));
+    box.append(el('h2', '', best ? t('Нов рекорд') : t('Удар!')));
     const f = el('div', 'facts');
     for (const [a, b] of [
-      ['Точки', money(r.score)],
-      ['Рекорд', money(Math.max(r.score, old.score || 0))],
-      ['Изминато', (r.dist / 1000).toFixed(1).replace('.', ',') + ' км'],
-      ['Разминавания на косъм', r.near],
-      ['Най-дълга поредица', r.best],
+      [t('Точки'), money(r.score)],
+      [t('Рекорд'), money(Math.max(r.score, old.score || 0))],
+      [t('Изминато'), t('{0} км', dec((r.dist / 1000).toFixed(1)))],
+      [t('Разминавания на косъм'), r.near],
+      [t('Най-дълга поредица'), r.best],
     ]) {
       const d = el('div');
       d.append(el('span', '', a), el('span', '', b));
@@ -1090,41 +1171,37 @@ function result() {
   } else if (r.net) {
     const won = r.place === 1,
       [x, y] = r.rows;
-    box.append(el('h2', '', won ? 'Победа' : 'Загуба'));
+    box.append(el('h2', '', won ? t('Победа') : t('Загуба')));
     box.classList.toggle('win', won);
     const l = el('ol');
     r.rows.forEach((q, i) => {
       const n = el('li', q.me ? 'me' : ''),
         m = el('span', '', q.name + ' ');
-      m.append(el('small', '', q.car));
-      n.append(el('span', '', i + 1), m, el('span', '', q.done ? clock(q.t, 2) : q.me ? '' : r.gone ? 'излезе' : 'още кара'));
+      m.append(el('small', '', t(q.car)));
+      n.append(el('span', '', i + 1), m, el('span', '', q.done ? clock(q.t, 2) : q.me ? '' : r.gone ? t('излезе') : t('още кара')));
       l.append(n);
     });
     box.append(l);
-    rec = x.done && y.done ? `Разлика ${(y.t - x.t).toFixed(2).replace('.', ',')} сек` : r.gone ? 'Другият излезе.' : '';
+    rec = x.done && y.done ? t('Разлика {0} сек', dec((y.t - x.t).toFixed(2))) : r.gone ? t('Другият излезе.') : '';
   } else {
     const alone = r.rows.length === 1;
     if (!old.time || r.time < old.time) {
-      rec = 'Нов рекорд';
+      rec = t('Нов рекорд');
       save.rec[id] = { ...old, time: r.time };
     }
     if (r.lap && (!old.lap || r.lap < old.lap)) save.rec[id] = { ...(save.rec[id] || old), lap: r.lap };
-    box.append(el('h2', '', alone ? 'Готово' : `${ord[r.place - 1]} място`));
+    box.append(el('h2', '', alone ? t('Готово') : t(ord[r.place - 1])));
     box.classList.toggle('win', r.place === 1 && !alone);
     const l = el('ol');
     r.rows.forEach((q, i) => {
       const n = el('li', q.me ? 'me' : ''),
         m = el('span', '', q.name + ' ');
-      m.append(el('small', '', q.car));
-      n.append(
-        el('span', '', i + 1),
-        m,
-        el('span', '', i && q.t > r.rows[0].t ? '+' + (q.t - r.rows[0].t).toFixed(1).replace('.', ',') : clock(q.t, 1)),
-      );
+      m.append(el('small', '', t(q.car)));
+      n.append(el('span', '', i + 1), m, el('span', '', i && q.t > r.rows[0].t ? '+' + dec((q.t - r.rows[0].t).toFixed(1)) : clock(q.t, 1)));
       l.append(n);
     });
     box.append(l);
-    rec = [rec, r.lap ? 'Най-бърза обиколка ' + clock(r.lap, 2) : `Най-много ${r.top} км/ч`].filter(Boolean).join('. ');
+    rec = [rec, r.lap ? t('Най-бърза обиколка {0}', clock(r.lap, 2)) : t('Най-много {0} км/ч', r.top)].filter(Boolean).join('. ');
   }
   const alone = !r.traffic && !r.net && r.rows.length === 1,
     coins = alone ? 60 : r.coins; // сам на пистата не печели от място
@@ -1134,14 +1211,14 @@ function result() {
   w.append(el('i', 'coin'), '+' + money(coins), el('small', '', rec));
   const p = el('div', 'trio');
   if (r.net) {
-    const again = btn('go white', 'Реванш', () => {
+    const again = btn('go white', t('Реванш'), () => {
         duel.meAgain = true;
         again.disabled = true;
-        again.firstChild.textContent = 'Чакам го';
+        again.firstChild.textContent = t('Чакам го');
         net.send('again');
         rematch();
       }),
-      other = btn('bt', 'Трасета', () => {
+      other = btn('bt', t('Трасета'), () => {
         net.send('lobby');
         lobby();
       });
@@ -1152,13 +1229,13 @@ function result() {
     p.append(
       again,
       other,
-      btn('bt', 'Излез', () => home()),
+      btn('bt', t('Излез'), () => home()),
     );
   } else
     p.append(
-      btn('go white', 'Още веднъж', () => start()),
-      btn('bt', 'Гараж', () => garage('home')),
-      btn('bt', 'Трасета', () => solo()),
+      btn('go white', t('Още веднъж'), () => start()),
+      btn('bt', t('Гараж'), () => garage('home')),
+      btn('bt', t('Трасета'), () => solo()),
     );
   box.append(w, p);
   purses();
@@ -1290,10 +1367,10 @@ function loop(now) {
       loadFleet('data/cars.txt', f => {
         $('ld').style.transform = `scaleX(${f})`;
       }),
-      ...['italic 900 40px SofiaX', '700 40px SofiaX', '500 16px SofiaC'].map(f => document.fonts.load(f, 'Мегдан 29')),
+      ...['italic 900 40px SofiaX', '700 40px SofiaX', '500 16px SofiaC'].map(f => document.fonts.load(f, 'Мегдан Megdan 29')),
     ]);
   } catch (e) {
-    fail('Колите не се заредиха. Провери връзката и презареди страницата.');
+    fail(t('Колите не се заредиха. Провери връзката и презареди страницата.'));
     throw e;
   }
   plaza = new Plaza(R, fleet);
@@ -1302,18 +1379,33 @@ function loop(now) {
   last = performance.now();
   requestAnimationFrame(loop);
   document.body.classList.add('rdy');
+  try {
+    sessionStorage.removeItem('up');
+  } catch {
+    /* няма памет */
+  }
   window.ready = 1;
   if (document.querySelector('link[rel=manifest]') && navigator.serviceWorker) {
-    const had = !!navigator.serviceWorker.controller; // нова версия: презарежда се веднага, ако си в началото
+    const had = !!navigator.serviceWorker.controller; // при първо отваряне няма какво да се обновява
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (had && mode === 'home') location.reload();
+      if (!had) return;
+      if (mode === 'home') return reload();
+      newer = true;
+      $('upd').hidden = false;
     });
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker
+      .register('sw.js', { updateViaCache: 'none' })
+      .then(r => {
+        look.at = Date.now();
+        look.reg = r;
+      })
+      .catch(() => {});
   }
   const inv = new URLSearchParams(location.search).get('s');
-  if (inv && (await serverInfo()).url) dial(() => net.raw({ t: 'join', code: inv.slice(0, 4).toUpperCase() }));
+  if (inv && (await serverInfo()).url) dial(() => net.raw({ t: 'join', code: cyrillic(inv.slice(0, 4)) }));
   if (await cloudSave()) {
     snd.setMute(save.opt.mute);
+    setLang(save.opt.lang || auto());
     if (mode === 'home') home();
   }
 })();

@@ -41,10 +41,10 @@ inline Car mk(const string&id){Car c;Feat&f=c.f;auto wh=[&](int st,int n,double 
   f.extra=[](GCar&C,vector<Part>&P,double q){Mesh t,b,r;for(double y:{70.0,170.0})for(int s=-1;s<=1;s+=2){V3 o(3020,s*y,600);append(t,tube(Path({V3(2860,s*y*0.8,560),V3(2960,s*y,570),V3(3040,s*y,600),V3(3180,s*y,660)},6),36,16,false));append(b,latheDir({{32,0},{0,0}},14,V3(3150,s*y,646),V3(0.92,0,0.39)));(void)o;}P.push_back({"horns","body","alu",F3(),{},0,false,0,Keep(),t});P.push_back({"hornb","body","black",F3(),{},0,false,0,Keep(),b});
    Mesh a;for(int s=-1;s<=1;s+=2)for(int k=0;k<2;k++){V3 o(C.tailX(k?500:612,0+606)+4-34,s*(k?500:612),606);append(a,latheDir({{46,-30},{46,0},{40,6},{0,10}},24,o,V3(1,0,0)));}P.push_back({"rounds","body","ledR",F3(),{},0,false,0,Keep(),a});
    P.push_back({"cap","body","alu",F3(),{},0,false,0,Keep(),latheDir({{58,-6},{58,10},{44,16},{40,26},{0,28}},28,V3(470,-560,C.Zh(470,560)),V3(0,-0.25,1))});};}
- else if(id=="tok"){c.g=tok();wh(3,5,0.5,10);
+ else if(id=="tok"){c.g=tok();wh(7,5,0.32,26);
   f.fc={{RPoly({{-600,40},{600,40},{540,196},{-540,196}},24),260},{RPoly({{720,190},{800,190},{850,420},{770,420}},26),420}};
   f.lamps={{RPoly({{230,470},{880,496},{900,520},{890,532},{230,512}},7),46,{{{250,491},{560,500},{885,514}}},{},6}};f.sc={{RPoly({{440,250},{500,600},{760,560},{700,280}},20),760,440,90,372,0.17,false}};
-  f.tails={{{190,664},{430,668},{640,672},{800,660}}};f.tailR=8;f.w0=230;f.w1=1500;f.wm=20;f.d0=620;f.d1=2420;f.b0=1840;f.b1=1868;f.zb0=1.0e-4;f.dt=40;f.r0=1560;f.r1=2900;f.ry=0.80;f.rtype=0;f.split=34;f.spat=true;f.mirX=560;f.seat=V3(1430,-350,270);
+  f.tails={{{190,664},{430,668},{640,672},{800,660}}};f.tailR=8;f.w0=230;f.w1=1500;f.wm=20;f.d0=620;f.d1=2420;f.b0=1840;f.b1=1868;f.zb0=1.0e-4;f.dt=40;f.r0=1560;f.r1=2900;f.ry=0.80;f.rtype=0;f.split=34;f.mirX=560;f.seat=V3(1430,-350,270);
   f.two=[](double x,double y,double z){return max(z-(330+0.03*x),0.0-x);};f.seamS={{{560,850},{520,640},{600,300},{1700,260},{1840,520},{1860,880}}};f.seamT={{{160,0},{90,330},{-300,520},{-640,480}}};}
  else if(id=="glarus"){c.g=glarus();c.g.s.twin=86;wh(0,16,0.10,48);
   f.fc={{RPoly({{-500,60},{500,60},{430,300},{-430,300}},36),340},{RPoly({{640,150},{840,150},{860,330},{690,316}},30),340}};

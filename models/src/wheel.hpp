@@ -38,6 +38,8 @@ inline vector<WMesh> buildWheel(const WheelSpec&w){vector<WMesh>o;double R=w.R,h
     double per=2*M_PI/w.N;double g=1e9;for(int s=-1;s<=1;s+=2){double A=a+s*0.62*t;double d=A-per*round(A/per);g=min(g,fabs(d)*r*0.88-mixd(7.5,6,t));}double u=y-fc;f=max(g,max(u,-u-th*0.8));}
   else if(w.style==3){ // пълен диск с прорези
     double per=2*M_PI/w.N;double A=a-w.tw*t;double d=A-per*round(A/per);double u=y-(lip-10-8*(1-t));double hole=rmax(fabs(d)*r-mixd(4,11,t),max(ri*0.52-r,r-(ri-34)),4);f=max(max(u,-u-9),-hole);}
+  else if(w.style==7){ // широки плоски перки с големи прозорци, спирачките се виждат
+    double per=2*M_PI/w.N;double A=a-w.tw*t;double d=A-per*round(A/per);double u=y-(lip-12-w.dish*(1-t));double hw_=max(5.0,r*per*0.5-mixd(30,21,t));double hole=rmax(fabs(d)*r-hw_,max(ri*0.36-r,r-(ri-27)),9);f=max(max(u,-u-13),-hole);}
   else if(w.style==5){ // стоманена с кръгли отвори
     double per=2*M_PI/w.N;double d=a-per*round(a/per);double u=y-(lip-46+30*sq(sin(M_PI*clampd(t*1.1,0,1))));double cx=r*cos(d)-(ri*0.70),cz=r*sin(d);f=max(max(u,-u-10),21-hypot(cx,cz));}
   double hub=rmax(r-72,max(y-(face(66)+3),face(66)-60-y),6);f=smin(f,hub,14);f=max(f,r-(ri-6));f=smin(f,ring,11);

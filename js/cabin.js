@@ -1,6 +1,7 @@
 // Купето от шофьорското място: табло със скоростомер, волан, който се върти, и ръцете на шофьора
 import * as THREE from 'three';
 import { merge } from './dress.js';
+import { t } from './lang.js';
 
 // За всяка кола, в метри: eye очите [x, y, z], base къде започва предното стъкло [y, z], near ръбът на таблото към шофьора (z), w половин ширина на таблото,
 // cut кутия, в която старото табло на модела се маха, за да не закрива новото
@@ -436,7 +437,7 @@ export function makeCabin(car, { paint, suit }) {
     x.fillText(String(kmh), 344, 122);
     x.textAlign = 'left';
     x.font = '700 32px SofiaX,"Arial Narrow",sans-serif';
-    x.fillText('км/ч', 358, 122);
+    x.fillText(t('км/ч'), 358, 122);
     x.fillStyle = '#1a2130';
     x.fillRect(14, 14, 84, 116);
     x.fillStyle = '#ffd98a';
@@ -450,7 +451,7 @@ export function makeCabin(car, { paint, suit }) {
     x.textAlign = 'left';
     x.font = '700 36px SofiaX,"Arial Narrow",sans-serif';
     x.fillStyle = burn ? '#1b2436' : '#fbf5f1';
-    x.fillText('Вихър', 368, 51);
+    x.fillText(t('Вихър'), 368, 51);
     tx.needsUpdate = true;
   };
   show(0, 1, 0, 0, 0);

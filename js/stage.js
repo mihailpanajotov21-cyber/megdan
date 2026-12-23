@@ -1,5 +1,6 @@
 // Строи сцената на едно трасе: небе, терен, път, мантинели, знаци, старт
 import * as THREE from 'three';
+import { t as tr } from './lang.js';
 import { noiseTex, makeTerrain } from './world.js';
 import { makePath, rng, STEP, STAGES } from './track.js';
 import { LOOK, RELIEF } from './looks.js';
@@ -492,10 +493,10 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
     g.rotation.y = P.h[i];
     scene.add(g);
   };
-  if (cfg.mode === 'laps') gate(P.line, 'СТАРТ И ФИНАЛ', '#1b2436');
+  if (cfg.mode === 'laps') gate(P.line, tr('СТАРТ И ФИНАЛ'), '#1b2436');
   if (cfg.mode === 'race') {
-    gate(P.line, 'СТАРТ', '#b3261e');
-    gate(P.end, 'ФИНАЛ', '#15171d');
+    gate(P.line, tr('СТАРТ'), '#b3261e');
+    gate(P.end, tr('ФИНАЛ'), '#15171d');
   }
   if (cfg.mode !== 'traffic') {
     const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
