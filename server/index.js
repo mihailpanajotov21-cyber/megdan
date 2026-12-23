@@ -2,6 +2,7 @@
 // Нищо не записва. Стаята изчезва, когато единият излезе.
 import http from 'node:http';
 import { WebSocketServer } from 'ws';
+import { proba } from './proba.js';
 
 const PORT = process.env.PORT || 8787;
 const ALLOW = (process.env.ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean); // празно: всички адреси
@@ -28,6 +29,7 @@ function leave(ws, lost) { // lost: връзката му е прекъснал�
 }
 
 const server = http.createServer((q, r) => {
+  if (proba(q, r)) return;
   r.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
   r.end('Мегдан: буден съм\n');
 });
