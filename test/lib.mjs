@@ -38,6 +38,7 @@ export function human(m, S, p, cars = []) {
   }
   const A = H.act;
   m.inp.s = A.s;
+  m.inp.d = 1; // завива със стрелки
   m.inp.b = A.b;
   m.inp.g = A.b && !(p.dr && Math.abs(P.k[P.at(m.i + 3)]) > .009) ? 0 : 1;
   m.inp.n = A.n;

@@ -1,6 +1,6 @@
 // „Между колите“: чуждите коли по магистралата, разминавания на косъм, удари и присветване с фаровете
 import * as THREE from 'three';
-import { STEP } from './track.js';
+import { STEP, LANES } from './track.js';
 import { clamp } from './race.js';
 import { AUTOS as TYPES, makeAutos } from './autos.js';
 
@@ -8,7 +8,6 @@ const MAX = 96,
   AHEAD = 800,
   BEHIND = 46,
   NEAR = 85; // NEAR: дотук колите са подробни, м
-const LANES = [6, 2, -2, -6]; // отляво надясно, м от средата
 const SPEED = [35, 31, 27, 23]; // обичайна скорост на лентата, м/с
 const WAY = 3.1; // по-близо от това встрани кола ти е на пътя, м
 const REACH = [40, 90, 1.15]; // присветването се вижда най-малко от 40 и най-много от 90 м, иначе от 1,15 сек път
@@ -301,12 +300,12 @@ export class Traffic {
       } else if (old > 0 && c.d <= 0 && !c.hit) {
         const gap = Math.abs(dl) - side,
           close = v - c.v;
-        if (gap < 1.05 && close > 7) {
+        if (gap < 1.25 && close > 7) {
           this.combo = Math.min(9, this.combo + 1);
           this.comboT = 4;
           this.near++;
           this.best = Math.max(this.best, this.combo);
-          const pts = Math.round((60 + 90 * clamp(1 - gap, 0, 1)) / 10) * 10 * this.combo;
+          const pts = Math.round((60 + 90 * clamp(1.2 - gap, 0, 1)) / 10) * 10 * this.combo;
           this.score += pts;
           me.boost = Math.min(1, me.boost + 0.13);
           ev.push({ k: 'near', pts, combo: this.combo, sg: -Math.sign(dl) });

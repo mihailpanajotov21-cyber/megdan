@@ -1,11 +1,11 @@
 // Пази играта в телефона, за да тръгва и без интернет. VERSION и FILES се попълват при подготовка на страницата.
 // FILES: файл и отпечатък. При нова версия се теглят само променените файлове, останалите се взимат от старата.
-const VERSION = 'megdan-2e660009f9';
+const VERSION = 'megdan-f3b670dfca';
 const FILES = {
-  "./": "a46f4f2f7f4822ef5cb85b096361504eea9c3b73",
+  "./": "0a46a8e990dd624be61c22797187b90573706085",
   "admin.json": "",
   "fonts.css": "fefc8c6f61cfca86d85a75309dd5c2c4bdbbaa2e",
-  "index.html": "a46f4f2f7f4822ef5cb85b096361504eea9c3b73",
+  "index.html": "0a46a8e990dd624be61c22797187b90573706085",
   "manifest.webmanifest": "0c84fb17f849352ab9cdf7b08a282b411b883838",
   "server.json": "",
   "style.css": "23357a8bf373ed163fc99da4b30e9a4c43621692",
@@ -30,19 +30,19 @@ const FILES = {
   "js/fx.js": "1d1041c6092801728392577866f13c9e13e72850",
   "js/garage.js": "0390a5ff5c963a7cbf44bc3d6b3081186aeee6bd",
   "js/hud.js": "a78a91bbb0bd80ff4da868c166a44cfa447ac3ba",
-  "js/input.js": "69866a9f1706ac018773d95354604d1022a393fb",
+  "js/input.js": "faa2a7ddd93e28a5c10dfa8fbb95c991876c54f0",
   "js/lang.js": "1efe51c81ad1ca84b7608de427887c6c08fc154e",
   "js/looks.js": "c91044e358da6b1086cacb178ee4cf3127836fc6",
   "js/main.js": "05b2ff456e43ef556900a395b61b49e461b17867",
   "js/mats.js": "79efe3a92d7412d759da21666b2c34995a90938d",
   "js/net.js": "11c415588ea261115d2d3762c4c92c40e20c0496",
-  "js/play.js": "2109583a2ccc13daf4a2715ff28f2eb7d158f686",
+  "js/play.js": "a135bb4ad841005dd1b05d06b08f77624edf0ede",
   "js/props.js": "f74fb015c4bd572e1c1a6a48cc574b7b2def03c4",
-  "js/race.js": "8dbf5107d27c91c7f110362141e6366dcd390ede",
+  "js/race.js": "b6be110ca3d9b57a60e5a942c232d3f06789eae7",
   "js/stage.js": "6217484dde0f60c92902fc88be1930a98d8058b0",
   "js/store.js": "c726d5f5de8944c06cb75e16791c8192bb268a24",
-  "js/track.js": "4ef880c98b36823cbd5a9557e2cbed551d23fadd",
-  "js/traffic.js": "7841011d25da268ff2dd46e5fa7fdd64724cf87c",
+  "js/track.js": "c942387df427ad6cd59abd6b712811c2daa53a55",
+  "js/traffic.js": "d74b06758b19f25fe7c0e92ed99cc65d56af59ca",
   "js/world.js": "72f602009369f6bc5d8083a734234de28f56fffb",
   "lib/three.core.min.js": "d82ca54347b8a9c8056c07b25dd3b65144e53c1e",
   "lib/three.module.min.js": "4e5a663f7ba2e26e43c8cfe5fa5dc9259e0ba6e8"

@@ -27,7 +27,7 @@ export class Input {
     this.pad = { s: 0, g: 0, b: 0, n: 0 };
     this.tilt = 0;
     this.tiltOn = false;
-    this.out = { s: 0, g: 0, b: 0, n: 0, h: 0 };
+    this.out = { s: 0, g: 0, b: 0, n: 0, h: 0, d: 0 };
     this.road = false; // „Между колите“: има бутон за фаровете
     this.gasAt = 0; // кога е натисната газта, за точния старт
     this.q = { W: 800, H: 400, u: 1, sl: 0, sr: 0, sb: 0 };
@@ -128,12 +128,13 @@ export class Input {
 
   gamepad() {
     const p = this.pad;
-    p.s = p.g = p.b = p.n = p.h = p.view = 0;
+    p.s = p.g = p.b = p.n = p.h = p.view = p.d = 0;
     for (const d of navigator.getGamepads?.() || []) {
       if (!d) continue;
       const x = d.axes[0] || 0,
         b = i => d.buttons[i]?.value || 0;
       p.s = b(14) ? 1 : b(15) ? -1 : Math.abs(x) > 0.12 ? -x : 0;
+      p.d = b(14) || b(15) ? 1 : 0;
       p.g = Math.max(b(7), b(0));
       p.b = Math.max(b(6), b(1));
       p.n = b(2) || b(5) ? 1 : 0;
@@ -151,7 +152,8 @@ export class Input {
       z = this.zones(),
       k = this.key,
       sens = [0.8, 1, 1.3][this.opt.sens ?? 1];
-    let s = (k.l ? 1 : 0) - (k.r ? 1 : 0) || this.pad.s,
+    let d = k.l || k.r ? 1 : this.pad.d,
+      s = (k.l ? 1 : 0) - (k.r ? 1 : 0) || this.pad.s,
       g = k.g ? 1 : this.pad.g,
       b = k.b ? 1 : this.pad.b,
       n = k.n ? 1 : this.pad.n,
@@ -165,6 +167,7 @@ export class Input {
         if (this.opt.steer === 'wheel') s = clamp(((p.x0 - p.x) / (72 * this.q.u)) * sens, -1, 1);
         else if (this.opt.steer !== 'tilt' || !this.tiltOn) {
           s = p.x < z.arrows.x + z.arrows.w / 2 ? 1 : -1;
+          d = 1;
           this.held[s > 0 ? 'l' : 'r'] = true;
         }
       } else {
@@ -192,6 +195,7 @@ export class Input {
     }
     if (g > 0.3 && !(o.g > 0.3)) this.gasAt = now;
     o.s = s;
+    o.d = d; // 1: завива се със стрелки, а не с волан или накланяне
     o.g = g;
     o.b = b;
     o.n = n;

@@ -165,6 +165,7 @@ export class Play {
       me.inp.g = i.g;
       me.inp.b = i.b;
       me.inp.n = i.n;
+      me.inp.d = i.d;
     }
 
     for (const k of this.cars) {
