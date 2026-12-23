@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>Мегдан</title>
+<meta name="description" content="„Мегдан“ е аркадна 3D състезателна игра за телефон, държан хоризонтално. Сам срещу 1 до 7 коли на компютъра: обиколки на три писти, пет трасета от точка до точка и каране между колите по магистрала. Десет оригинални коли, гараж с боя, джанти, ленти, номер и стикери, монети от състезанията. Нещо като arcade racing, drift, traffic racer.">
+<meta property="og:title" content="Мегдан">
+<meta property="og:image" content="https://mihailpanajotov21-cyber.github.io/megdan/thumb.jpg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-mask-512.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b2436">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="load">
+<div id="app">
+  <canvas id="c" aria-label="Игра"></canvas>
+
+  <section id="load" role="status">
+    <h1>Мегдан</h1>
+    <p id="ld-t">Зареждам колите</p>
+    <i class="bar"><i id="ld"></i></i>
+  </section>
+
+  <section id="home">
+    <h1>Мегдан</h1>
+    <nav>
+      <button class="go red" id="h-solo"><span>Сам</span></button>
+      <button class="go blue" id="h-duo"><span>Двама онлайн</span></button>
+      <div class="pair">
+        <button class="bt" id="h-garage"><span>Гараж</span></button>
+        <button class="bt" id="h-settings"><span>Настройки</span></button>
+      </div>
+    </nav>
+    <div class="purse"></div>
+  </section>
+
+  <section id="solo" class="sheet">
+    <header><button class="back" aria-label="Назад"></button><h2>Сам</h2><div class="purse"></div></header>
+    <div class="tabs" id="s-mode" role="group" aria-label="Режим"></div>
+    <div id="s-tracks" role="group" aria-label="Трасе"></div>
+    <footer>
+      <div class="fld" id="s-riv"><span>Съперници</span><div class="step"><button aria-label="По-малко">−</button><b>5</b><button aria-label="Повече">+</button></div></div>
+      <div class="fld" id="s-lvl"><span>Как карат</span><div class="seg"></div></div>
+      <div class="fld" id="s-car"><span>Кола</span><button class="bt"><span></span></button></div>
+      <button class="go red" id="s-go"><span>Карай</span></button>
+    </footer>
+  </section>
+
+  <section id="garage">
+    <header><button class="back" aria-label="Назад"></button><div><h2 id="g-name"></h2><p id="g-tag"></p></div><div class="purse"></div></header>
+    <div id="g-bars"></div>
+    <aside>
+      <div id="g-rail" role="tablist"></div>
+      <div id="g-pane"></div>
+      <div id="g-buy"><p id="g-sum"></p><button class="bt" id="g-no"><span>Откажи</span></button><button class="go red" id="g-yes"><span>Купи</span></button></div>
+    </aside>
+  </section>
+
+  <section id="settings" class="sheet">
+    <header><button class="back" aria-label="Назад"></button><h2>Настройки</h2></header>
+    <div class="rows" id="set-rows"></div>
+  </section>
+
+  <section id="admin" class="sheet">
+    <header><button class="back" aria-label="Назад"></button><h2>Админ</h2></header>
+    <div class="rows" id="adm"></div>
+  </section>
+
+  <section id="duo" class="sheet">
+    <header><button class="back" aria-label="Назад"></button><h2>Двама онлайн</h2></header>
+    <div class="rows" id="duo-rows"></div>
+  </section>
+
+  <section id="wait" role="status"><h2 id="w-t"></h2><p id="w-s"></p><i class="bar"><i id="w-b"></i></i></section>
+
+  <section id="race">
+    <div id="r-race">
+      <div id="r-pads"></div>
+      <div id="r-place"><p><b id="r-pos">1</b><span id="r-of"></span></p><p id="r-l1"></p><p id="r-l2"></p></div>
+      <canvas id="r-map" aria-hidden="true"></canvas>
+      <button id="r-pause" aria-label="Пауза"></button>
+      <p id="r-fps"></p>
+      <div id="r-msg"></div>
+      <div id="r-near"></div>
+      <div id="r-big"></div>
+      <p id="r-hint"></p>
+      <div id="r-speed"><b id="r-spd">0</b><span>км/ч<br><em id="r-gear"></em></span></div>
+      <div id="r-kb"><i id="r-kfill"></i><span>Вихър</span></div>
+      <div id="r-arr" class="pad"><i></i><i></i></div>
+      <div id="r-whl" class="pad" hidden><i id="r-spoke"></i></div>
+      <div id="r-brk" class="pad"><span>Спирачка</span></div>
+      <div id="r-both" class="pad"><i></i></div>
+      <div id="r-gas" class="pad"><span>Газ</span></div>
+      <div id="r-boost" class="pad"><i id="r-fill"></i><span>Вихър</span></div>
+      <i id="r-gapup" hidden></i>
+    </div>
+  </section>
+
+  <section id="pause" role="dialog" aria-label="Пауза"><div><h2>Пауза</h2><p id="p-n"></p>
+    <button class="go white" id="p-on"><span>Продължи</span></button>
+    <button class="bt" id="p-set"><span>Настройки</span></button>
+    <button class="bt" id="p-again"><span>Отначало</span></button>
+    <button class="bt" id="p-home"><span>Излез</span></button></div>
+  </section>
+
+  <section id="result"><div id="res"></div></section>
+</div>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module" src="js/main.js" onerror="document.getElementById('ld-t').textContent='Играта не се зареди. Провери връзката и презареди страницата.'"></script>
+</body>
+</html>

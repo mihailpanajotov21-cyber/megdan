@@ -1,0 +1,147 @@
+// Запазване: монети, коли, вид, подобрения, рекорди, настройки
+const KEY = 'megdan2';
+const fresh = () => ({
+  v: 2,
+  t: 0,
+  coins: 0,
+  cars: ['vihren', 'krivets', 'petrohan'],
+  car: 'vihren',
+  tune: {},
+  own: {},
+  up: {},
+  rec: {},
+  races: 0,
+  opt: { steer: 'arrows', sens: 1, mute: false, q: 'auto', mode: 'laps', stage: { laps: 'yazovira', race: 'predela' }, riv: 5, lvl: 1 },
+});
+
+export const save = fresh(); // всичко, което се пази
+export const admin = { on: false }; // само до затваряне на играта
+
+function take(d) {
+  // save.opt остава същият обект, защото управлението го чете направо
+  const f = fresh();
+  for (const k in f) if (k !== 'opt') save[k] = d?.[k] ?? f[k];
+  Object.assign(save.opt, f.opt, d?.opt, { stage: { ...f.opt.stage, ...d?.opt?.stage } });
+}
+
+export function load() {
+  try {
+    take(JSON.parse(localStorage.getItem(KEY) || 'null'));
+  } catch {
+    take(null);
+  }
+}
+
+let cloud = null,
+  timer = 0;
+export function store() {
+  save.t = Date.now();
+  try {
+    localStorage.setItem(KEY, JSON.stringify(save));
+  } catch {
+    /* браузърът не дава място */
+  }
+  if (cloud && !timer)
+    timer = setTimeout(() => {
+      timer = 0;
+      cloud(JSON.parse(JSON.stringify(save)));
+    }, 1200);
+}
+
+// В Claude браузърната памет понякога се чисти, затова пазим и лично копие при страницата.
+// Връща true, ако копието там е по-ново и е взето.
+export async function cloudSave() {
+  if (!window.claude?.use) return false;
+  const lim = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('време')), 10000))]);
+  try {
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    if (!db || !user) return false;
+    const id = await lim(user.id());
+    if (!id) return false;
+    const doc = db.doc(`data/users/${id}/save`),
+      snap = await lim(doc.get()),
+      old = snap.exists ? snap.data() : null;
+    const set = async d => {
+      try {
+        await doc.set({ save: JSON.stringify(d), t: d.t });
+      } catch {
+        /* ще опита при следващата промяна */
+      }
+    };
+    let newer = false;
+    if (old?.save && !(snap.metadata?.fromCache && !save.t) && old.t > save.t) {
+      take(JSON.parse(old.save));
+      try {
+        localStorage.setItem(KEY, old.save);
+      } catch {
+        /* няма място */
+      }
+      newer = true;
+    } else if (save.t && !snap.metadata?.fromCache && (!old || old.t < save.t)) set(JSON.parse(JSON.stringify(save)));
+    if (!snap.metadata?.fromCache) cloud = set;
+    return newer;
+  } catch {
+    return false;
+  }
+}
+
+export const money = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u202f');
+export const can = price => admin.on || save.coins >= price;
+export function pay(price) {
+  if (!can(price)) return false;
+  if (!admin.on) save.coins -= price;
+  return true;
+}
+export const tuneOf = id => save.tune[id] || {};
+export const owns = (id, what) => (save.own[id] || []).includes(what);
+export function own(id, what) {
+  if (!owns(id, what)) (save.own[id] ||= []).push(what);
+}
+export const upOf = id => ({ e: 0, t: 0, ...(save.up[id] || {}) });
+
+// --- админ парола: пази се само отпечатък (PBKDF2), не самата парола
+const AK = 'megdan2.admin',
+  enc = new TextEncoder(),
+  b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))),
+  un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function print(pass, salt) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 310000 }, k, 256));
+}
+// Ако до страницата има admin.json, важи само паролата от него
+export async function adminKey() {
+  if (adminKey.file === undefined) {
+    adminKey.file = null;
+    try {
+      const r = await fetch('admin.json', { cache: 'no-store' });
+      if (r.ok) {
+        const j = await r.json();
+        if (j.salt && j.hash) adminKey.file = j;
+      }
+    } catch {
+      /* няма файл */
+    }
+  }
+  if (adminKey.file) return { ...adminKey.file, fixed: true };
+  try {
+    return JSON.parse(localStorage.getItem(AK) || 'null');
+  } catch {
+    return null;
+  }
+}
+export async function adminMake(pass) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)),
+    k = { salt: b64(salt), hash: await print(pass, salt) };
+  try {
+    localStorage.setItem(AK, JSON.stringify(k));
+  } catch {
+    /* няма място */
+  }
+  return k;
+}
+export async function adminTry(pass) {
+  const k = await adminKey();
+  if (!k) return false;
+  admin.on = (await print(pass, un(k.salt))) === k.hash;
+  return admin.on;
+}

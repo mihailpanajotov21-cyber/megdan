@@ -1,0 +1,7 @@
+{
+  "name": "megdan",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node test/steer.mjs && node test/level.mjs 5 2 && node test/road.mjs" },
+  "devDependencies": { "three": "0.180.0" }
+}

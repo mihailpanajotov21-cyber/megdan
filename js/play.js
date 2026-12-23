@@ -1,0 +1,685 @@
+// Едно състезание: решетка, стъпки на физиката, съперници, камера, частици, финал
+import * as THREE from 'three';
+import { Racer, DT, clamp, wrapA, gapS, things, drafts, collide } from './race.js';
+import { drive, rubber } from './ai.js';
+import { makeCar, CARS, carOf } from './cars.js';
+import { STEP } from './track.js';
+import { shade, beam, makeDust, makeSkid } from './fx.js';
+import { Traffic } from './traffic.js';
+import { Ghost, pack } from './net.js';
+
+export const PRIZE = [500, 350, 250, 180, 130, 100, 80, 60];
+const NAMES = [
+  'Бате Сашо',
+  'Кольо Гумата',
+  'Леля Мара',
+  'Жоро Таксито',
+  'Дядо Пенчо',
+  'Ваня Ракетата',
+  'Киро Бетона',
+  'Мишо Скелето',
+  'Тошо Дупката',
+  'Стрина Гинка',
+  'Румен Дизела',
+  'Баба Яна',
+];
+const SUITS = ['#2467d6', '#e0a92e', '#3f8f57', '#7a4a9c', '#e06a3a', '#fbf5f1', '#2b3550', '#c2578f'];
+const shuffle = a => {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+const V3 = THREE.Vector3,
+  tmp = new V3(),
+  rnd = Math.random;
+
+export class Play {
+  // G: { fleet, snd, input, hud, calm, buzz }; o: { car, tune, up, rivals, lvl }
+  // онлайн: o.net е връзката, o.rival { car, tune } е другият играч, o.slot е мястото ми на решетката
+  constructor(G, S, o) {
+    this.G = G;
+    this.S = S;
+    this.o = o;
+    this.P = S.P;
+    this.traffic = S.cfg.mode === 'traffic' ? new Traffic(S) : null;
+    this.laps = S.P.closed ? S.cfg.laps : 0;
+    this.line = S.P.line * STEP;
+    this.goal = this.traffic ? Infinity : S.P.closed ? this.line + this.laps * S.P.len : S.P.end * STEP;
+    this.t = this.traffic ? -1.4 : -3.7;
+    this.acc = 0;
+    this.n = 0;
+    this.said = 9;
+    this.cars = [];
+    this.count = 0;
+    this.over = 0;
+    this.jolt = 0;
+    this.cam = { yaw: S.P.h[S.P.line], shake: 0, fov: 58, y: null };
+    this.camera = new THREE.PerspectiveCamera(58, 2, 0.12, 9500);
+    this.dust = makeDust(S.scene);
+    this.skid = makeSkid(S.scene);
+    this.lapT = [];
+    this.lapAt = 0;
+
+    this.net = o.net || null;
+    if (this.net) {
+      const seat = [o.slot, 1 - o.slot];
+      this.foe = this.add(o.rival.car, seat[1], { name: 'Другият', tune: o.rival.tune, suit: '#2467d6' });
+      this.foe.ghost = new Ghost(this.foe.r);
+      this.me = this.add(o.car, seat[0], { name: 'Ти', me: true, tune: o.tune, suit: '#d3261c' });
+      this.racers = this.cars.map(k => k.r);
+      this.voices = [];
+      this.t = -9;
+      this.zero = 0; // моментът на „Давай!“ по моя часовник, идва от хоста
+      return;
+    }
+    const n = this.traffic ? 0 : o.rivals,
+      pool = shuffle(CARS.filter(c => c.id !== o.car)).slice(0, n),
+      names = shuffle([...NAMES]);
+    pool.forEach((c, i) => this.add(c.id, i, { name: names[i], suit: SUITS[i % SUITS.length], lod: true }));
+    this.me = this.add(o.car, n, { name: 'Ти', me: true, tune: o.tune, up: o.up, suit: '#c2281d' });
+    if (this.traffic) {
+      this.me.r.put(200, -2, 27);
+      this.me.r.boost = 0.3;
+    }
+    this.racers = this.cars.map(k => k.r);
+    this.voices = [];
+  }
+
+  add(id, slot, o) {
+    const { fleet, snd } = this.G,
+      S = this.S,
+      dark = S.L.rain || S.L.night;
+    const c = makeCar(fleet, id, { suit: o.suit, helmet: o.suit, tune: o.tune, lod: o.lod }),
+      r = new Racer(carOf(id), fleet.by[id].dim, S, slot, o.up);
+    c.root.rotation.order = 'YXZ';
+    shade(fleet, c, id, dark ? 0.25 : 0.5);
+    c.lamps(dark ? 1 : 0.15);
+    if (dark) c.root.add(beam());
+    S.scene.add(c.root);
+    const k = {
+      id,
+      c,
+      r,
+      name: o.name,
+      me: !!o.me,
+      roll: 0,
+      pit: 0,
+      jolt: 0,
+      pos: new V3(),
+      yaw: r.h,
+      px: r.x,
+      py: r.y,
+      pz: r.z,
+      ph: r.h,
+      mark: [null, null],
+    };
+    r.bit = 1 << this.cars.length;
+    if (o.me) k.eng = snd.engine(carOf(id).snd);
+    this.cars.push(k);
+    return k;
+  }
+
+  // Подреждане: първо финиширалите по време, после по изминат път
+  order() {
+    return [...this.cars].sort((a, b) => (a.r.done && b.r.done ? a.r.done - b.r.done : a.r.done ? -1 : b.r.done ? 1 : b.r.S - a.r.S));
+  }
+
+  spark(x, y, z, m, n) {
+    for (let i = 0; i < n; i++) this.dust.add(x, y, z, m.vx * 0.65 + (rnd() - 0.5) * 7, 1 + rnd() * 4, m.vz * 0.65 + (rnd() - 0.5) * 7, 1, 0);
+  }
+
+  tick(dt) {
+    const { snd, input, hud } = this.G,
+      go = this.t >= 0,
+      me = this.me.r,
+      lvl = this.o.lvl;
+    for (const k of this.cars) {
+      k.px = k.r.x;
+      k.py = k.r.y;
+      k.pz = k.r.z;
+      k.ph = k.r.h;
+    }
+    if (this.n++ % 4 === 0 && go) for (const k of this.cars) if (!k.me && !k.ghost) drive(k.r, this.racers, lvl, dt * 4, me);
+    if (this.auto) {
+      if (go && this.n % 4 === 1) drive(me, this.racers, 2, dt * 4);
+    } else {
+      const i = input.out;
+      me.inp.s = i.s;
+      me.inp.g = i.g;
+      me.inp.b = i.b;
+      me.inp.n = i.n;
+    }
+
+    for (const k of this.cars) {
+      const r = k.r;
+      if (k.ghost) {
+        if (go) k.ghost.step(dt, this.t - this.acc);
+        continue;
+      }
+      r.rev = !go ? (k.me ? r.inp.g * 0.9 : 0.5 + 0.5 * Math.sin(this.t * 6 + r.bit)) : 0;
+      r.step(dt, { go: go || !!this.traffic, hands: k.me, rubber: k.me || !go ? 0 : rubber(r, me, lvl) });
+      if (k.me && k.r.spun) {
+        r.spun = false;
+        hud.say('Завъртя се!', 1);
+      }
+      if (k.me && r.saved) {
+        r.saved = false;
+        hud.say('Обратно на пътя', 1.1);
+      }
+    }
+    if (go && !this.traffic) {
+      for (const k of this.cars) {
+        if (k.ghost) continue;
+        const e = things(k.r, this.S, dt);
+        if (e) {
+          this.thing(k, e);
+          if (this.net && e.k === 'v') this.net.send('v', this.S.things.indexOf(e));
+        }
+      }
+      for (const t of this.S.things)
+        if (t.got > 0 && (t.got -= dt) <= 0) {
+          t.got = 0;
+          if (t.o) t.o.visible = true;
+        }
+      drafts(this.racers, dt);
+      for (let i = 0; i < this.cars.length; i++)
+        for (let j = i + 1; j < this.cars.length; j++) {
+          const a = this.racers[i],
+            b = this.racers[j],
+            v = collide(a, b);
+          if (v < 0.8) continue;
+          const mine = a === me || b === me;
+          this.spark((a.x + b.x) / 2, a.y + 0.5, (a.z + b.z) / 2, a, mine ? 8 : 4);
+          if (mine) {
+            this.G.buzz(clamp(v * 5, 12, 50));
+            snd.hit(clamp(v / 9, 0.15, 0.9));
+            this.cam.shake = Math.max(this.cam.shake, clamp(v / 14, 0.1, 0.6));
+          }
+        }
+    }
+    if (this.traffic && !this.crash) for (const e of this.traffic.step(dt, me)) this.road(e);
+
+    for (const k of this.cars) {
+      const m = k.r;
+      if (m.wall) {
+        const w = m.wall;
+        m.wall = null;
+        this.spark(m.x + Math.cos(m.rh) * w.sg * 0.95, m.y + 0.45, m.z - Math.sin(m.rh) * w.sg * 0.95, m, k.me ? 9 : 4);
+        if (k.me && w.vn > 1.2) {
+          this.G.buzz(clamp(w.vn * 6, 12, 70));
+          snd.hit(clamp(w.vn / 11, 0.12, 1));
+          this.cam.shake = Math.max(this.cam.shake, clamp(w.vn / 14, 0.12, 0.9));
+        }
+      }
+      if (m.fire) {
+        m.fire = false;
+        if (k.me) {
+          snd.whoosh();
+          hud.boosted();
+        }
+      }
+      if (this.laps && !m.done && !k.ghost) {
+        const l = Math.floor((m.S - this.line) / this.P.len);
+        if (l > (k.lap ?? -1)) {
+          if (k.me && l > 0) {
+            const q = this.t - this.lapAt;
+            this.lapT.push(q);
+            hud.lap(l, this.laps, q, Math.min(...this.lapT) === q && l > 1);
+          }
+          if (k.me) this.lapAt = this.t;
+          k.lap = l;
+        }
+      }
+      if (!m.done && m.S >= this.goal && !k.ghost) this.finish(k, this.net ? this.t - this.acc : m.t);
+    }
+  }
+
+  finish(k, t) {
+    const m = k.r;
+    m.done = t;
+    m.ghost = 1e9;
+    k.place = ++this.count;
+    if (!k.me) return;
+    if (this.net) {
+      // победителят се знае чак когато са известни и двете времена
+      this.net.send('f', t);
+      this.G.hud.finish(0, 'Финал!');
+      this.G.snd.beep(700, 0.35, 0.14, 'triangle');
+      this.settle();
+      return;
+    }
+    this.over = 2.6;
+    this.G.hud.finish(k.place);
+    this.G.snd.beep(k.place === 1 ? 880 : 520, 0.35, 0.14, 'triangle');
+    if (k.place === 1) this.G.snd.beep(1175, 0.5, 0.12, 'triangle', 0.22);
+  }
+
+  // Съобщение от другия телефон
+  hear(k, v) {
+    if (k === 's') this.foe.ghost.take(v);
+    else if (k === 'v') {
+      const t = this.S.things[v];
+      if (t?.o) {
+        t.got = 8;
+        t.o.visible = false;
+      }
+    } else if (k === 'f') {
+      this.foe.r.done = v;
+      this.foe.r.ghost = 1e9;
+      if (!this.me.r.done) this.G.hud.say('Другият финишира', 2);
+      this.settle();
+    }
+  }
+  settle() {
+    if (this.me.r.done && (this.foe.r.done || this.gone)) this.over = this.over || 1.8;
+  }
+  left() {
+    this.gone = true;
+    if (this.me.r.done) this.settle();
+    else {
+      this.G.hud.say('Другият излезе', 2.5);
+      this.over = 2.6;
+    }
+  }
+
+  // Вихрушка, дупка, локва или порив
+  thing(k, e) {
+    const m = k.r,
+      { snd, hud } = this.G,
+      S = Math.sin(m.rh),
+      C = Math.cos(m.rh),
+      d = this.dust;
+    if (e.k === 'v') {
+      e.o.visible = false;
+      for (let i = 0; i < 10; i++)
+        d.add(
+          m.x + (rnd() - 0.5) * 2.4,
+          m.y + rnd() * 2,
+          m.z + (rnd() - 0.5) * 2.4,
+          m.vx * 0.8 + (rnd() - 0.5) * 8,
+          1 + rnd() * 4,
+          m.vz * 0.8 + (rnd() - 0.5) * 8,
+          0,
+          0,
+          1.1,
+        );
+      if (k.me) {
+        snd.pick();
+        hud.got();
+      }
+    } else if (e.k === 'd') {
+      this.S.knock?.(e, m.vx, m.vz);
+      k.jolt = 1;
+      for (let i = 0; i < 8; i++)
+        d.add(
+          m.x + (rnd() - 0.5) * 1.6,
+          m.y + 0.2,
+          m.z + (rnd() - 0.5) * 1.6,
+          m.vx * 0.5 + (rnd() - 0.5) * 5,
+          1 + rnd() * 3,
+          m.vz * 0.5 + (rnd() - 0.5) * 5,
+          0,
+          1,
+          1,
+        );
+      if (k.me) {
+        snd.hit(0.45);
+        this.cam.shake = Math.max(this.cam.shake, 0.55);
+        hud.say('Дупка!', 0.7);
+      }
+    } else if (e.k === 'l') {
+      for (let i = 0; i < 22; i++) {
+        const s = i % 2 ? 1 : -1;
+        d.add(
+          m.x + C * s * 0.8,
+          m.y + 0.15,
+          m.z - S * s * 0.8,
+          m.vx * 0.55 + C * s * (3 + rnd() * 6),
+          2 + rnd() * 4,
+          m.vz * 0.55 - S * s * (3 + rnd() * 6),
+          0,
+          0,
+          1.5,
+        );
+      }
+      if (k.me) {
+        snd.splash();
+        hud.say('Локва', 0.6);
+      }
+    } else if (k.me) hud.say(e.dir > 0 ? 'Порив отдясно' : 'Порив отляво', 1.3);
+  }
+
+  // Случки между колите на магистралата
+  road(e) {
+    const { snd, hud } = this.G,
+      m = this.me.r;
+    if (e.k === 'near') {
+      snd.pass();
+      hud.near(e.pts, e.combo);
+    } else if (e.k === 'horn') snd.horn();
+    else {
+      this.spark(m.x + Math.cos(m.rh) * e.sg * 0.95, m.y + 0.5, m.z - Math.sin(m.rh) * e.sg * 0.95, m, e.k === 'crash' ? 34 : 9);
+      this.cam.shake = Math.max(this.cam.shake, e.k === 'crash' ? 1.6 : 0.4);
+      this.G.buzz(e.k === 'crash' ? 180 : 30);
+      snd.hit(e.k === 'crash' ? 1 : e.p);
+      if (e.k === 'crash') {
+        this.crash = true;
+        m.done = m.t;
+        m.wreck = true;
+        m.spin = 1.5;
+        m.spinD = rnd() < 0.5 ? 1 : -1;
+        m.sp *= 0.45;
+        this.over = 2.1;
+        for (let i = 0; i < 26; i++)
+          this.dust.add(
+            m.x + (rnd() - 0.5) * 2,
+            m.y + 0.4,
+            m.z + (rnd() - 0.5) * 2,
+            m.vx * 0.4 + (rnd() - 0.5) * 6,
+            1 + rnd() * 3,
+            m.vz * 0.4 + (rnd() - 0.5) * 6,
+            0,
+            0,
+            1.4,
+          );
+        hud.finish(0);
+      }
+    }
+  }
+
+  countdown() {
+    const { snd, hud } = this.G,
+      c = Math.ceil(-this.t),
+      m = this.me.r;
+    if (this.t < 0 && c !== this.said && c <= 3 && !this.traffic) {
+      this.said = c;
+      hud.big(String(c));
+      snd.beep(420, 0.16, 0.16);
+    }
+    if (this.t >= 0 && this.said !== 0) {
+      this.said = 0;
+      hud.big('Давай!');
+      snd.beep(840, 0.5, 0.18);
+      this.goAt = performance.now();
+    }
+    // точен старт: газта натисната точно на „Давай!“
+    if (this.goAt && !this.traffic && !this.clean) {
+      const now = performance.now(),
+        d = this.G.input.gasAt - this.goAt;
+      if (this.G.input.out.g > 0.3 && Math.abs(d) < 230) {
+        this.clean = true;
+        m.sp = Math.max(m.sp, 8);
+        m.boost = Math.min(1, m.boost + 0.3);
+        m.vel();
+        hud.say('Точен старт', 1.3);
+        snd.pick();
+      }
+      if (now - this.goAt > 400) this.clean = true;
+    }
+  }
+
+  // Един кадър
+  frame(dt, now) {
+    if (this.net) {
+      // онлайн времето върви по общия часовник, не по кадрите
+      const t = this.zero ? (performance.now() - this.zero) / 1000 : -9;
+      dt = clamp(t - this.t, 0, 0.4);
+      this.t = t;
+      if (t > -0.5 && t - (this.sent ?? -9) > 0.05) {
+        this.sent = t;
+        this.net.send('s', pack(this.me.r, Math.max(0, t - this.acc)));
+      }
+      this.acc = Math.min(this.acc + dt, 0.4);
+    } else {
+      this.t += dt;
+      this.acc = Math.min(this.acc + dt, 0.1);
+    }
+    this.countdown();
+    while (this.acc >= DT) {
+      this.tick(DT);
+      this.acc -= DT;
+    }
+    this.pose(dt, this.acc / DT);
+    this.S.update(this.t + 10);
+    this.chase(dt, now);
+    this.S.view(this.camera);
+    if (this.S.rain) this.S.rain.vl.value.set(this.me.r.vx, 0, this.me.r.vz);
+    if (this.over > 0 && (this.over -= dt) <= 0) this.ended = true;
+  }
+
+  pose(dt, al) {
+    const { snd } = this.G,
+      S = this.S,
+      me = this.me;
+    for (const k of this.cars) {
+      const m = k.r,
+        c = k.c,
+        x = k.px + (m.x - k.px) * al,
+        z = k.pz + (m.z - k.pz) * al,
+        y = k.py + (m.y - k.py) * al,
+        h = k.ph + wrapA(m.h - k.ph) * al,
+        v = Math.abs(m.sp);
+      k.pos.set(x, y, z);
+      k.yaw = h;
+      c.root.position.set(x, y, z);
+      const de = wrapA(h - m.rh),
+        sf = m.grade * Math.cos(de) - m.bank * Math.sin(de),
+        sl = -m.grade * Math.sin(de) - m.bank * Math.cos(de);
+      c.root.rotation.set(-Math.atan(sf), h, Math.atan(sl));
+      k.roll += (-clamp(m.ay / 26, -1, 1) * 0.055 - k.roll) * Math.min(1, dt * 8);
+      k.pit += (clamp(-m.ax * 0.003, -0.034, 0.05) - k.pit) * Math.min(1, dt * 7);
+      k.jolt = Math.max(0, k.jolt - dt * 3.4);
+      c.body.rotation.set(-k.pit, 0, k.roll);
+      c.body.position.y = Math.sin(k.jolt * 9.4) * k.jolt * 0.09 + (m.off ? (rnd() - 0.5) * 0.025 * Math.min(1, v / 20) : 0);
+      c.setSteer(clamp((m.steer * 0.4) / (1 + v * 0.012) - clamp(m.b, -0.6, 0.6) * 0.95, -0.62, 0.62));
+      c.spin(m.vf * dt);
+      c.brake(m.brk > 0.2 ? 1 : 0);
+      if (c.sunB) {
+        const q = S.L.sun,
+          a = Math.sin(-h),
+          b = Math.cos(-h);
+        c.sunB.position.x = (-q[0] * b - q[2] * a) * 0.75;
+        c.sunB.position.z = (-q[2] * b + q[0] * a) * 0.75;
+      }
+      const far = k.me ? 0 : Math.abs(gapS(m, me.r));
+      if (this.t < 0 || far > 130) {
+        k.mark[0] = k.mark[1] = null;
+        continue;
+      }
+
+      // прах, дим и следи от гуми
+      const Sn = Math.sin(h),
+        Cs = Math.cos(h),
+        b = -m.dim.wb / 2,
+        smoke = m.slip > 0.35 || m.spin > 0 || (m.dr && v > 11);
+      if ((m.off && v > 6) || smoke)
+        for (const s of [-0.8, 0.8])
+          if (rnd() < dt * (k.me ? 46 : 18))
+            this.dust.add(
+              x + Sn * b + Cs * s,
+              y + 0.15,
+              z + Cs * b - Sn * s,
+              m.vx * 0.25 + (rnd() - 0.5) * 1.5,
+              0.5 + rnd(),
+              m.vz * 0.25 + (rnd() - 0.5) * 1.5,
+              0,
+              m.off ? 1 : 0,
+              m.off ? 1.3 : 1,
+            );
+      if (S.L.rain && v > 16 && rnd() < dt * (k.me ? 60 : 22))
+        this.dust.add(
+          x + Sn * b * 1.4 + Cs * (rnd() - 0.5) * 1.6,
+          y + 0.2,
+          z + Cs * b * 1.4 - Sn * (rnd() - 0.5) * 1.6,
+          m.vx * 0.5,
+          0.6 + rnd() * 0.8,
+          m.vz * 0.5,
+          0,
+          0,
+          0.42,
+        );
+      if (m.burn)
+        for (let i = 0; i < (k.me ? 2 : 1); i++)
+          this.dust.add(
+            x + Sn * (b - 1) + Cs * (rnd() - 0.5),
+            y + 0.35,
+            z + Cs * (b - 1) - Sn * (rnd() - 0.5),
+            m.vx * 0.55,
+            rnd() * 1.5,
+            m.vz * 0.55,
+            1,
+            0,
+          );
+      const mark = !m.off && v > 6 && (smoke || (m.brk > 0.5 && v > 16) || m.wheel > 0) ? clamp(0.25 + m.slip * 0.4, 0, 0.62) : 0;
+      [-0.78, 0.78].forEach((s, i) => {
+        if (!mark && !k.mark[i]) return;
+        const dx = Sn * b + Cs * s,
+          dz = Cs * b - Sn * s,
+          dl = dx * Math.cos(m.rh) - dz * Math.sin(m.rh),
+          ds = dx * Math.sin(m.rh) + dz * Math.cos(m.rh);
+        const p = { x: x + dx, y: y - m.bank * dl + m.grade * ds - 0.012, z: z + dz, nx: Math.cos(m.vd), nz: -Math.sin(m.vd), a: mark },
+          q = k.mark[i];
+        if (!q) {
+          k.mark[i] = { ...p, a: 0 };
+          return;
+        }
+        if (Math.hypot(p.x - q.x, p.z - q.z) < 0.7) return;
+        this.skid.seg(q, p, 0.13, mark);
+        k.mark[i] = mark ? p : null;
+      });
+    }
+    this.skid.flush();
+    this.dust.tick(dt);
+    this.traffic?.draw(me.r, this.t + 10);
+
+    const m = me.r;
+    me.eng?.set(m.rpm, m.thr, Math.abs(m.sp), m.slip + (m.spin > 0 ? 0.8 : 0), m.off && Math.abs(m.sp) > 2);
+    // чуват се и двете най-близки чужди коли
+    if ((this.voiceT = (this.voiceT || 0) - dt) < 0 && snd.on) {
+      this.voiceT = 0.5;
+      const near = this.cars
+        .filter(k => !k.me)
+        .sort((a, b) => Math.abs(gapS(a.r, m)) - Math.abs(gapS(b.r, m)))
+        .slice(0, 2);
+      this.voices = this.voices.filter(v => near.includes(v.k) || (v.e.stop(), false));
+      for (const k of near)
+        if (!this.voices.some(v => v.k === k)) {
+          const e = snd.engine(k.r.c.snd);
+          if (e) this.voices.push({ k, e });
+        }
+    }
+    for (const { k, e } of this.voices) {
+      const r = k.r,
+        d = Math.hypot(r.x - m.x, r.z - m.z),
+        sd = (r.x - m.x) * Math.cos(this.cam.yaw) - (r.z - m.z) * Math.sin(this.cam.yaw);
+      e.set(r.rpm, r.thr, Math.abs(r.sp), r.slip, false, clamp(1.1 - d / 46, 0, 0.75), clamp(-sd / 12, -0.8, 0.8));
+    }
+  }
+
+  // Камерата: отзад, близо и ниско
+  chase(dt, now) {
+    const k = this.me,
+      m = k.r,
+      c = this.cam,
+      cam = this.camera,
+      v = Math.max(0, m.sp),
+      kv = clamp(v / 88, 0, 1.15),
+      calm = this.G.calm;
+    const aim = m.spin > 0 || m.done ? m.vd : v > 3 ? k.yaw + wrapA(m.vd - k.yaw) * 0.72 : k.yaw;
+    c.yaw += wrapA(aim - c.yaw) * Math.min(1, dt * (this.t < 0 ? 4 : 8.5));
+    const f = 55 + kv * 15 + (m.burn ? 8 : 0);
+    c.fov += (f - c.fov) * Math.min(1, dt * 4);
+    c.shake *= Math.exp(-dt * 5.5);
+    cam.up.set(0, 1, 0);
+    if (m.done && !this.traffic) {
+      // след финала обикаля колата
+      this.orbit = (this.orbit ?? 0) + dt;
+      const a = c.yaw + Math.PI + 2.5 * Math.min(1, this.orbit / 1.6) + (calm ? 0 : Math.sin(now * 0.00018) * 0.5),
+        d = 6.4;
+      let dx = Math.sin(a) * d,
+        dz = Math.cos(a) * d;
+      const C = Math.cos(m.rh),
+        N = -Math.sin(m.rh),
+        l = m.l + dx * C + dz * N,
+        lim = this.S.wall - 0.8,
+        o = l - clamp(l, -lim, lim); // да не влиза в стената
+      dx -= C * o;
+      dz -= N * o;
+      cam.position.set(k.pos.x + dx, k.pos.y + 1.5, k.pos.z + dz);
+      cam.lookAt(tmp.set(k.pos.x, k.pos.y + 0.55, k.pos.z));
+      cam.fov = 44;
+      return;
+    }
+    const q = this.t < 0 && !this.traffic ? clamp((-this.t - 0.5) / 3, 0, 1) : 0,
+      e = q * q * (3 - 2 * q); // в началото слиза зад колата
+    const D = 4.9 + kv * 0.55 + (m.burn ? 0.5 : 0) + clamp(m.ax, -10, 10) * 0.035 + e * 2.6,
+      H = 1.62 + e * 0.7,
+      yw = c.yaw + e * (calm ? 0.4 : 2.0);
+    const sk = c.shake * 0.16 + (m.off ? 0.02 * Math.min(1, v / 25) : 0) + (calm ? 0 : kv * kv * 0.006 + (m.burn ? 0.01 : 0)),
+      j = () => (rnd() - 0.5) * sk;
+    const hy = k.pos.y + H;
+    c.y = c.y === null ? hy : c.y + (hy - c.y) * Math.min(1, dt * 16);
+    cam.position.set(k.pos.x - Math.sin(yw) * D + j(), c.y + j(), k.pos.z - Math.cos(yw) * D + j());
+    const L = 8 * (1 - e);
+    cam.lookAt(tmp.set(k.pos.x + Math.sin(yw) * L, k.pos.y + 1.02 - e * 0.4 + m.grade * L * 0.8, k.pos.z + Math.cos(yw) * L));
+    cam.rotateZ(calm ? 0 : clamp(m.ay / 60, -0.5, 0.5) * -0.045);
+    cam.fov = c.fov;
+  }
+
+  // Какво се показва накрая
+  result() {
+    if (this.traffic) {
+      const T = this.traffic,
+        score = Math.round(T.score);
+      return { traffic: true, score, dist: T.dist, near: T.near, best: T.best, time: T.time, coins: Math.round(score / 45) };
+    }
+    if (this.net) {
+      const T = k => k.r.done || (this.gone && !k.me ? 1e6 : 9e5),
+        rows = this.cars
+          .map(k => ({ k, name: k.name, car: k.r.c.name, me: k.me, t: T(k), done: !!k.r.done }))
+          .sort((a, b) => a.t - b.t || (this.o.slot ? 1 : -1)),
+        place = rows.findIndex(r => r.me) + 1;
+      return {
+        net: true,
+        gone: this.gone,
+        place,
+        rows,
+        time: this.me.r.done,
+        lap: this.lapT.length ? Math.min(...this.lapT) : 0,
+        coins: this.me.r.done ? PRIZE[place - 1] : 0,
+        top: Math.round(this.me.r.maxV * 3.6),
+      };
+    }
+    const rows = this.cars
+        .map(k => {
+          const r = k.r,
+            t = r.done || this.t + (this.goal - r.S) / Math.max(24, (r.S - 40) / Math.max(1, this.t));
+          return { k, name: k.name, car: r.c.name, me: k.me, t, done: !!r.done };
+        })
+        .sort((a, b) => a.t - b.t),
+      place = rows.findIndex(r => r.me) + 1;
+    return {
+      place,
+      rows,
+      time: this.me.r.done,
+      lap: this.lapT.length ? Math.min(...this.lapT) : 0,
+      coins: PRIZE[place - 1] || 0,
+      top: Math.round(this.me.r.maxV * 3.6),
+    };
+  }
+
+  quiet() {
+    for (const k of this.cars) k.eng?.stop();
+    for (const v of this.voices) v.e.stop();
+    this.voices = [];
+    this.me.eng = null;
+  }
+
+  dispose() {
+    this.quiet();
+    for (const k of this.cars) k.c.dispose();
+    this.S.dispose();
+  }
+}

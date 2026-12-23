@@ -1,0 +1,2 @@
+#include "exp.hpp"
+int main(int c,char**v){Car K=mk(v[1]);GCar&C=*new GCar(K.g,K.f);auto P=C.parts(1.45);for(double x:{-900.0,-700.0,-600.0,-500.0,-400.0}){double z=400;double y=C.Yh(x,z)-2;double hl=C.hull(x,y,z);printf("x%.0f y%.1f hull %.2f cuts %.2f deep %.2f paint %.2f side %.1f noseX %.1f top %.1f arch %.1f zbot %.1f\n",x,y,hl,C.cuts(x,y,z,hl),C.deep(x,y,z,hl),P[0].f(x,y,z),C.side(x,z),C.noseX(y,z),C.top(x,y),hypot(x,z-C.S.rf)-C.S.archF,C.zbot(x));}printf("box y %.0f..%.0f\n",P[0].b.a.y,P[0].b.b.y);}

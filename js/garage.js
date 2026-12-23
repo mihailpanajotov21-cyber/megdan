@@ -1,0 +1,645 @@
+// Гаражът: площадката с колата и панелът за смяна на вида
+import * as THREE from 'three';
+import { makeWorld } from './world.js';
+import { CARS, carOf, makeCar, dropGeo, FINS, STRIPES, STICKERS, drawSticker } from './cars.js';
+import { shade } from './fx.js';
+import { clamp } from './race.js';
+import { save, store, admin, money, can, pay, owns, own, tuneOf, upOf } from './store.js';
+
+const $ = i => document.getElementById(i);
+const el = (t, c, x) => {
+  const e = document.createElement(t);
+  if (c) e.className = c;
+  if (x != null) e.textContent = x;
+  return e;
+};
+
+// --- сцената ---
+export class Plaza {
+  constructor(R, fleet) {
+    this.R = R;
+    this.fleet = fleet;
+    const Wd = makeWorld(R, { envSize: 256, sun: [-0.7, 0.3, 0.62], peak: [0.2, -0.97] }),
+      s = (this.scene = Wd.scene);
+    Wd.key.castShadow = false;
+    Wd.bakeEnv();
+    const g = new THREE.Mesh(new THREE.CircleGeometry(400, 64), new THREE.MeshStandardMaterial({ color: '#2b2a31', roughness: 0.78 }));
+    g.material.onBeforeCompile = q => {
+      q.uniforms.nTex = { value: Wd.nTex };
+      q.vertexShader = q.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vQ;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=(modelMatrix*vec4(position,1.0)).xz;');
+      q.fragmentShader = q.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vQ; uniform sampler2D nTex; float wt;')
+        .replace(
+          '#include <color_fragment>',
+          '#include <color_fragment>\nvec4 n1=texture2D(nTex,vQ*.8), n2=texture2D(nTex,vQ*.05); diffuseColor.rgb*=.62+.5*n1.a+.35*n1.g; wt=smoothstep(.48,.62,n2.r); diffuseColor.rgb*=1.0-.4*wt;',
+        )
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.82,.2,wt*.85);');
+    };
+    g.rotation.x = -Math.PI / 2;
+    s.add(g);
+    this.cam = new THREE.PerspectiveCamera(34, 2, 0.1, 9500);
+    this.ang = -0.75;
+    this.drag = 0;
+  }
+
+  // Слага кола на площадката; същата кола само сменя вида си
+  show(id, tune) {
+    if (this.car && this.id === id) {
+      this.car.tune(tune);
+      return;
+    }
+    if (this.car) {
+      this.scene.remove(this.car.root);
+      this.car.dispose();
+    }
+    dropGeo(this.fleet, [id, tune?.rim || id, save.car, tuneOf(save.car).rim]);
+    this.id = id;
+    this.car = makeCar(this.fleet, id, { tune, suit: '#c2281d', helmet: '#fbf5f1', driver: false });
+    this.car.setSteer(0.32);
+    this.car.lamps(0.3);
+    shade(this.fleet, this.car, id, 0);
+    this.scene.add(this.car.root);
+    this.pop = 1;
+  }
+
+  // where: колко пиксела надясно от средата да стои колата
+  frame(dt, W, H, where, calm, now, mode) {
+    const c = this.cam,
+      as = W / H,
+      d = mode === 'home' ? 6.9 : 7.6;
+    if (!this.held && !calm) this.ang += dt * (mode === 'home' ? 0.1 : 0.22);
+    this.pop = Math.max(0, (this.pop || 0) - dt * 2.6);
+    c.fov = clamp(46 - as * 6, 30, 40);
+    c.aspect = as;
+    c.position.set(Math.sin(this.ang) * d, 1.55 + (this.lift || 0), Math.cos(this.ang) * d);
+    c.lookAt(0, 0.56, 0);
+    c.setViewOffset(W, H, -where, H * (mode === 'home' ? 0.02 : 0.05), W, H);
+    c.updateProjectionMatrix();
+    if (this.car) {
+      const e = 1 - this.pop * this.pop * 0.06;
+      this.car.root.scale.setScalar(e);
+    }
+    this.R.toneMappingExposure = 0.92;
+    this.R.render(this.scene, c);
+  }
+
+  // Малки снимки на десетте джанти
+  rims() {
+    if (this.thumbs) return this.thumbs;
+    const n = 112,
+      rt = new THREE.WebGLRenderTarget(n, n, { samples: 4, colorSpace: THREE.SRGBColorSpace }),
+      s = new THREE.Scene(),
+      c = new THREE.PerspectiveCamera(24, 1, 0.1, 20),
+      px = new Uint8Array(n * n * 4),
+      R = this.R,
+      a0 = R.getClearAlpha();
+    s.environment = this.scene.environment;
+    s.add(new THREE.DirectionalLight('#fff2e2', 3.2));
+    this.thumbs = {};
+    const tm = R.toneMapping;
+    for (const k of CARS) {
+      const o = makeCar(this.fleet, k.id, { driver: false, lod: true }),
+        w = o.wheels.find(q => !q.f && q.g.position.x < 0),
+        g = w.g;
+      g.position.set(0, 0, 0);
+      g.scale.multiplyScalar(0.36 / w.r);
+      s.add(g);
+      c.position.set(-2.05, 0.12, 0.35);
+      c.lookAt(0, 0, 0);
+      R.setClearAlpha(0);
+      R.setRenderTarget(rt);
+      R.toneMapping = THREE.NoToneMapping;
+      R.clear();
+      R.render(s, c);
+      R.readRenderTargetPixels(rt, 0, 0, n, n, px);
+      R.setRenderTarget(null);
+      const v = document.createElement('canvas');
+      v.width = v.height = n;
+      const x = v.getContext('2d'),
+        im = x.createImageData(n, n);
+      for (let y = 0; y < n; y++) im.data.set(px.subarray((n - 1 - y) * n * 4, (n - y) * n * 4), y * n * 4);
+      for (let i = 0; i < im.data.length; i += 4) for (let j = 0; j < 3; j++) im.data[i + j] = 255 * Math.pow(im.data[i + j] / 255, 1 / 2.2);
+      x.putImageData(im, 0, 0);
+      this.thumbs[k.id] = v.toDataURL();
+      s.remove(g);
+      o.dispose();
+    }
+    R.toneMapping = tm;
+    R.setClearAlpha(a0);
+    rt.dispose();
+    return this.thumbs;
+  }
+}
+
+// --- панелът ---
+const TABS = [
+  ['cars', 'Коли'],
+  ['paint', 'Боя'],
+  ['rims', 'Джанти'],
+  ['cal', 'Спирачки'],
+  ['str', 'Ленти'],
+  ['num', 'Номер'],
+  ['stk', 'Стикери'],
+  ['parts', 'Части'],
+];
+const PAINTS = [
+  '#d3261c',
+  '#e4702a',
+  '#e9b13a',
+  '#d8d24a',
+  '#3f8f57',
+  '#1f6f6b',
+  '#2467d6',
+  '#1b2f63',
+  '#5b3a8c',
+  '#c2578f',
+  '#fbf5f1',
+  '#a9b0b8',
+  '#5d636c',
+  '#16181d',
+  '#5a3a26',
+  '#9c1230',
+];
+const RIMC = ['#c9ccd1', '#8d8a88', '#2b2d31', '#101114', '#efeee8', '#c9a24a', '#a35f2c', '#d3261c', '#2467d6', '#3f8f57', '#e9b13a', '#5b3a8c'];
+const CALC = ['#c2281d', '#e9b13a', '#2467d6', '#3f8f57', '#e4702a', '#fbf5f1', '#16181d', '#c2578f'];
+const RIMN = {
+  vihren: 'Перка',
+  krivets: 'Вилица',
+  petrohan: 'Тенджера',
+  donka: 'Мрежа',
+  trakia: 'Ветрило',
+  sharkolia: 'Петлъчка',
+  glarus: 'Спици',
+  tenekiata: 'Каскет',
+  tok: 'Шайба',
+  smyana: 'Турбина',
+};
+const PRICE = { paint: 100, rim: 500, rimC: 80, cal: 60, strC: 60, num: 100, part: [800, 1600, 2600] };
+const PART = { e: ['Двигател', 'Ускорение и максимална скорост'], t: ['Гуми', 'Сцепление в завоите и при спиране'] };
+const BARS = [
+  ['a', 'Ускорение', c => (c.a - 11) / 5],
+  ['v', 'Максимална', c => (c.v - 70) / 24],
+  ['g', 'Завои', c => (c.g - 1.12) / 0.3],
+  ['o', 'Мокро и чакъл', c => c.o],
+];
+
+export class GarageUI {
+  constructor(plaza, snd, app) {
+    this.P = plaza;
+    this.snd = snd;
+    this.app = app;
+    this.tab = 'cars';
+    for (const [id, n] of TABS) {
+      const b = el('button', '', n);
+      b.role = 'tab';
+      b.onclick = () => {
+        this.tab = id;
+        this.part = null;
+        snd.tick();
+        this.draw();
+      };
+      b.dataset.id = id;
+      $('g-rail').append(b);
+    }
+    $('g-no').onclick = () => {
+      this.id = save.car;
+      this.part = null;
+      this.reset();
+      this.draw();
+    };
+    $('g-yes').onclick = () => this.buy();
+  }
+
+  open() {
+    this.id = save.car;
+    this.part = null;
+    this.reset();
+    this.draw();
+  }
+  reset() {
+    this.d = { ...tuneOf(this.id) };
+    this.P.show(this.id, this.d);
+  }
+  get mine() {
+    return save.cars.includes(this.id);
+  }
+
+  // Сметката за направените промени
+  bill() {
+    const d = this.d,
+      b = tuneOf(this.id),
+      id = this.id,
+      L = [],
+      add = (n, p, k) => L.push({ n, p, k });
+    if (d.paint && d.paint !== b.paint) add('Боя', PRICE.paint);
+    if (d.paint && d.fin && d.fin !== 'gloss' && d.fin !== b.fin && !owns(id, 'fin' + d.fin)) {
+      const f = FINS.find(f => f.id === d.fin);
+      add(f.name, f.price, 'fin' + d.fin);
+    }
+    if (d.rim && d.rim !== id && d.rim !== b.rim && !owns(id, 'rim' + d.rim)) add('Джанти ' + RIMN[d.rim], PRICE.rim, 'rim' + d.rim);
+    if (d.rimC && d.rimC !== b.rimC) add('Цвят на джантите', PRICE.rimC);
+    if (d.cal && d.cal !== b.cal) add('Спирачки', PRICE.cal);
+    if (d.str && d.str !== b.str && !owns(id, 'str' + d.str)) {
+      const f = STRIPES.find(f => f.id === d.str);
+      add(f.name, f.price, 'str' + d.str);
+    }
+    if (d.str && d.strC && d.strC !== b.strC) add('Цвят на лентите', PRICE.strC);
+    if ((d.num ?? -1) >= 0 && !owns(id, 'num')) add('Номер', PRICE.num, 'num');
+    if (d.stk && d.stk !== b.stk && !owns(id, 'stk' + d.stk)) {
+      const f = STICKERS.find(f => f.id === d.stk);
+      add('Стикер ' + f.name, f.price, 'stk' + d.stk);
+    }
+    return L;
+  }
+  changed() {
+    const n = o =>
+      JSON.stringify(
+        Object.entries(o)
+          .filter(
+            ([k, v]) =>
+              v !== undefined && v !== null && !(k === 'num' && v < 0) && !((k === 'str' || k === 'stk') && !v) && !(k === 'fin' && v === 'gloss'),
+          )
+          .sort(),
+      );
+    return n(this.d) !== n(tuneOf(this.id));
+  }
+
+  buy() {
+    const car = carOf(this.id),
+      fail = () => {
+        this.snd.no();
+        $('g-sum').replaceChildren('Не стигат монетите', el('small', '', 'Печелят се от всяко състезание.'));
+      };
+    if (!this.mine) {
+      if (!pay(car.price)) return fail();
+      save.cars.push(this.id);
+      save.car = this.id;
+    } else if (this.tab === 'parts' && this.part) {
+      const u = upOf(this.id),
+        p = PRICE.part[u[this.part]];
+      if (!pay(p)) return fail();
+      u[this.part]++;
+      save.up[this.id] = u;
+      this.part = null;
+    } else {
+      const L = this.bill();
+      if (!pay(L.reduce((s, x) => s + x.p, 0))) return fail();
+      for (const x of L) if (x.k) own(this.id, x.k);
+      save.tune[this.id] = { ...this.d };
+    }
+    this.snd.coins();
+    store();
+    this.draw();
+  }
+
+  set(k, v) {
+    this.d[k] = v;
+    this.P.show(this.id, this.d);
+    this.snd.tick();
+    this.draw();
+  }
+
+  swatches(list, cur, fn, first) {
+    const w = el('div', 'sws');
+    if (first) {
+      const b = el('button', 'sw');
+      b.style.setProperty('--k', first);
+      b.setAttribute('aria-label', 'Фабричен цвят');
+      b.setAttribute('aria-pressed', !cur);
+      b.onclick = () => fn(undefined);
+      w.append(b);
+    }
+    for (const c of list) {
+      const b = el('button', 'sw');
+      b.style.setProperty('--k', c);
+      b.setAttribute('aria-label', 'Цвят ' + c);
+      b.setAttribute('aria-pressed', cur === c);
+      b.onclick = () => fn(c);
+      w.append(b);
+    }
+    return w;
+  }
+
+  // Три плъзгача за произволен цвят
+  mixer(hex, fn) {
+    const c = new THREE.Color(hex),
+      h = c.getHSL({}, THREE.SRGBColorSpace),
+      box = el('div'),
+      rows = [];
+    box.style.display = 'grid';
+    box.style.gap = '.3rem';
+    const css = (a, s, l) => `hsl(${Math.round(a * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`;
+    const paint = () =>
+      rows.forEach(([e, k]) => {
+        e.style.setProperty('--p', k === 'l' ? (h.l - 0.04) / 0.9 : h[k]);
+        e.style.setProperty(
+          '--g',
+          k === 'h'
+            ? 'linear-gradient(90deg,' + [0, 60, 120, 180, 240, 300, 360].map(a => `hsl(${a} 85% 50%)`).join() + ')'
+            : k === 's'
+              ? `linear-gradient(90deg,${css(h.h, 0, h.l)},${css(h.h, 1, h.l)})`
+              : `linear-gradient(90deg,${css(h.h, h.s, 0.04)},${css(h.h, h.s, 0.5)},${css(h.h, h.s, 0.94)})`,
+        );
+      });
+    for (const [k, n] of [
+      ['h', 'Тон'],
+      ['s', 'Наситеност'],
+      ['l', 'Светлина'],
+    ]) {
+      const e = el('div', 'sld');
+      e.role = 'slider';
+      e.tabIndex = 0;
+      e.setAttribute('aria-label', n);
+      e.append(el('i'));
+      rows.push([e, k]);
+      const put = v => {
+        v = clamp(v, 0, 1);
+        h[k] = k === 'l' ? 0.04 + v * 0.9 : v;
+        if (k === 'h' && h.s < 0.05) h.s = 0.7;
+        paint();
+        fn('#' + c.setHSL(h.h, h.s, h.l, THREE.SRGBColorSpace).getHexString());
+      };
+      const move = q => {
+        const r = this.app.box(e),
+          [x] = this.app.map(q.clientX, q.clientY);
+        put((x - r.x) / r.w);
+      };
+      e.onpointerdown = q => {
+        try {
+          e.setPointerCapture(q.pointerId);
+        } catch {
+          /* стар браузър */
+        }
+        e.on = true;
+        move(q);
+      };
+      e.onpointermove = q => {
+        if (e.on) move(q);
+      };
+      e.onpointerup = e.onpointercancel = () => {
+        if (e.on) {
+          e.on = false;
+          this.draw();
+        }
+      };
+      e.onkeydown = q => {
+        const s = { ArrowRight: 0.02, ArrowLeft: -0.02 }[q.key];
+        if (s) {
+          put((k === 'l' ? (h.l - 0.04) / 0.9 : h[k]) + s);
+          this.foot();
+        }
+      };
+      box.append(e);
+    }
+    paint();
+    return box;
+  }
+
+  opts(list, cur, fn, cls = '') {
+    const w = el('div', 'opts ' + cls);
+    for (const o of list) {
+      const b = el('button', 'opt');
+      if (o.pic) b.append(o.pic);
+      b.append(o.name);
+      if (o.sub) b.append(el('small', '', o.sub));
+      b.setAttribute('aria-pressed', o.id === cur);
+      b.onclick = () => fn(o.id);
+      w.append(b);
+    }
+    return w;
+  }
+
+  draw() {
+    const c = carOf(this.id),
+      d = this.d,
+      id = this.id,
+      P = $('g-pane'),
+      u = upOf(id),
+      keep = P.scrollTop,
+      same = this.last === this.tab;
+    this.last = this.tab;
+    if (!this.mine && this.tab !== 'cars') this.tab = 'cars';
+    $('g-name').textContent = c.name;
+    $('g-tag').textContent = c.tag;
+    $('g-bars').replaceChildren(
+      ...BARS.map(([k, n, f]) => {
+        const r = el('div', '', ''),
+          i = el('i'),
+          up = k === 'a' || k === 'v' ? 1 + 0.02 * u.e : k === 'g' ? 1 + 0.02 * u.t : 1;
+        r.append(el('span', '', n), i);
+        i.style.setProperty('--v', clamp(f({ ...c, [k]: c[k] * up }), 0.06, 1));
+        return r;
+      }),
+    );
+    for (const b of $('g-rail').children) {
+      b.setAttribute('aria-selected', b.dataset.id === this.tab);
+      b.disabled = !this.mine && b.dataset.id !== 'cars';
+    }
+    this.app.purses();
+    const got = (k, p) => (owns(id, k) || !p ? 'имаш' : money(p)),
+      L = [];
+    if (this.tab === 'cars') {
+      const w = el('div');
+      for (const k of CARS) {
+        const has = save.cars.includes(k.id),
+          b = el('button', 'carrow', k.name),
+          s = el('span', '', has ? (save.car === k.id ? 'караш я' : 'твоя') : '');
+        if (!has) s.append(el('i', 'coin'), money(k.price));
+        b.append(s);
+        b.setAttribute('aria-pressed', k.id === id);
+        b.onclick = () => {
+          this.id = k.id;
+          if (has) {
+            save.car = k.id;
+            store();
+          }
+          this.snd.tick();
+          this.reset();
+          this.draw();
+        };
+        w.append(b);
+      }
+      L.push(w);
+    } else if (this.tab === 'paint') {
+      L.push(
+        this.opts(
+          FINS.map(f => ({ id: f.id, name: f.name, sub: got('fin' + f.id, f.price) })),
+          d.paint ? d.fin || 'gloss' : null,
+          v => {
+            if (!d.paint) d.paint = c.c;
+            this.set('fin', v);
+          },
+          'four',
+        ),
+      );
+      L.push(
+        this.swatches(
+          PAINTS,
+          d.paint,
+          v => {
+            if (!v) delete d.fin;
+            this.set('paint', v);
+          },
+          c.c,
+        ),
+      );
+      L.push(
+        el('p', 'lbl', 'Или свой цвят'),
+        this.mixer(d.paint || c.c, v => {
+          d.paint = v;
+          this.P.show(id, d);
+          this.foot();
+        }),
+      );
+    } else if (this.tab === 'rims') {
+      const t = this.P.rims();
+      L.push(
+        this.opts(
+          CARS.map(k => {
+            const pic = el('img');
+            pic.src = t[k.id];
+            pic.alt = '';
+            return { id: k.id, name: RIMN[k.id], sub: k.id === id ? 'нейните' : got('rim' + k.id, PRICE.rim), pic };
+          }),
+          d.rim || id,
+          v => this.set('rim', v === id ? undefined : v),
+        ),
+      );
+      L.push(
+        el('p', 'lbl', 'Цвят'),
+        this.swatches(RIMC, d.rimC, v => this.set('rimC', v), c.rim),
+      );
+    } else if (this.tab === 'cal') {
+      L.push(
+        el('p', 'lbl', 'Цвят на спирачките зад джантите'),
+        this.swatches(CALC, d.cal || CALC[0], v => this.set('cal', v)),
+      );
+    } else if (this.tab === 'str') {
+      L.push(
+        this.opts(
+          STRIPES.map(s => ({ id: s.id, name: s.name, sub: s.id ? got('str' + s.id, s.price) : ' ' })),
+          d.str || 0,
+          v => this.set('str', v),
+        ),
+      );
+      if (d.str)
+        L.push(
+          el('p', 'lbl', 'Цвят на лентите'),
+          this.swatches(['#fbf5f1', ...PAINTS.filter(p => p !== '#fbf5f1')], d.strC || '#fbf5f1', v => this.set('strC', v)),
+        );
+    } else if (this.tab === 'num') {
+      const n = d.num ?? -1,
+        w = el('div', 'num'),
+        st = el('div', 'step'),
+        a = el('button', '', '−'),
+        b = el('b', '', n < 0 ? '–' : n),
+        z = el('button', '', '+'),
+        go = q => this.set('num', ((n < 0 ? (q > 0 ? 6 : 8) : n) + q + 100) % 100),
+        ten = el('button', 'bt');
+      a.setAttribute('aria-label', 'По-малък номер');
+      z.setAttribute('aria-label', 'По-голям номер');
+      ten.append(el('span', '', '+10'));
+      a.onclick = () => go(-1);
+      z.onclick = () => go(1);
+      ten.onclick = () => go(10);
+      st.append(a, b, z);
+      w.append(st, ten);
+      L.push(
+        w,
+        this.opts(
+          [
+            { id: 1, name: 'Светъл кръг' },
+            { id: 2, name: 'Тъмен кръг' },
+            { id: 0, name: 'Без кръг' },
+            { id: -1, name: 'Без номер' },
+          ],
+          n < 0 ? -1 : (d.plate ?? 1),
+          v => {
+            if (v < 0) d.num = -1;
+            else {
+              d.plate = v;
+              if (n < 0) d.num = 7;
+            }
+            this.set('plate', d.plate);
+          },
+        ),
+      );
+    } else if (this.tab === 'stk') {
+      L.push(
+        this.opts(
+          STICKERS.map(s => {
+            const pic = el('canvas');
+            pic.width = pic.height = 112;
+            if (s.id) drawSticker(pic.getContext('2d'), s.id, 112, d.stk === s.id ? '#1b2436' : '#fbf5f1');
+            return { id: s.id, name: s.name, sub: s.id ? got('stk' + s.id, s.price) : ' ', pic: s.id ? pic : null };
+          }),
+          d.stk || 0,
+          v => this.set('stk', v),
+        ),
+      );
+    } else
+      for (const k of ['e', 't']) {
+        const b = el('button', 'part'),
+          e = el('em');
+        for (let i = 0; i < 3; i++) e.append(el('i', i < u[k] ? 'y' : i === u[k] && this.part === k ? 't' : ''));
+        b.append(
+          el('b', '', PART[k][0]),
+          el('span', '', PART[k][1]),
+          el('span', '', u[k] < 3 ? `Степен ${u[k]} от 3. Следващата е ${money(PRICE.part[u[k]])} и дава до 2%.` : 'Готово, повече няма накъде.'),
+          e,
+        );
+        b.disabled = u[k] >= 3;
+        b.onclick = () => {
+          this.part = k;
+          this.snd.tick();
+          this.draw();
+        };
+        L.push(b);
+      }
+    if (this.tab === 'parts') L.push(el('p', 'lbl', 'Онлайн подобренията не важат, там колите са равни.'));
+    P.replaceChildren(...L);
+    if (same) P.scrollTop = keep;
+    this.foot();
+  }
+
+  // Долната лента: какво ще се плати
+  foot() {
+    const c = carOf(this.id),
+      S = $('g-sum'),
+      Y = $('g-yes'),
+      N = $('g-no'),
+      lab = t => {
+        Y.firstChild.textContent = t;
+      };
+    const sum = (p, t) => {
+      S.replaceChildren();
+      if (p) S.append(el('i', 'coin'), money(p));
+      if (t) S.append(el('small', '', t));
+    };
+    N.hidden = Y.hidden = false;
+    lab('Купи');
+    let price = 0;
+    if (!this.mine) sum((price = c.price), `Купуваш ${c.name}`);
+    else if (this.tab === 'parts' && this.part) {
+      const u = upOf(this.id);
+      sum((price = PRICE.part[u[this.part]]), `${PART[this.part][0]}, степен ${u[this.part] + 1}`);
+    } else if (this.changed()) {
+      const L = this.bill();
+      price = L.reduce((s, x) => s + x.p, 0);
+      sum(price, L.map(x => x.n).join(', ') || 'Без доплащане');
+      if (!price) lab('Запази');
+    } else {
+      N.hidden = Y.hidden = true;
+      sum(
+        0,
+        this.tab === 'cars' ? 'Избери кола и я виж отблизо.' : this.tab === 'parts' ? 'Избери част.' : 'Пробвай на воля. Плащаш чак при „Купи“.',
+      );
+      return;
+    }
+    Y.classList.toggle('red', can(price));
+    if (!can(price)) S.append(el('small', '', `Не стигат ${money(price - save.coins)}`));
+  }
+}
+export { admin };

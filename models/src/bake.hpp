@@ -1,0 +1,22 @@
+#pragma once
+#include "kernel.hpp"
+struct BVH{struct N{float lo[3],hi[3];int l,r,s,c;};vector<N>nd;vector<int>ix;vector<float>tv;vector<float>cen;
+ void addMesh(const Mesh&m){for(auto i:m.idx){tv.push_back(m.p[i].x);tv.push_back(m.p[i].y);tv.push_back(m.p[i].z);}}
+ int T()const{return tv.size()/9;}
+ void build(){int n=T();ix.resize(n);cen.resize(n*3);for(int i=0;i<n;i++){ix[i]=i;for(int k=0;k<3;k++)cen[i*3+k]=(tv[i*9+k]+tv[i*9+3+k]+tv[i*9+6+k])/3;}nd.reserve(n*2);rec(0,n);}
+ int rec(int s,int e){int id=nd.size();nd.push_back({});float lo[3]={1e30f,1e30f,1e30f},hi[3]={-1e30f,-1e30f,-1e30f},cl[3]={1e30f,1e30f,1e30f},ch[3]={-1e30f,-1e30f,-1e30f};for(int i=s;i<e;i++){int t=ix[i];for(int k=0;k<3;k++){for(int v=0;v<3;v++){lo[k]=min(lo[k],tv[t*9+v*3+k]);hi[k]=max(hi[k],tv[t*9+v*3+k]);}cl[k]=min(cl[k],cen[t*3+k]);ch[k]=max(ch[k],cen[t*3+k]);}}
+  for(int k=0;k<3;k++){nd[id].lo[k]=lo[k];nd[id].hi[k]=hi[k];}nd[id].s=s;nd[id].c=e-s;nd[id].l=nd[id].r=-1;if(e-s<=4)return id;
+  int ba=-1,bb=0;float bc=1e30f;const int B=12;for(int k=0;k<3;k++){float w=ch[k]-cl[k];if(w<1e-6f)continue;int cnt[B]={0};float bl[B][3],bh[B][3];for(int b=0;b<B;b++)for(int q=0;q<3;q++){bl[b][q]=1e30f;bh[b][q]=-1e30f;}
+   for(int i=s;i<e;i++){int t=ix[i];int b=min(B-1,(int)((cen[t*3+k]-cl[k])/w*B));cnt[b]++;for(int q=0;q<3;q++)for(int v=0;v<3;v++){bl[b][q]=min(bl[b][q],tv[t*9+v*3+q]);bh[b][q]=max(bh[b][q],tv[t*9+v*3+q]);}}
+   auto ar=[](float*l,float*h){float a=max(0.f,h[0]-l[0]),b=max(0.f,h[1]-l[1]),c=max(0.f,h[2]-l[2]);return a*b+b*c+c*a;};float ra[B];int rc[B];float l[3]={1e30f,1e30f,1e30f},h[3]={-1e30f,-1e30f,-1e30f};int c=0;for(int b=B-1;b>0;b--){for(int q=0;q<3;q++){l[q]=min(l[q],bl[b][q]);h[q]=max(h[q],bh[b][q]);}c+=cnt[b];ra[b]=ar(l,h);rc[b]=c;}
+   for(int q=0;q<3;q++){l[q]=1e30f;h[q]=-1e30f;}c=0;for(int b=0;b<B-1;b++){for(int q=0;q<3;q++){l[q]=min(l[q],bl[b][q]);h[q]=max(h[q],bh[b][q]);}c+=cnt[b];if(!c||!rc[b+1])continue;float co=ar(l,h)*c+ra[b+1]*rc[b+1];if(co<bc){bc=co;ba=k;bb=b;}}}
+  if(ba<0)return id;float w=ch[ba]-cl[ba];int m=std::partition(ix.begin()+s,ix.begin()+e,[&](int t){return min(B-1,(int)((cen[t*3+ba]-cl[ba])/w*B))<=bb;})-ix.begin();if(m==s||m==e)return id;int l=rec(s,m),r=rec(m,e);nd[id].l=l;nd[id].r=r;return id;}
+ float hit(const float*o,const float*d,float tm)const{float iv[3]={1/(fabs(d[0])<1e-12f?1e-12f:d[0]),1/(fabs(d[1])<1e-12f?1e-12f:d[1]),1/(fabs(d[2])<1e-12f?1e-12f:d[2])};int st[96],sp=0;st[sp++]=0;float best=tm;
+  auto bx=[&](const N&n){float t0=0,t1=best;for(int k=0;k<3;k++){float a=(n.lo[k]-o[k])*iv[k],b=(n.hi[k]-o[k])*iv[k];if(a>b)std::swap(a,b);t0=max(t0,a);t1=min(t1,b);}return t0<=t1?t0:1e30f;};
+  while(sp){const N&n=nd[st[--sp]];if(n.l<0){for(int i=n.s;i<n.s+n.c;i++){const float*v=&tv[ix[i]*9];float e1[3]={v[3]-v[0],v[4]-v[1],v[5]-v[2]},e2[3]={v[6]-v[0],v[7]-v[1],v[8]-v[2]};float p[3]={d[1]*e2[2]-d[2]*e2[1],d[2]*e2[0]-d[0]*e2[2],d[0]*e2[1]-d[1]*e2[0]};float dt=e1[0]*p[0]+e1[1]*p[1]+e1[2]*p[2];if(fabs(dt)<1e-9f)continue;float id=1/dt;float t[3]={o[0]-v[0],o[1]-v[1],o[2]-v[2]};float u=(t[0]*p[0]+t[1]*p[1]+t[2]*p[2])*id;if(u<0||u>1)continue;float q[3]={t[1]*e1[2]-t[2]*e1[1],t[2]*e1[0]-t[0]*e1[2],t[0]*e1[1]-t[1]*e1[0]};float w=(d[0]*q[0]+d[1]*q[1]+d[2]*q[2])*id;if(w<0||u+w>1)continue;float r=(e2[0]*q[0]+e2[1]*q[1]+e2[2]*q[2])*id;if(r>0&&r<best)best=r;}continue;}
+   float a=bx(nd[n.l]),b=bx(nd[n.r]);if(a<b){if(b<1e29f)st[sp++]=n.r;if(a<1e29f)st[sp++]=n.l;}else{if(a<1e29f)st[sp++]=n.l;if(b<1e29f)st[sp++]=n.r;}}return best;}
+};
+struct AOres{vector<float>ao;vector<char>seen;};
+inline void aoPoint(const BVH&b,V3 p,V3 n,int N,uint32_t sd,float&ao,char&seen,double Rm=1100,bool two=false){V3 t=n.cross(fabs(n.z)<0.9?V3(0,0,1):V3(1,0,0)).norm(),bt=n.cross(t);double s=0;seen=0;double r1=((sd*2654435761u)>>8)/16777216.0,r2=((sd*1597334677u)>>8)/16777216.0;
+ for(int i=0;i<N;i++){double u=fmod((i+0.5)/N+r1/N,1.0),ph=2*M_PI*fmod(i*0.618033988+r2,1.0);double r=sqrt(u),z=sqrt(1-u);V3 d=t*(r*cos(ph))+bt*(r*sin(ph))+n*z;V3 o=p+n*0.6+d*0.4;float of[3]={(float)o.x,(float)o.y,(float)o.z},df[3]={(float)d.x,(float)d.y,(float)d.z};double tg=d.z<-1e-4?-o.z/d.z:1e9;float h=b.hit(of,df,min(tg,6000.0));if(h>=min(tg,6000.0)*0.9999){seen=1;if(tg<6000){V3 g=o+d*tg;double ex=max(0.0,fabs(g.x-1250)-1750)/500,ey=max(0.0,fabs(g.y)-820)/420;s+=0.55*(1-0.9*exp(-(ex*ex+ey*ey)));}else s+=1;}else{s+=0.40*sstep(110,1050,h);if(h>330&&o.x>800&&o.x<3000&&o.z>140&&o.z<1200&&fabs(o.y)<790)seen=1;}}
+ ao=s/N;}

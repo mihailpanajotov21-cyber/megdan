@@ -1,0 +1,489 @@
+// Физика на колата: остра аркада.
+// Скоростта е число (sp) и посока на движение (vd). Носът (h) може да сочи встрани от нея с ъгъл b: това е плъзгането.
+import { STEP } from './track.js';
+
+export const DT = 1 / 120;
+export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+export const wrapA = a => {
+  while (a > Math.PI) a -= 2 * Math.PI;
+  while (a < -Math.PI) a += 2 * Math.PI;
+  return a;
+};
+
+const G = 9.81;
+const LAT = 29.5; // странично ускорение при сцепление 1, м/с²
+const BRAKE = 17; // спиране при сцепление 1, м/с²
+const TURN = 5.6; // най-малък радиус на завиване при бавно каране, м
+const HALFW = 0.97; // половин ширина на колата за удари, м
+
+export class Racer {
+  // up: подобрения { e: двигател 0..3, t: гуми 0..3 }
+  constructor(car, dim, stage, slot = 0, up = {}) {
+    this.c = car;
+    this.dim = dim;
+    this.st = stage;
+    this.acc = car.a * (1 + 0.02 * (up.e || 0));
+    this.top = car.v * (1 + 0.01 * (up.e || 0));
+    this.grip = car.g * (1 + 0.02 * (up.t || 0));
+    this.inp = { s: 0, g: 0, b: 0, n: 0 }; // завиване (+ е наляво), газ, спирачка, вихър
+    this.lap = 0;
+    this.boost = 0.15;
+    this.done = 0;
+    this.t = 0;
+    this.maxV = 0;
+    this.near = 0;
+    const row = Math.floor(slot / 2),
+      s = stage.P.line * STEP - 5 - row * 9 - (slot % 2) * 4.5;
+    this.put(s, slot % 2 ? -2.7 : 2.7, 0);
+  }
+
+  // Поставя колата на s метра по пътя, l метра наляво от средата
+  put(s, l, sp) {
+    const P = this.st.P,
+      i = clamp(Math.floor(s / STEP), 0, P.n - 2);
+    this.i = i;
+    const t = s / STEP - i,
+      x = P.x[i] + (P.x[i + 1] - P.x[i]) * t,
+      z = P.z[i] + (P.z[i + 1] - P.z[i]) * t;
+    this.h = this.vd = P.h[i];
+    this.x = x + Math.cos(this.h) * l;
+    this.z = z - Math.sin(this.h) * l;
+    this.sp = sp;
+    this.b = 0;
+    this.steer = 0;
+    this.dr = 0; // посока на плъзгане: 0, 1, -1
+    this.drift = 0;
+    this.spin = 0;
+    this.over = 0;
+    this.off = false;
+    this.draft = 0;
+    this.burn = 0;
+    this.gear = 1;
+    this.rpm = 0.1;
+    this.shift = 0;
+    this.hitK = 0;
+    this.ax = 0;
+    this.ay = 0;
+    this.slip = 0;
+    this.stuck = 0;
+    this.thr = 0;
+    this.brk = 0;
+    this.aq = 0;
+    this.vel();
+    this.locate();
+  }
+
+  vel() {
+    this.vx = Math.sin(this.vd) * this.sp;
+    this.vz = Math.cos(this.vd) * this.sp;
+    this.vf = Math.cos(this.b) * this.sp;
+  }
+
+  // Задава скоростта като вектор (след удар), носът остава където е
+  setV(vx, vz) {
+    const sgn = Math.sin(this.h) * vx + Math.cos(this.h) * vz < 0 && Math.abs(this.b) < 1.6 ? -1 : 1;
+    this.sp = Math.hypot(vx, vz) * sgn;
+    if (Math.abs(this.sp) > 0.5) this.vd = Math.atan2(vx * sgn, vz * sgn);
+    this.b = wrapA(this.h - this.vd);
+    this.vel();
+  }
+
+  // Къде по пътя е колата: индекс, странично отместване, наклони
+  locate() {
+    const P = this.st.P;
+    let t = 0;
+    for (let k = 0; k < 10; k++) {
+      const i = this.i,
+        H = P.h[i];
+      t = ((this.x - P.x[i]) * Math.sin(H) + (this.z - P.z[i]) * Math.cos(H)) / STEP;
+      if (t > 1) {
+        if (i < P.n - 2) this.i++;
+        else if (P.closed) {
+          this.i = 0;
+          this.lap++;
+        } else break;
+      } else if (t < 0) {
+        if (i > 0) this.i--;
+        else if (P.closed) {
+          this.i = P.n - 2;
+          this.lap--;
+        } else break;
+      } else break;
+    }
+    t = clamp(t, 0, 1);
+    const i = this.i,
+      H = P.h[i] + (P.h[i + 1] - P.h[i]) * t,
+      st = this.st;
+    this.rh = H;
+    const px = P.x[i] + (P.x[i + 1] - P.x[i]) * t,
+      pz = P.z[i] + (P.z[i + 1] - P.z[i]) * t;
+    this.l = (this.x - px) * Math.cos(H) - (this.z - pz) * Math.sin(H);
+    this.s = (i + t) * STEP;
+    this.S = this.s + (P.closed ? this.lap * P.len : 0); // изминато от началото, расте и през обиколките
+    this.k = P.k[i] + (P.k[i + 1] - P.k[i]) * t;
+    this.bank = st.bank(i) + (st.bank(i + 1) - st.bank(i)) * t;
+    this.grade = (P.y[i + 1] - P.y[i]) / STEP;
+    this.y = P.y[i] + (P.y[i + 1] - P.y[i]) * t - this.bank * this.l + 0.035 - Math.max(0, Math.abs(this.l) - st.h) * 0.14;
+  }
+
+  mu() {
+    const c = this.c,
+      s = this.st.cfg;
+    let g = this.grip;
+    if (c.id === 'smyana') g *= 0.88 + 0.26 * clamp(this.sp / 70, 0, 1.1); // притисната от въздуха
+    if (s.wet > 0.5) g = g * 0.72 + c.o * 0.34;
+    if (this.aq) g *= 1 - (0.5 - 0.34 * c.o) * this.aq;
+    if (this.off) g *= 0.62 + 0.38 * c.o;
+    return g * s.grip;
+  }
+
+  lat() {
+    return this.mu() * LAT;
+  }
+
+  // Най-високата скорост, с която завоите напред се минават; k: каква част от сцеплението се ползва
+  safe(look, k) {
+    const P = this.st.P,
+      n = Math.ceil(look / STEP),
+      mu = this.mu(),
+      b = mu * BRAKE * 0.8;
+    let v = 200;
+    for (let j = 0; j < n; j++) {
+      const q = Math.abs(P.k[P.at(this.i + j)]);
+      if (q < 0.0012) continue;
+      const vs2 = (mu * LAT * k) / q,
+        a = Math.sqrt(vs2 + 2 * b * Math.max(0, j * STEP - this.sp * 0.08));
+      if (a < v) v = a;
+    }
+    return v;
+  }
+
+  // o: { go: дали е дадено началото, rubber: колко да помогне на изоставащия, hands: кара човек }
+  step(dt, o) {
+    const I = this.inp,
+      c = this.c,
+      st = this.st;
+    this.locate();
+    const h = st.h,
+      v = Math.abs(this.sp);
+    this.off = Math.abs(this.l) > h + 0.9;
+    const mu = this.mu(),
+      lat = mu * LAT;
+    let gas = o.go && !this.done ? clamp(I.g, 0, 1) : 0,
+      brk = o.go ? clamp(I.b, 0, 1) : 0,
+      s = this.spin > 0 ? 0 : clamp(I.s, -1, 1);
+
+    if (this.done && !st.P.closed) {
+      gas = 0;
+      brk = v > 2 ? 0.8 : 0;
+    } // след финала спира сама
+    if (this.done && st.P.closed) {
+      gas = v < 24 ? 0.5 : 0;
+      brk = v > 30 ? 0.5 : 0;
+    }
+    if (this.wreck) {
+      gas = 0;
+      brk = v > 1 ? 0.8 : 0;
+    }
+
+    // волан: веднага завива, още по-бързо се връща
+    const back = s === 0 || s * this.steer < 0;
+    this.steer += clamp(s - this.steer, -(back ? 13 : 9) * dt, (back ? 13 : 9) * dt);
+
+    // --- плъзгане: газ и спирачка заедно в завой; после се държи само с газта
+    if (!this.dr && !this.done && o.hands && brk > 0.5 && gas > 0.5 && Math.abs(this.steer) > 0.45 && v > 14) {
+      this.dr = Math.sign(this.steer);
+      this.over = 0;
+    }
+    if (this.dr) {
+      this.over = brk > 0.5 && this.steer * this.dr > 0.75 ? this.over + dt : Math.max(0, this.over - dt * 2);
+      this.idle = Math.abs(s) < 0.1 ? (this.idle || 0) + dt : 0;
+      if (this.over > 1.0) {
+        this.spin = 1.0;
+        this.spinD = this.dr;
+        this.dr = 0;
+        this.over = 0;
+        this.spun = true;
+      } else if (v < 9 || this.idle > 0.22 || (s * this.dr < -0.5 && this.b * this.dr < 0.25) || (!gas && !brk)) this.dr = 0;
+    }
+    this.drift += ((this.dr ? 1 : 0) - this.drift) * Math.min(1, dt * (this.dr ? 7 : 5));
+
+    // --- надлъжно
+    const top = this.top * (1 + this.draft * 0.06 + (this.burn ? 0.13 : 0) + (o.rubber || 0));
+    const pull = this.acc * Math.max(0, 1 - Math.pow(clamp(this.sp / top, 0, 1.3), 1.9));
+    let a = 0;
+    if (this.dr) brk *= 0.22; // в плъзгане спирачката само върти колата
+    if (gas && this.spin <= 0) a += gas * Math.min(pull, mu * 14) * (this.shift > 0 ? 0.3 : 1) * (this.wheel > 0 ? 0.45 : 1);
+    if (this.burn) a += 9 * clamp(1.3 - this.sp / (top * 1.02), 0, 1);
+    a -= Math.sign(this.sp) * (v * v * 0.0002 * (1 - 0.32 * this.draft) + (gas ? 0 : v > 0.2 ? 1.6 + v * 0.03 : 0));
+    if (this.sp > top) a -= (this.sp - top) * 0.9;
+    a -= Math.abs(this.steer) * 1.8 * Math.min(1, v / 30);
+    if (this.dr) a -= 1.2 + 3.2 * Math.abs(this.b);
+    if (this.spin > 0) a -= 13;
+    if (this.aq) a -= this.aq * v * 0.05;
+    if (this.off) a -= Math.min(v, 1) * (2.2 + v * 0.13) * (1.25 - c.o);
+    a -= G * this.grade * 0.5;
+    if (brk && this.sp > 0.4) a -= mu * BRAKE * brk * (gas && !this.dr ? 0.55 : 1);
+    if (brk && this.sp <= 0.4 && !this.done && !gas)
+      a = this.sp > -9 ? -7 * brk : 0; // задна
+    else if (this.sp < -0.1 && !brk) a += 6;
+    if (this.done && !st.P.closed) a = Math.min(a, (-v * v) / (2 * Math.max(4, (st.P.n - 6) * STEP - this.s)));
+    if (!o.go) {
+      a = 0;
+      this.sp = 0;
+    }
+    const was = this.sp;
+    this.sp += a * dt;
+    if (was > 0 && this.sp < 0 && (this.done || !(brk && !gas))) this.sp = 0;
+    this.ax += (a - this.ax) * Math.min(1, dt * 7);
+    this.wheel = Math.max(0, (this.wheel || 0) - dt);
+
+    // --- завиване
+    const V = Math.abs(this.sp),
+      geo = V / TURN,
+      lim = lat / Math.max(V, 8);
+    if (this.done) {
+      // след финала кара по пътя
+      const e = wrapA(this.rh - this.vd);
+      this.steerRate(clamp(e * 2.6 + this.k * V - this.l * 0.06, -lim, lim), dt, 0);
+    } else if (this.spin > 0) {
+      this.spin -= dt;
+      this.h += this.spinD * 6.283 * dt;
+      this.b = this.h - this.vd;
+      if (this.spin <= 0) {
+        this.b = 0;
+        this.h = this.vd;
+        this.steer = 0;
+      }
+    } else if (this.dr) {
+      const k = this.steer * this.dr,
+        w = this.dr * lim * (0.74 + 0.4 * k),
+        bt = this.dr * (0.4 + 0.16 * k + 0.2 * (I.b ? 1 : 0));
+      this.steerRate(w, dt, bt);
+    } else {
+      let w = this.steer * Math.min(geo, lim * 1.04) * (this.sp < 0 ? -1 : 1);
+      if (o.hands && V > 8) {
+        const e = wrapA(this.vd - this.rh);
+        if (Math.abs(s) < 0.08) {
+          // пуснеш ли бутона, колата се изправя по пътя
+          if (Math.abs(e) < 0.8) w += clamp(-e * 2.2 + this.k * V * 0.35, -lim * 0.42, lim * 0.42);
+        } else if (e * s > 0) w *= 1 - clamp((Math.abs(e) - clamp(26 / V, 0.38, 1.2)) / 0.3, 0, 0.85); // не я пуска напреки на пътя
+      }
+      this.steerRate(w, dt, this.steer * 0.05);
+    }
+    this.vel();
+    this.x += this.vx * dt;
+    this.z += this.vz * dt;
+    this.slip = clamp((Math.abs(this.b) - 0.1) * 2.4, 0, 1) * (V > 6 ? 1 : 0) + (brk > 0.5 && V > 14 ? 0.25 : 0);
+
+    this.locate();
+    this.walls(dt);
+
+    // --- вихър
+    if (o.go && !this.done) {
+      this.t += dt;
+      this.boost = clamp(this.boost + dt * (0.02 + 0.22 * this.draft + (this.dr && Math.abs(this.b) > 0.2 ? 0.42 : 0)), 0, 1);
+      const want = I.n && this.boost > (this.burn ? 0.004 : 0.14) && this.spin <= 0;
+      if (want && !this.burn) this.fire = true;
+      this.burn = want ? 1 : 0;
+      if (this.burn) this.boost = Math.max(0, this.boost - dt * 0.34);
+      // заседнала или обърната назад: след 3 секунди се връща на пътя
+      const lost = (V < 2.5 && gas > 0) || Math.abs(wrapA(this.h - this.rh)) > 1.9;
+      this.stuck = lost && this.spin <= 0 ? this.stuck + dt : 0;
+      if (this.stuck > 3) this.rescue();
+    } else this.burn = 0;
+    this.ghost = Math.max(0, (this.ghost || 0) - dt);
+    this.gears(dt, o.go, gas);
+    this.maxV = Math.max(this.maxV, this.sp);
+    this.thr = gas && this.shift <= 0 ? gas : 0.12;
+    this.brk = brk;
+  }
+
+  // Завърта посоката на движение с w рад/с и води ъгъла на плъзгане към bt
+  steerRate(w, dt, bt) {
+    this.yaw = (this.yaw || 0) + (w - (this.yaw || 0)) * Math.min(1, dt * 16);
+    this.vd += this.yaw * dt;
+    const d = bt - this.b,
+      r = (this.dr ? 2.6 : 4.2) * dt;
+    this.b += clamp(d, -r, r);
+    this.h = this.vd + this.b;
+    this.ay = this.yaw * this.sp;
+  }
+
+  walls(dt) {
+    const st = this.st,
+      lim = st.wall - 0.98;
+    if (Math.abs(this.l) <= lim) return;
+    const sg = Math.sign(this.l),
+      nx = Math.cos(this.rh) * sg,
+      nz = -Math.sin(this.rh) * sg,
+      vn = this.vx * nx + this.vz * nz,
+      ov = Math.abs(this.l) - lim;
+    this.x -= nx * ov;
+    this.z -= nz * ov;
+    if (vn > 0) {
+      const tx = Math.sin(this.rh),
+        tz = Math.cos(this.rh);
+      let vt = this.vx * tx + this.vz * tz;
+      vt *= 1 - clamp(vn * 0.016, 0.001, 0.34);
+      this.setV(tx * vt - nx * vn * 0.24, tz * vt - nz * vn * 0.24);
+      const e = wrapA(this.rh - this.h),
+        q = Math.abs(e) < 1.6 ? clamp(vn * 0.05, 0.02, 0.6) : 0;
+      this.h += e * q;
+      this.b = wrapA(this.h - this.vd);
+      this.yaw *= 0.3;
+      this.dr = 0;
+      if (vn > 1.4) {
+        this.hitK = Math.max(this.hitK, clamp(vn / 14, 0.15, 1));
+        this.wall = { sg, vn };
+      }
+    }
+    this.locate();
+  }
+
+  rescue() {
+    const lap = this.lap,
+      S = this.S,
+      b = this.boost;
+    this.put(this.s, clamp(this.l, -2, 2), 9);
+    this.lap = lap;
+    this.S = S;
+    this.boost = b;
+    this.ghost = 1.6;
+    this.saved = true;
+  }
+
+  gears(dt, go, gas) {
+    const N = this.c.snd.ev ? 1 : 6,
+      r = clamp(this.sp / (this.c.v * 1.06), 0, 1.1);
+    let g = 1;
+    while (g < N && r > Math.pow(g / N, 0.82)) g++;
+    if (g !== this.gear) {
+      if (g > this.gear && go) this.shift = 0.12;
+      this.gear = g;
+    }
+    this.shift = Math.max(0, this.shift - dt);
+    const a0 = g > 1 ? Math.pow((g - 1) / N, 0.82) : 0,
+      b0 = Math.pow(g / N, 0.82);
+    const rt = clamp(0.42 + (0.58 * (r - a0)) / (b0 - a0), g === 1 ? 0.1 : 0.4, 1);
+    this.rpm += ((go ? Math.max(rt, this.spin > 0 ? 0.8 : 0) : 0.12 + 0.85 * (this.rev || 0)) - this.rpm) * Math.min(1, dt * 14);
+  }
+}
+
+// Разлика по пътя между две коли: a пред b е плюс. На затворена писта брои най-късия път.
+export const gapS = (a, b) => {
+  const P = a.st.P;
+  let d = a.s - b.s;
+  if (P.closed) {
+    if (d > P.len / 2) d -= P.len;
+    else if (d < -P.len / 2) d += P.len;
+  }
+  return d;
+};
+
+// Вихрушки, дупки, локви, пориви; връща какво се е случило
+export function things(m, st, dt) {
+  const T = st.things;
+  if (!T || m.done) return null;
+  m.aq = Math.max(0, (m.aq || 0) - dt * 2.4);
+  const bit = m.bit || 1,
+    lap = st.P.closed ? m.lap : 0;
+  let ev = null;
+  for (const t of T) {
+    const d = m.s - t.s;
+    if (d < -t.len || d > t.len) continue;
+    const dl = Math.abs(m.l - t.l);
+    if (t.lap !== lap && st.P.closed && t.k !== 'v') {
+      t.lap = lap;
+      t.hit = 0;
+    }
+    if (t.k === 'v') {
+      if (!t.got && dl < 2.1 && Math.abs(d) < 2.8) {
+        t.got = 8;
+        m.boost = Math.min(1, m.boost + 0.32);
+        ev = t;
+      }
+    } else if (t.k === 'd') {
+      if (!(t.hit & bit) && dl < t.r + 0.8 && Math.abs(d) < 1.6) {
+        t.hit |= bit;
+        m.sp *= 1 - (0.13 - 0.085 * m.c.o);
+        m.vel();
+        m.hitK = Math.max(m.hitK, 0.3);
+        ev = t;
+      }
+    } else if (t.k === 'l') {
+      if (dl < t.r + 0.5) {
+        if (m.aq < 0.3) ev = t;
+        m.aq = 1;
+      }
+    } else {
+      const w = t.dir * 3.2 * Math.sin(Math.PI * ((d / t.len) * 0.5 + 0.5)) * dt;
+      m.x += Math.cos(m.rh) * w;
+      m.z -= Math.sin(m.rh) * w;
+      if (!(t.hit & bit)) {
+        t.hit |= bit;
+        ev = t;
+      }
+    }
+  }
+  return ev;
+}
+
+// Въздушна струя: взима най-добрата кола отпред
+export function drafts(cars, dt) {
+  for (const m of cars) {
+    let k = 0;
+    for (const r of cars) {
+      if (r === m) continue;
+      const ds = gapS(r, m),
+        dl = Math.abs(r.l - m.l);
+      if (ds > 3 && ds < 36 && dl < 2.4 && m.sp > 22 && r.sp > 18) k = Math.max(k, (1 - dl / 2.4) * clamp((40 - ds) / 22, 0, 1));
+    }
+    m.draft += ((k > 0.05 ? 0.35 + 0.65 * k : 0) - m.draft) * Math.min(1, dt * 4);
+  }
+}
+
+const caps = r => {
+  const L = r.dim.L / 2 - HALFW,
+    S = Math.sin(r.h),
+    C = Math.cos(r.h);
+  return [-1, 0, 1].map(t => [r.x + S * L * t, r.z + C * L * t]);
+};
+
+// Сблъсък между две коли: три кръга на кола. Връща силата на удара.
+export function collide(a, b) {
+  if (a.ghost > 0 || b.ghost > 0 || Math.abs(gapS(a, b)) > 7) return 0;
+  const ca = caps(a),
+    cb = caps(b);
+  let best = 0,
+    nx = 0,
+    nz = 0;
+  for (const p of ca)
+    for (const q of cb) {
+      const dx = q[0] - p[0],
+        dz = q[1] - p[1],
+        d = Math.hypot(dx, dz),
+        o = 2 * HALFW - d;
+      if (o > best && d > 0.01) {
+        best = o;
+        nx = dx / d;
+        nz = dz / d;
+      }
+    }
+  if (best <= 0) return 0;
+  const ma = a.c.w,
+    mb = b.c.w,
+    M = ma + mb;
+  a.x -= (nx * best * mb) / M;
+  a.z -= (nz * best * mb) / M;
+  b.x += (nx * best * ma) / M;
+  b.z += (nz * best * ma) / M;
+  const rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
+  if (rv >= 0) return 0;
+  const j = (-1.25 * rv) / (1 / ma + 1 / mb),
+    sp = c => clamp(c, -34, 34);
+  a.setV(a.vx - nx * sp(j / ma), a.vz - nz * sp(j / ma));
+  b.setV(b.vx + nx * sp(j / mb), b.vz + nz * sp(j / mb));
+  for (const m of [a, b]) ((m.b = clamp(m.b, -0.5, 0.5)), (m.h = m.vd + m.b));
+  return -rv;
+}

@@ -1,0 +1,224 @@
+// Сенки, фарове, прах, искри, следи от гуми
+import * as THREE from 'three';
+
+const canvasTex = (w, h, f) => {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  f(c.getContext('2d'), w, h);
+  return new THREE.CanvasTexture(c);
+};
+let blobT, beamT, geoP;
+
+// Печена сянка под колата (от модела) и мека сянка по посока на слънцето
+export function shade(fleet, car, id, sun) {
+  geoP ||= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  blobT ||= canvasTex(128, 128, x => {
+    const g = x.createRadialGradient(64, 64, 6, 64, 64, 64);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(0.55, 'rgba(0,0,0,.72)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 128, 128);
+  });
+  const c = fleet.by[id];
+  c.tx ||= (() => {
+    const t = new Uint8Array(112 * 56 * 4);
+    for (let i = 0; i < 112 * 56; i++) {
+      const x = (i % 112) / 111,
+        y = Math.floor(i / 112) / 55,
+        e = Math.min(1, Math.min(x, 1 - x) * 9, Math.min(y, 1 - y) * 7);
+      t[i * 4 + 3] = (255 - c.g[i]) * e;
+    }
+    const q = new THREE.DataTexture(t, 112, 56);
+    q.magFilter = q.minFilter = THREE.LinearFilter;
+    q.needsUpdate = true;
+    return q;
+  })();
+  const mat = (map, opacity, off) =>
+    new THREE.MeshBasicMaterial({
+      map,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      color: '#000',
+      polygonOffset: true,
+      polygonOffsetFactor: off,
+      polygonOffsetUnits: off,
+    });
+  const g = new THREE.Group(),
+    m = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), mat(c.tx, 1, -4));
+  m.position.y = 0.03;
+  m.renderOrder = 2;
+  m.material.userData.keepMap = true;
+  g.add(m);
+  if (sun) {
+    const b = new THREE.Mesh(geoP, mat(blobT, sun, -3));
+    b.scale.set(3.0, 1, 5.9);
+    b.position.y = 0.02;
+    b.renderOrder = 1;
+    b.userData.keep = true;
+    g.add(b);
+    car.sunB = b;
+  }
+  car.root.add(g);
+  return g;
+}
+
+// Светлина на фаровете по пътя
+export function beam() {
+  beamT ||= canvasTex(128, 256, x => {
+    x.filter = 'blur(5px)';
+    for (const s of [-1, 1]) {
+      const g = x.createRadialGradient(64 + s * 16, 236, 4, 64 + s * 20, 150, 120);
+      g.addColorStop(0, 'rgba(255,248,230,.44)');
+      g.addColorStop(0.35, 'rgba(255,244,220,.19)');
+      g.addColorStop(1, 'rgba(255,240,210,0)');
+      x.fillStyle = g;
+      x.beginPath();
+      x.moveTo(64 + s * 12, 250);
+      x.lineTo(s < 0 ? 8 : 60, 14);
+      x.lineTo(s < 0 ? 68 : 120, 14);
+      x.fill();
+    }
+  });
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(11, 27)
+      .rotateX(-Math.PI / 2)
+      .rotateY(Math.PI)
+      .translate(0, 0.07, 15.4),
+    new THREE.MeshBasicMaterial({
+      map: beamT,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -6,
+      polygonOffsetUnits: -6,
+    }),
+  );
+  m.renderOrder = 3;
+  m.userData.keep = true;
+  return m;
+}
+
+// Частици: 0 прах и дим, 1 искри
+export function makeDust(scene, n = 420) {
+  const p = new Float32Array(n * 3),
+    a = new Float32Array(n * 4).fill(9),
+    v = new Float32Array(n * 3),
+    g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  g.setAttribute('a', new THREE.BufferAttribute(a, 4));
+  const m = new THREE.Points(
+    g,
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { ph: { value: 700 } },
+      vertexShader:
+        'attribute vec4 a; varying vec4 vA; uniform float ph; void main(){ vA=a; vec4 q=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*q; float s=a.y<.5?mix(.35,2.6,min(a.x,1.0)):.04; gl_PointSize=a.x>1.0?0.0:s*ph/max(-q.z,.5); }',
+      fragmentShader:
+        'varying vec4 vA; void main(){ vec2 u=gl_PointCoord*2.-1.; float d=1.-dot(u,u); if(d<0.||vA.x>1.)discard; vec3 c=vA.y<.5?mix(vec3(.78,.77,.76),vec3(.47,.40,.32),vA.z):vec3(3.0,1.7,.5); gl_FragColor=vec4(c,vA.y<.5?d*(1.-vA.x)*.34*vA.w:1.-vA.x);} ',
+    }),
+  );
+  m.frustumCulled = false;
+  m.renderOrder = 7;
+  scene.add(m);
+  let k = 0;
+  return {
+    m,
+    add(x, y, z, vx, vy, vz, kind, tone, al = 1) {
+      p.set([x, y, z], k * 3);
+      v.set([vx, vy, vz], k * 3);
+      a.set([0, kind, tone, al], k * 4);
+      k = (k + 1) % n;
+    },
+    tick(dt) {
+      for (let i = 0; i < n; i++) {
+        if (a[i * 4] > 1) continue;
+        const spark = a[i * 4 + 1] > 0.5;
+        a[i * 4] += dt * (spark ? 2.6 : 1.15);
+        for (let j = 0; j < 3; j++) p[i * 3 + j] += v[i * 3 + j] * dt;
+        if (spark) v[i * 3 + 1] -= 11 * dt;
+        else {
+          v[i * 3] *= 0.97;
+          v[i * 3 + 2] *= 0.97;
+        }
+      }
+      g.attributes.position.needsUpdate = true;
+      g.attributes.a.needsUpdate = true;
+    },
+  };
+}
+
+// Следи от гуми: пръстен от къси лентички
+export function makeSkid(scene, n = 700) {
+  const p = new Float32Array(n * 12),
+    a = new Float32Array(n * 4),
+    ix = new Uint32Array(n * 6),
+    g = new THREE.BufferGeometry();
+  for (let i = 0; i < n; i++) {
+    const o = i * 4;
+    ix.set([o, o + 1, o + 2, o + 2, o + 1, o + 3], i * 6);
+  }
+  const pa = new THREE.BufferAttribute(p, 3),
+    aa = new THREE.BufferAttribute(a, 1);
+  pa.setUsage(THREE.DynamicDrawUsage);
+  aa.setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute('position', pa);
+  g.setAttribute('a', aa);
+  g.setIndex(new THREE.BufferAttribute(ix, 1));
+  const m = new THREE.Mesh(
+    g,
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+      vertexShader: 'attribute float a; varying float vA; void main(){ vA=a; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      fragmentShader: 'varying float vA; void main(){ gl_FragColor=vec4(.012,.012,.014,vA); }',
+    }),
+  );
+  m.frustumCulled = false;
+  m.renderOrder = 1;
+  scene.add(m);
+  let k = 0,
+    dirty = false;
+  return {
+    // prev и now: { x, y, z, nx, nz } точка и страничен вектор
+    seg(prev, now, w, al) {
+      const o = k * 12,
+        e = k * 4;
+      p.set(
+        [
+          prev.x + prev.nx * w,
+          prev.y,
+          prev.z + prev.nz * w,
+          prev.x - prev.nx * w,
+          prev.y,
+          prev.z - prev.nz * w,
+          now.x + now.nx * w,
+          now.y,
+          now.z + now.nz * w,
+          now.x - now.nx * w,
+          now.y,
+          now.z - now.nz * w,
+        ],
+        o,
+      );
+      a.set([prev.a, prev.a, al, al], e);
+      k = (k + 1) % n;
+      dirty = true;
+    },
+    flush() {
+      if (dirty) {
+        pa.needsUpdate = aa.needsUpdate = true;
+        dirty = false;
+      }
+    },
+  };
+}

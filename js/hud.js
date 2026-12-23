@@ -1,0 +1,260 @@
+// Екранът по време на каране: място, обиколка, скорост, вихър, карта, бутони
+import { clamp } from './race.js';
+import { money } from './store.js';
+
+const $ = i => document.getElementById(i);
+export const clock = (t, d = 1) =>
+  `${Math.floor(t / 60)}:${(t % 60)
+    .toFixed(d)
+    .padStart(3 + d, '0')
+    .replace('.', ',')}`;
+const pop = (e, c) => {
+  e.classList.remove(c);
+  void e.offsetWidth;
+  e.classList.add(c);
+};
+
+// Очертание на трасето в правоъгълник w на h; връща точките и функция за място на кола
+export function outline(P, w, h, pad = 6) {
+  let x0 = 1e9,
+    x1 = -1e9,
+    z0 = 1e9,
+    z1 = -1e9;
+  const n = P.closed ? P.n : P.n;
+  for (let i = 0; i < n; i++) {
+    x0 = Math.min(x0, P.x[i]);
+    x1 = Math.max(x1, P.x[i]);
+    z0 = Math.min(z0, P.z[i]);
+    z1 = Math.max(z1, P.z[i]);
+  }
+  const turn = !P.closed && (x1 - x0) / w < (z1 - z0) / h; // дългите трасета лягат хоризонтално
+  const A = turn ? z1 - z0 : x1 - x0,
+    B = turn ? x1 - x0 : z1 - z0,
+    k = Math.min((w - 2 * pad) / A, (h - 2 * pad) / B);
+  const at = (x, z) =>
+    turn
+      ? [(w - A * k) / 2 + (z - z0) * k, (h - B * k) / 2 + (x - x0) * k]
+      : [w - ((w - A * k) / 2 + (x - x0) * k), h - ((h - B * k) / 2 + (z - z0) * k)];
+  const pts = [];
+  for (let i = 0; i < n; i += 3) pts.push(at(P.x[i], P.z[i]));
+  if (P.closed) pts.push(pts[0]);
+  return { at, pts };
+}
+
+export class Hud {
+  constructor(input) {
+    this.input = input;
+    this.e = Object.fromEntries(
+      [
+        'pos',
+        'of',
+        'l1',
+        'l2',
+        'spd',
+        'gear',
+        'msg',
+        'big',
+        'boost',
+        'fill',
+        'map',
+        'near',
+        'arr',
+        'whl',
+        'spoke',
+        'gas',
+        'brk',
+        'both',
+        'hint',
+        'race',
+        'fps',
+        'kfill',
+        'gapup',
+      ].map(k => [k, $('r-' + k)]),
+    );
+    this.txt = {};
+    this.until = 0;
+    this.frames = [];
+  }
+
+  set(k, v) {
+    if (this.txt[k] !== v) {
+      this.txt[k] = v;
+      this.e[k].textContent = v;
+    }
+  }
+
+  // Нареждане на бутоните според размера на екрана и настройката за завиване
+  layout() {
+    const z = this.input.zones(),
+      e = this.e,
+      put = (n, r) => Object.assign(n.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }),
+      st = this.input.opt.steer;
+    put(e.arr, z.arrows);
+    put(e.gas, z.gas);
+    put(e.brk, z.brake);
+    put(e.both, z.both);
+    put(e.boost, z.boost);
+    put(e.whl, { x: z.wheel.x - z.wheel.r, y: z.wheel.y - z.wheel.r, w: z.wheel.r * 2, h: z.wheel.r * 2 });
+    e.arr.hidden = st !== 'arrows' && !(st === 'tilt' && !this.input.tiltOn);
+    e.whl.hidden = st !== 'wheel';
+  }
+
+  open(play, hint) {
+    this.play = play;
+    this.txt = {};
+    this.set('msg', '');
+    this.set('big', '');
+    this.until = 0;
+    this.set('hint', hint || '');
+    this.e.race.classList.toggle('hinted', !!hint);
+    this.e.race.classList.remove('fin');
+    this.e.race.classList.toggle('road', !!play.traffic);
+    this.e.near.replaceChildren();
+    const c = this.e.map,
+      d = Math.min(2, devicePixelRatio || 1),
+      w = c.clientWidth || 130,
+      h = c.clientHeight || 92;
+    c.width = w * d;
+    c.height = h * d;
+    this.m = { ...outline(play.P, w, h, 9), w, h, d };
+    const b = (this.m.bg = document.createElement('canvas'));
+    b.width = c.width;
+    b.height = c.height;
+    const x = b.getContext('2d');
+    x.scale(d, d);
+    x.lineJoin = x.lineCap = 'round';
+    for (const [lw, col] of [
+      [6.5, 'rgba(20,26,40,.72)'],
+      [3, 'rgba(251,245,241,.92)'],
+    ]) {
+      x.lineWidth = lw;
+      x.strokeStyle = col;
+      x.beginPath();
+      this.m.pts.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p));
+      x.stroke();
+    }
+    this.mapT = 0;
+    this.layout();
+  }
+
+  say(t, d = 1.1) {
+    this.set('msg', t);
+    this.until = this.play ? this.play.t + d : 0;
+  }
+  big(t) {
+    this.set('big', t);
+    pop(this.e.big, 'pop');
+    clearTimeout(this.bt);
+    if (t === 'Давай!') this.bt = setTimeout(() => this.set('big', ''), 900);
+  }
+  got() {
+    pop(this.e.boost, 'got');
+  }
+  boosted() {
+    pop(this.e.boost, 'got');
+  }
+  lap(l, of, t, best) {
+    if (l < of) this.say(l === of - 1 ? `Последна обиколка. ${clock(t, 2)}` : `${clock(t, 2)}${best ? ', най-бърза' : ''}`, 2.2);
+  }
+  near(pts, combo) {
+    const n = document.createElement('div');
+    n.innerHTML = '<b></b><span></span>';
+    n.firstChild.textContent = '+' + pts;
+    n.lastChild.textContent = combo > 1 ? `На косъм, ${combo} поред` : 'На косъм';
+    this.e.near.replaceChildren(n);
+    this.got();
+  }
+  finish(place, text) {
+    this.e.race.classList.add('fin');
+    this.set('msg', '');
+    this.set('big', text || (place ? ['Победа!', 'Втори!', 'Трети!'][place - 1] || `${place}-ти` : 'Край!'));
+    pop(this.e.big, 'pop');
+  }
+
+  update(now, dt) {
+    const p = this.play,
+      m = p.me.r,
+      e = this.e,
+      i = this.input,
+      held = i.held || {};
+    this.set('spd', String(Math.round(Math.abs(m.sp) * 3.6)));
+    this.set('gear', m.sp < -0.5 ? 'назад' : m.c.snd.ev ? 'на ток' : m.gear + '-ва');
+    if (p.traffic) {
+      this.set('pos', money(p.traffic.score));
+      this.set('l1', (p.traffic.dist / 1000).toFixed(1).replace('.', ',') + ' км');
+      this.set('l2', p.best ? 'Рекорд ' + money(p.best) : '');
+    } else {
+      const o = p.order(),
+        k = o.indexOf(p.me);
+      this.set('pos', String(k + 1));
+      this.set('of', '/' + o.length);
+      this.set(
+        'l1',
+        p.laps
+          ? `Обиколка ${clamp((p.me.lap ?? 0) + 1, 1, p.laps)} от ${p.laps}`
+          : `Още ${Math.max(0, (p.goal - m.S) / 1000)
+              .toFixed(1)
+              .replace('.', ',')} км`,
+      );
+      this.set('l2', clock(Math.max(0, p.t)));
+    }
+    const f = m.boost.toFixed(3);
+    if (this.f !== f) {
+      this.f = f;
+      e.fill.style.transform = e.kfill.style.transform = `scaleX(${f})`;
+    }
+    e.boost.classList.toggle('rdy', m.boost > 0.14);
+    e.boost.classList.toggle('on', !!m.burn);
+    for (const [k, v] of [
+      ['gas', held.g],
+      ['brk', held.b],
+      ['both', held.both],
+    ])
+      e[k].classList.toggle('dn', !!v);
+    e.arr.classList.toggle('l', !!held.l);
+    e.arr.classList.toggle('r', !!held.r);
+    if (i.opt.steer === 'wheel') e.spoke.style.transform = `rotate(${(-i.out.s * 110).toFixed(1)}deg)`;
+    if (this.until && p.t > this.until) {
+      this.set('msg', '');
+      this.until = 0;
+    }
+    if (p.t > 0 && !m.done && !this.until) this.set('msg', m.dr ? 'Плъзгане' : m.draft > 0.5 ? 'Въздушна струя' : '');
+    if (p.t > 7 && this.txt.hint) {
+      this.set('hint', '');
+      e.race.classList.remove('hinted');
+    }
+    if ((this.mapT -= dt) < 0) {
+      this.mapT = 0.07;
+      this.drawMap();
+    }
+    if (this.fps) {
+      this.frames.push(now);
+      while (this.frames[0] < now - 1000) this.frames.shift();
+      this.set('fps', `${this.frames.length} к/с, ${this.fps()}`);
+    } else this.set('fps', '');
+  }
+
+  drawMap() {
+    const { bg, d, at } = this.m,
+      x = this.e.map.getContext('2d'),
+      p = this.play;
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, bg.width, bg.height);
+    x.drawImage(bg, 0, 0);
+    x.scale(d, d);
+    const dot = (r, a, b) => {
+      const [X, Y] = at(r.x, r.z);
+      x.fillStyle = a;
+      x.beginPath();
+      x.arc(X, Y, b, 0, 7);
+      x.fill();
+    };
+    for (const k of p.cars)
+      if (!k.me) {
+        dot(k.r, '#1b2436', 4);
+        dot(k.r, '#8fb2f2', 2.9);
+      }
+    dot(p.me.r, '#fbf5f1', 5.2);
+    dot(p.me.r, '#d3261c', 3.8);
+  }
+}

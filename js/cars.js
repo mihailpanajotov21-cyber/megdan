@@ -1,0 +1,786 @@
+// Десетте коли: данни, разопаковане на мрежите, боя, джанти, ленти, номер и стикери
+import * as THREE from 'three';
+
+// c боя, e отблясък, m метал, r грапавост, c2 втора боя, rim джанти
+// a ускорение, v макс. скорост (м/с), g сцепление, o извън пътя и на мокро, w маса (т), price цена в монети
+export const CARS = [
+  {
+    id: 'vihren',
+    name: 'Вихрен',
+    tag: 'Прощава грешки и държи навсякъде',
+    price: 0,
+    c: '#d9cdc9',
+    e: '#f08a7a',
+    m: 0.28,
+    r: 0.34,
+    c2: '#17181b',
+    rim: '#8d8a88',
+    a: 12.8,
+    v: 83,
+    g: 1.32,
+    o: 0.62,
+    w: 1.28,
+    snd: { cyl: 6, hi: 8800, tone: 0.55, rasp: 0.5 },
+  },
+  {
+    id: 'krivets',
+    name: 'Кривец',
+    tag: 'Най-остър в завоите, нервен на мокро',
+    price: 0,
+    c: '#8fbdd3',
+    e: '#e8f7ff',
+    m: 0.5,
+    r: 0.3,
+    c2: '#101318',
+    rim: '#3a3d44',
+    a: 12.6,
+    v: 84,
+    g: 1.34,
+    o: 0.38,
+    w: 1.36,
+    snd: { cyl: 8, hi: 8400, tone: 0.75, rasp: 0.7 },
+  },
+  {
+    id: 'petrohan',
+    name: 'Петрохан',
+    tag: 'Не усеща чакъл, дъжд и бабуни',
+    price: 0,
+    c: '#ecebe4',
+    e: '#ffffff',
+    m: 0,
+    r: 0.36,
+    c2: '#e4531b',
+    rim: '#efeee8',
+    a: 13.8,
+    v: 79,
+    g: 1.29,
+    o: 0.95,
+    w: 1.19,
+    snd: { cyl: 4, hi: 7400, tone: 0.3, rasp: 0.95 },
+  },
+  {
+    id: 'donka',
+    name: 'Донка',
+    tag: 'Стара състезателка, лека и плъзгава',
+    price: 3000,
+    c: '#d4566b',
+    e: '#ff9aa2',
+    m: 0.12,
+    r: 0.26,
+    c2: '#f4eee2',
+    rim: '#d9c48a',
+    a: 13.2,
+    v: 83,
+    g: 1.29,
+    o: 0.55,
+    w: 0.86,
+    snd: { cyl: 6, hi: 8000, tone: 0.35, rasp: 0.8 },
+  },
+  {
+    id: 'trakia',
+    name: 'Тракия',
+    tag: 'Кръстена на магистралата, там е у дома',
+    price: 4000,
+    c: '#4a0b20',
+    e: '#c0375a',
+    m: 0.5,
+    r: 0.28,
+    c2: '#1a0a10',
+    rim: '#a37a4c',
+    a: 12.8,
+    v: 92,
+    g: 1.24,
+    o: 0.45,
+    w: 1.62,
+    snd: { cyl: 12, hi: 8600, tone: 0.85, rasp: 0.35 },
+  },
+  {
+    id: 'sharkolia',
+    name: 'Шарколия',
+    tag: 'Много сила, малко търпение, дълги плъзгания',
+    price: 5000,
+    c: '#5d636c',
+    e: '#aeb8c6',
+    m: 0.5,
+    r: 0.36,
+    c2: '#1b1d21',
+    rim: '#2b2d31',
+    a: 14.2,
+    v: 86,
+    g: 1.24,
+    o: 0.6,
+    w: 1.74,
+    dapple: 1,
+    snd: { cyl: 8, hi: 6600, tone: 0.15, rasp: 0.6 },
+  },
+  {
+    id: 'glarus',
+    name: 'Гларус',
+    tag: 'Без покрив, обича открит път край морето',
+    price: 6000,
+    c: '#f2f2ef',
+    e: '#dfe9f2',
+    m: 0.04,
+    r: 0.28,
+    c2: '#7f8a96',
+    rim: '#c6cad0',
+    a: 12.8,
+    v: 87,
+    g: 1.29,
+    o: 0.5,
+    w: 1.24,
+    snd: { cyl: 10, hi: 9000, tone: 0.7, rasp: 0.45 },
+  },
+  {
+    id: 'tenekiata',
+    name: 'Тенекията',
+    tag: 'Сгъната ламарина и нищо излишно',
+    price: 7000,
+    c: '#f0b41c',
+    e: '#ffd86a',
+    m: 0.1,
+    r: 0.4,
+    c2: '#c9ccd1',
+    rim: '#f0b41c',
+    a: 14.4,
+    v: 76,
+    g: 1.4,
+    o: 0.38,
+    w: 0.54,
+    snd: { cyl: 4, hi: 12500, tone: 0.9, rasp: 0.6 },
+  },
+  {
+    id: 'tok',
+    name: 'Ток',
+    tag: 'Тръгва преди да мигнеш, тежи два тона',
+    price: 8000,
+    c: '#b0552c',
+    e: '#ffb58a',
+    m: 0.88,
+    r: 0.27,
+    c2: '#121214',
+    rim: '#1c1d20',
+    a: 15.4,
+    v: 81,
+    g: 1.26,
+    o: 0.5,
+    w: 1.98,
+    snd: { ev: 1, cyl: 0, hi: 9000, tone: 1, rasp: 0 },
+  },
+  {
+    id: 'smyana',
+    name: 'Нощна смяна',
+    tag: 'Залепва за асфалта, колкото по-бързо, толкова повече',
+    price: 9000,
+    c: '#ff5412',
+    e: '#ffa26a',
+    m: 0,
+    r: 0.42,
+    c2: '#d7dbe0',
+    rim: '#17181b',
+    a: 12.6,
+    v: 85,
+    g: 1.27,
+    o: 0.2,
+    w: 0.98,
+    snd: { cyl: 6, hi: 9200, tone: 0.6, rasp: 0.25 },
+  },
+];
+export const carOf = id => CARS.find(c => c.id === id);
+
+// Къде застават номерът и стикерът: врата [z, y, половин ширина], покрив или капак [z, половин ширина], калник [z, y, половин ширина]
+// (най-големите чисти места с боя, смята ги test/place.py)
+const PLACE = {
+  vihren: { door: [0.13, 0.5, 0.27], top: [0.98, 0.33], fen: [-0.43, 0.44, 0.24] },
+  krivets: { door: [0.0, 0.51, 0.27], top: [-0.09, 0.32], fen: [-0.73, 0.59, 0.24] },
+  petrohan: { door: [0.01, 0.65, 0.27], top: [-0.65, 0.33], fen: [-0.73, 0.68, 0.24] },
+  donka: { door: [0.0, 0.45, 0.24], top: [-1.55, 0.33], fen: [0.53, 0.42, 0.24] },
+  trakia: { door: [0.01, 0.49, 0.27], top: [-0.45, 0.3], fen: [-0.83, 0.6, 0.24] },
+  sharkolia: { door: [0.0, 0.63, 0.27], top: [-0.54, 0.29], fen: [-0.62, 0.45, 0.24] },
+  glarus: { door: [0.0, 0.5, 0.27], top: [-0.93, 0.33], fen: [0.56, 0.42, 0.24] },
+  tenekiata: { door: [0.0, 0.41, 0.27], top: [-0.21, 0.33], fen: [-0.81, 0.38, 0.24] },
+  tok: { door: [-0.01, 0.59, 0.27], top: [-1.87, 0.33], fen: [-1.5, 0.58, 0.24] },
+  smyana: { door: [0.1, 0.5, 0.22], top: [-1.44, 0.33], fen: [-0.4, 0.5, 0.21] },
+};
+
+// Материали от модела: цвят, метал, грапавост, лак, вид (1 боя, 2 втора боя, 3 джанта, 4 костюм, 5 каска, 6 спирачка, 7 гола ламарина, 8 отразителни ленти)
+const T = {
+  paint: ['#ffffff', 0, 0, 1, 1],
+  paint2: ['#ffffff', 0.15, 0.34, 1, 2],
+  rim: ['#ffffff', 0.85, 0.32, 0.5, 3],
+  suit: ['#ffffff', 0, 0.85, 0, 4],
+  helmet: ['#ffffff', 0, 0.22, 1, 5],
+  caliper: ['#ffffff', 0, 0.38, 1, 6],
+  carbon: ['#1a1b1e', 0.1, 0.42, 0.9, 0],
+  dashtrim: ['#101113', 0, 0.92, 0, 0],
+  black: ['#070708', 0, 0.92, 0, 0],
+  satin: ['#121315', 0.15, 0.52, 0, 0],
+  frit: ['#050506', 0, 0.22, 1, 0],
+  rubber: ['#131315', 0, 0.88, 0, 0],
+  groove: ['#030303', 0, 1, 0, 0],
+  alu: ['#c9cace', 1, 0.28, 0, 0],
+  alucast: ['#83858a', 0.85, 0.55, 0, 0],
+  titan: ['#a98f86', 1, 0.26, 0, 0],
+  disc: ['#5d5b5a', 0.85, 0.42, 0, 0],
+  darkchrome: ['#3b3d42', 0.95, 0.24, 0, 0],
+  mirror: ['#dfe4e8', 1, 0.06, 0, 0],
+  rad: ['#26272a', 0.7, 0.5, 0, 0],
+  strap: ['#c2281d', 0, 0.8, 0, 0],
+  belt: ['#b8332a', 0, 0.85, 0, 0],
+  alcantara: ['#17171a', 0, 0.97, 0, 0],
+  fabric: ['#1d1e22', 0, 0.97, 0, 0],
+  cage: ['#d8d4cf', 0, 0.42, 0, 0],
+  bare: ['#c4c7cc', 0.92, 0.34, 0.15, 7],
+  reflex: ['#dfe3e8', 0.55, 0.3, 0, 8],
+  beak: ['#f2b01a', 0, 0.35, 1, 0],
+  redlens: ['#3a0508', 0, 0.18, 1, 0],
+  ledR2: ['#a01418', 0, 0.4, 0, 0],
+  beam: ['#dfe8f2', 0.3, 0.08, 1, 0],
+  beamY: ['#f3c62a', 0.1, 0.1, 1, 0],
+};
+
+// Сваля и разопакова файла с мрежите
+export async function loadFleet(url, onProgress) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(r.status);
+  const total = +r.headers.get('content-length') || 0,
+    rd = r.body.getReader(),
+    parts = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await rd.read();
+    if (done) break;
+    parts.push(value);
+    got += value.length;
+    onProgress?.(total && total >= got ? got / total : Math.min(0.96, got / 3.6e6));
+  }
+  const t = await new Blob(parts).text(),
+    bin = Uint8Array.from(atob(t.slice(t.indexOf('\n') + 1).trim()), c => c.charCodeAt(0));
+  const b = new Uint8Array(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const L = b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24),
+    H = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + L)));
+  let o = 4 + L;
+  H.by = {};
+  for (const c of H.cars) {
+    c.off = o;
+    o += c.len;
+    c.g = b.subarray(o, o + c.gnd);
+    o += c.gnd;
+    H.by[c.id] = c;
+  }
+  H.b = b;
+  return H;
+}
+
+const lin = h => {
+  const c = new THREE.Color(h);
+  return [c.r, c.g, c.b].map(x => Math.round(255 * Math.pow(x, 1 / 2.2)));
+};
+
+// Част от файла към масиви по възли: body, wheelF, wheelR, hubF, hubR
+function decode(H, c) {
+  const b = H.b,
+    q = (1 << (H.nb - 1)) - 1,
+    N = {};
+  let o = c.off;
+  const plane = (n, k) => {
+    const a = new Int32Array(n);
+    for (let j = 0; j < k; j++) {
+      const s = 8 * j;
+      for (let i = 0; i < n; i++) a[i] |= b[o + i] << s;
+      o += n;
+    }
+    return a;
+  };
+  const un = a => {
+    let p = 0;
+    for (let i = 0; i < a.length; i++) {
+      const v = a[i];
+      p += v & 1 ? -((v + 1) >> 1) : v >> 1;
+      a[i] = p;
+    }
+    return a;
+  };
+  for (const m of c.meshes) {
+    const n = m.v,
+      X = un(plane(n, 2)),
+      Y = un(plane(n, 2)),
+      Z = un(plane(n, 2)),
+      u = un(plane(n, 2)),
+      v = un(plane(n, 2)),
+      ao = new Uint8Array(n);
+    let p = 0;
+    for (let i = 0; i < n; i++) {
+      p = (p + b[o + i]) & 255;
+      ao[i] = (p * 255) / H.ao;
+    }
+    o += n;
+    const ic = plane(m.i, n < 65536 ? 2 : 3);
+    let hw = 0;
+    for (let i = 0; i < m.i; i++) {
+      const x = hw - ic[i];
+      ic[i] = x;
+      if (x === hw) hw++;
+    }
+    const kind =
+      m.m === 'glass' || m.m === 'lens'
+        ? 'glass'
+        : m.m === 'ledR' || m.m === 'ledR2'
+          ? 'red'
+          : m.m === 'ledW' || m.m === 'beam' || m.m === 'beamY'
+            ? 'white'
+            : 'solid';
+    const side = m.o.startsWith('wheel') || m.o.startsWith('hub');
+    (N[m.o + '|' + kind] ||= []).push({ n, X, Y, Z, u, v, ao, ic, t: T[m.m] || T.satin, lens: m.m === 'lens', mir: m.r && !side, m, q });
+  }
+  return N;
+}
+
+function geom(H, list, off = [0, 0, 0]) {
+  let nv = 0,
+    ni = 0;
+  for (const p of list) {
+    const k = p.mir ? 2 : 1;
+    nv += p.n * k;
+    ni += p.ic.length * k;
+  }
+  const P = new Float32Array(nv * 3),
+    Nn = new Int8Array(nv * 4),
+    A = new Uint8Array(nv * 4),
+    B = new Uint8Array(nv * 4),
+    I = new Uint32Array(ni);
+  let v = 0,
+    k = 0;
+  for (const p of list) {
+    const c = lin(p.t[0]),
+      mr = [p.t[1] * 255, p.t[2] * 255, p.t[3] * 255];
+    for (let s = 0; s < (p.mir ? 2 : 1); s++) {
+      const sg = s ? -1 : 1,
+        b0 = v;
+      for (let i = 0; i < p.n; i++, v++) {
+        P[v * 3] = (p.X[i] + p.m.c[0]) * H.step * sg + off[0];
+        P[v * 3 + 1] = (p.Y[i] + p.m.c[1]) * H.step + off[1];
+        P[v * 3 + 2] = (p.Z[i] + p.m.c[2]) * H.step + off[2];
+        let x = p.u[i] / p.q,
+          y = p.v[i] / p.q;
+        const z = 1 - Math.abs(x) - Math.abs(y);
+        if (z < 0) {
+          const t = x;
+          x = (1 - Math.abs(y)) * (t >= 0 ? 1 : -1);
+          y = (1 - Math.abs(t)) * (y >= 0 ? 1 : -1);
+        }
+        const l = 127 / Math.hypot(x, y, z);
+        Nn[v * 4] = x * l * sg;
+        Nn[v * 4 + 1] = y * l;
+        Nn[v * 4 + 2] = z * l;
+        A.set([c[0], c[1], c[2], p.t[4]], v * 4);
+        B.set([mr[0], mr[1], mr[2], p.lens ? 255 : p.ao[i]], v * 4);
+      }
+      const ic = p.ic;
+      if (s)
+        for (let i = 0; i < ic.length; i += 3) {
+          I[k++] = ic[i] + b0;
+          I[k++] = ic[i + 2] + b0;
+          I[k++] = ic[i + 1] + b0;
+        }
+      else for (let i = 0; i < ic.length; i++) I[k++] = ic[i] + b0;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(Nn, 4, true));
+  g.setAttribute('cr', new THREE.BufferAttribute(A, 4));
+  g.setAttribute('mr', new THREE.BufferAttribute(B, 4, true));
+  g.setIndex(new THREE.BufferAttribute(I, 1));
+  g.computeBoundingSphere();
+  return g;
+}
+
+// --- вид на колата, избран в гаража ---
+// fin: гланц, мат, металик, перла; rim: id на колата, от която са джантите; str: ленти; num: номер; stk: стикер
+export const FINS = [
+  { id: 'gloss', name: 'Гланц', price: 0, m: 0.04, r: 0.3, cc: 1 },
+  { id: 'metal', name: 'Металик', price: 300, m: 0.62, r: 0.33, cc: 1 },
+  { id: 'matte', name: 'Мат', price: 400, m: 0.12, r: 0.62, cc: 0 },
+  { id: 'pearl', name: 'Перла', price: 600, m: 0.42, r: 0.26, cc: 1 },
+];
+export const STRIPES = [
+  { id: 0, name: 'Без', price: 0 },
+  { id: 1, name: 'Две ленти', price: 200 },
+  { id: 2, name: 'Една широка', price: 200 },
+  { id: 3, name: 'Странична', price: 250 },
+  { id: 4, name: 'Двуцветна', price: 350 },
+  { id: 5, name: 'Наклонени', price: 300 },
+];
+export const STICKERS = [
+  { id: 0, name: 'Без', price: 0 },
+  { id: 1, name: 'Вихър', price: 150 },
+  { id: 2, name: 'Мълния', price: 150 },
+  { id: 3, name: 'Пламък', price: 200 },
+  { id: 4, name: 'Връх', price: 200 },
+  { id: 5, name: 'Звезда', price: 150 },
+  { id: 6, name: 'Мегдан', price: 250 },
+];
+
+const FONT = 'SofiaX,"Arial Narrow",sans-serif';
+export function drawSticker(x, id, s, c1 = '#fff', c2 = '#d3261c') {
+  // рисува в квадрат s на s
+  x.save();
+  x.scale(s / 100, s / 100);
+  x.lineJoin = x.lineCap = 'round';
+  if (id === 1) {
+    // вихрушка
+    x.strokeStyle = c1;
+    x.lineWidth = 9;
+    for (let i = 0; i < 4; i++) {
+      const w = 38 - i * 8.5,
+        y = 22 + i * 18;
+      x.beginPath();
+      x.ellipse(50 + (i % 2 ? 3 : -3), y, w, 7.5, 0, 0.25, 5.4);
+      x.stroke();
+    }
+  } else if (id === 2) {
+    x.fillStyle = '#ffd23e';
+    x.strokeStyle = '#1b2436';
+    x.lineWidth = 5;
+    x.beginPath();
+    [
+      [60, 4],
+      [22, 56],
+      [45, 56],
+      [34, 96],
+      [80, 38],
+      [54, 38],
+      [72, 4],
+    ].forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p));
+    x.closePath();
+    x.stroke();
+    x.fill();
+  } else if (id === 3) {
+    for (const [c, k] of [
+      ['#d3261c', 1],
+      ['#f08a1c', 0.7],
+      ['#ffd23e', 0.42],
+    ]) {
+      x.fillStyle = c;
+      x.save();
+      x.translate(50, 94);
+      x.scale(k, k);
+      x.beginPath();
+      x.moveTo(0, 0);
+      x.bezierCurveTo(-46, -4, -42, -44, -18, -58);
+      x.bezierCurveTo(-20, -40, -8, -38, -4, -52);
+      x.bezierCurveTo(2, -70, -6, -80, 2, -92);
+      x.bezierCurveTo(12, -74, 42, -52, 36, -24);
+      x.bezierCurveTo(32, -8, 18, 0, 0, 0);
+      x.fill();
+      x.restore();
+    }
+  } else if (id === 4) {
+    x.fillStyle = c1;
+    x.beginPath();
+    [
+      [2, 84],
+      [30, 34],
+      [42, 52],
+      [60, 14],
+      [98, 84],
+    ].forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p));
+    x.fill();
+    x.fillStyle = c2;
+    x.beginPath();
+    [
+      [22, 84],
+      [34, 62],
+      [46, 74],
+      [62, 44],
+      [84, 84],
+    ].forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p));
+    x.fill();
+  } else if (id === 5) {
+    x.fillStyle = c1;
+    x.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5 - Math.PI / 2,
+        r = i % 2 ? 20 : 47;
+      x[i ? 'lineTo' : 'moveTo'](50 + Math.cos(a) * r, 53 + Math.sin(a) * r);
+    }
+    x.fill();
+  } else if (id === 6) {
+    x.fillStyle = c1;
+    x.textAlign = 'center';
+    let f = 44;
+    do x.font = `italic 900 ${f}px ${FONT}`;
+    while (x.measureText('Мегдан').width > 90 && --f > 10);
+    x.fillText('Мегдан', 49, 60);
+    x.fillStyle = c2;
+    x.fillRect(12, 70, 76, 7);
+  }
+  x.restore();
+}
+// Рисунката за една кола: вляво номер с кръг, вдясно стикер
+function decalTexture(t) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 256;
+  const x = c.getContext('2d');
+  if (t.num >= 0) {
+    if (t.plate !== 0) {
+      x.fillStyle = t.plate === 2 ? '#14161c' : '#fbf5f1';
+      x.beginPath();
+      x.arc(128, 128, 122, 0, 7);
+      x.fill();
+    }
+    x.fillStyle = t.plate === 1 || t.plate === undefined ? '#14161c' : '#fbf5f1';
+    x.textAlign = 'center';
+    x.font = `italic 900 ${String(t.num).length > 1 ? 186 : 216}px ${FONT}`;
+    x.fillText(String(t.num), 120, String(t.num).length > 1 ? 190 : 202);
+  }
+  if (t.stk) {
+    x.save();
+    x.translate(256 + 6, 6);
+    drawSticker(x, t.stk, 244);
+    x.restore();
+  }
+  const q = new THREE.CanvasTexture(c);
+  q.colorSpace = THREE.SRGBColorSpace;
+  q.anisotropy = 8;
+  return q;
+}
+
+export function carMaterial(car, o = {}) {
+  const C = h => ({ value: new THREE.Color(h) }),
+    pl = PLACE[car.id];
+  const U = {
+    p1: C(car.c),
+    pe: C(car.e),
+    p2: C(car.c2),
+    pr: C(car.rim),
+    p4: C(o.suit || '#c2281d'),
+    p5: C(o.helmet || '#f7f1ec'),
+    p6: C('#c2281d'),
+    p7: C('#fbf5f1'),
+    pm: { value: new THREE.Vector3(car.m, car.r, 1) },
+    dap: { value: car.dapple || 0 },
+    str: { value: 0 },
+    tin: { value: 0 },
+    dec: { value: null },
+    dOn: { value: new THREE.Vector2(0, 0) },
+    dA: { value: new THREE.Vector3(...pl.door) },
+    dB: { value: new THREE.Vector2(...pl.top) },
+    dC: { value: new THREE.Vector3(...pl.fen) },
+  };
+  const m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', metalness: 1, roughness: 1, clearcoat: 1, clearcoatRoughness: 0.03 });
+  m.userData.U = U;
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U);
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 cr, mr; varying vec4 vC, vM; varying vec3 vOP, vON;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvC=vec4(cr.rgb/255.0,cr.a); vM=mr; vOP=position; vON=normal;');
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec4 vC, vM; varying vec3 vOP, vON; uniform vec3 p1,pe,p2,pr,p4,p5,p6,p7,pm,dA,dC; uniform vec2 dB,dOn; uniform float dap,str,tin; uniform sampler2D dec; float kd;
+        float h2(vec2 p){p=fract(p*vec2(.3183,.3678)+.1);p+=dot(p,p+19.19);return fract(p.x*p.y*95.43);}
+        float ed(float x){ float f=fwidth(x)+1e-5; return smoothstep(-f,f,x); }
+        float box(float x,float a,float b){ return ed(x-a)*ed(b-x); }
+        vec4 dcl(vec2 u,float off){ if(abs(u.x)>1.0||abs(u.y)>1.0) return vec4(0.0); return texture2D(dec,vec2(off+.25+u.x*.25,.5+u.y*.5)); }`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        kd=floor(vC.a+.5);
+        if(kd<.5) diffuseColor.rgb=pow(vC.rgb,vec3(2.2));
+        else if(kd<2.5||kd>6.5){
+          float nv=saturate(dot(normalize(vNormal),normalize(vViewPosition)));
+          vec3 pn=mix(p1,pe,pow(1.0-nv,2.2)*.6), base=kd<1.5?pn:kd<2.5?p2:mix(pow(vC.rgb,vec3(2.2)),pn,kd<7.5?tin:0.0);
+          if(dap>0.0&&kd<1.5){ vec2 q=vec2(vOP.z,vOP.y*1.25+abs(vOP.x)*.9)*5.2; vec2 i=floor(q); float d=1.0; for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){ vec2 g=i+vec2(float(a),float(b)); float r=.20+.26*h2(g+7.0); d=min(d,length(q-g-vec2(h2(g),h2(g+3.7)))/r); } float k=(1.0-smoothstep(.72,1.05,d))*smoothstep(1.7,-.6,vOP.z)*.75; base=mix(base,vec3(.62,.65,.69),k); }
+          float ax=abs(vOP.x), nx=abs(vON.x), sm=0.0;
+          if(str>.5){
+            if(str<1.5) sm=box(ax,.09,.27);
+            else if(str<2.5) sm=max(box(ax,-1.0,.24),box(ax,.29,.325));
+            else if(str<3.5) sm=box(vOP.y-vOP.z*.055,.40,.53)*smoothstep(.25,.4,nx);
+            else if(str<4.5) sm=ed(.55+vOP.z*.09-vOP.y);
+            else sm=ed(.5-fract((vOP.z+vOP.y*.75)*2.3))*box(vOP.z,-1.75,-.55)*smoothstep(.3,.45,nx);
+            base=mix(base,p7,sm);
+          }
+          if(dOn.x+dOn.y>.5){
+            float sg=vOP.x>0.0?-1.0:1.0; vec4 t=vec4(0.0);
+            if(nx>.45){
+              if(dOn.x>.5) t=dcl(vec2((vOP.z-dA.x)*sg,vOP.y-dA.y)/dA.z,0.0);
+              if(dOn.y>.5){ vec4 q=dcl(vec2((vOP.z-dC.x)*sg,vOP.y-dC.y)/dC.z,.5); t=mix(t,q,q.a); }
+            } else if(vON.y>.55&&dOn.x>.5) t=dcl(vec2(-vOP.x,vOP.z-dB.x)/dB.y,0.0);
+            base=mix(base,t.rgb,t.a);
+          }
+          diffuseColor.rgb=base;
+        }
+        else if(kd<3.5) diffuseColor.rgb=pr; else if(kd<4.5) diffuseColor.rgb=p4; else if(kd<5.5) diffuseColor.rgb=p5; else diffuseColor.rgb=p6;`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'bool isP=(kd>.5&&kd<1.5)||(kd>6.5&&kd<7.5&&tin>.5); float roughnessFactor=isP?pm.y:vM.y;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=isP?pm.x:vM.x;')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=isP?vM.z*pm.z:vM.z;')
+      .replace(
+        '#include <aomap_fragment>',
+        'float aoV=vM.w*vM.w; reflectedLight.indirectDiffuse*=aoV; clearcoatSpecularIndirect*=smoothstep(0.0,.55,aoV+.02); { float dv=saturate(dot(geometryNormal,geometryViewDir)); reflectedLight.indirectSpecular*=computeSpecularOcclusion(dv,aoV,material.roughness); }',
+      );
+  };
+  m.customProgramCacheKey = () => 'uber3';
+  return m;
+}
+
+// Слага избрания вид върху вече направена кола
+export function applyTune(mat, car, t) {
+  const U = mat.userData.U,
+    set = (u, h) => u.value.set(h);
+  if (t?.paint) {
+    const f = FINS.find(q => q.id === (t.fin || 'gloss')),
+      c = new THREE.Color(t.paint),
+      hsl = {};
+    set(U.p1, t.paint);
+    c.getHSL(hsl);
+    if (f.id === 'pearl') U.pe.value.setHSL((hsl.h + 0.22) % 1, Math.min(1, hsl.s + 0.35), Math.min(0.8, hsl.l + 0.3));
+    else if (f.id === 'metal') U.pe.value.copy(c).lerp(new THREE.Color('#ffffff'), 0.45);
+    else U.pe.value.copy(c).lerp(new THREE.Color('#ffffff'), 0.12);
+    U.pm.value.set(f.m, f.r, f.cc);
+    U.tin.value = 1; // купената боя покрива и ламарината
+    U.dap.value = 0;
+  } else {
+    set(U.p1, car.c);
+    set(U.pe, car.e);
+    U.pm.value.set(car.m, car.r, 1);
+    U.dap.value = car.dapple || 0;
+    U.tin.value = 0;
+  }
+  set(U.pr, t?.rimC || car.rim);
+  set(U.p6, t?.cal || '#c2281d');
+  set(U.p7, t?.strC || '#fbf5f1');
+  U.str.value = t?.str || 0;
+  const num = t?.num ?? -1,
+    stk = t?.stk || 0,
+    key = num + '/' + (t?.plate ?? 1) + '/' + stk;
+  if (key !== mat.userData.key) {
+    mat.userData.key = key;
+    U.dec.value?.dispose();
+    U.dec.value = num >= 0 || stk ? decalTexture({ num, plate: t.plate ?? 1, stk }) : null;
+    U.dOn.value.set(num >= 0 ? 1 : 0, stk ? 1 : 0);
+  }
+}
+
+const shared = { glass: null };
+function glassMat() {
+  if (shared.glass) return shared.glass;
+  const g = (shared.glass = new THREE.MeshStandardMaterial({
+    color: '#0a0d10',
+    roughness: 0.02,
+    metalness: 0,
+    transparent: true,
+    opacity: 0.46,
+    depthWrite: false,
+    envMapIntensity: 1.2,
+  }));
+  g.onBeforeCompile = s => {
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      '{ float fr=pow(1.0-saturate(abs(dot(normal,normalize(vViewPosition)))),4.0); diffuseColor.a=clamp(mix(opacity,1.0,fr*.9)+dot(outgoingLight,vec3(.18)),0.0,1.0); }\n#include <opaque_fragment>',
+    );
+  };
+  return g;
+}
+
+// o: { tune, suit, helmet, driver, lod: лек модел }
+export function makeCar(H, id, o = {}) {
+  const car = carOf(id),
+    D = H.by[id].dim,
+    sfx = o.lod ? '.l' : '',
+    glass = glassMat();
+  const mat = carMaterial(car, o),
+    root = new THREE.Group(),
+    body = new THREE.Group();
+  root.add(body);
+  const red = new THREE.MeshBasicMaterial({ color: '#7a0b0b' }),
+    white = new THREE.MeshBasicMaterial({ color: '#cfd8e2' });
+  // мрежите се правят веднъж на модел и се пазят
+  const parts = cid => {
+    const c = H.by[cid];
+    if (!c.geo) {
+      const N = decode(H, c);
+      c.geo = {};
+      for (const k in N) if (!(cid.startsWith('driver') && k !== 'body|solid')) c.geo[k] = geom(H, N[k]);
+    }
+    return c.geo;
+  };
+  const add = (g, m, par) => {
+    if (!g) return null;
+    const x = new THREE.Mesh(g, m);
+    x.userData.keep = true;
+    if (m === glass) x.renderOrder = 4;
+    par.add(x);
+    return x;
+  };
+  const P = parts(id + sfx);
+  add(P['body|solid'], mat, body);
+  add(P['body|glass'], glass, body);
+  add(P['body|red'], red, body);
+  add(P['body|white'], white, body);
+  if (o.driver !== false) {
+    const d = add(parts('driver' + sfx)['body|solid'], mat, body);
+    d.position.set(...D.seat);
+  }
+  const out = { car, dim: D, root, body, mat, wheels: [] };
+
+  const setRims = donor => {
+    if (out.rims === donor) return;
+    out.rims = donor;
+    for (const w of out.wheels) root.remove(w.g);
+    out.wheels = [];
+    const W = parts(donor + sfx),
+      Dd = H.by[donor].dim;
+    for (const a of ['F', 'R']) {
+      const w = D['wheel' + a],
+        k = w[1] / Dd['wheel' + a][1];
+      for (const s of [1, -1]) {
+        const g = new THREE.Group(),
+          sp = new THREE.Group();
+        g.position.set(-w[0] * s, w[1], w[2]);
+        g.scale.set(s * k, k, k);
+        g.add(sp);
+        add(W['wheel' + a + '|solid'], mat, sp);
+        add(W['hub' + a + '|solid'], mat, g);
+        root.add(g);
+        out.wheels.push({ g, sp, f: a === 'F', r: w[1] });
+      }
+    }
+  };
+  out.tune = t => {
+    applyTune(mat, car, t);
+    setRims(t?.rim && H.by[t.rim] ? t.rim : id);
+  };
+  out.tune(o.tune);
+  out.setSteer = a => {
+    for (const w of out.wheels) if (w.f) w.g.rotation.y = a;
+  };
+  out.spin = d => {
+    for (const w of out.wheels) w.sp.rotation.x += d / w.r;
+  };
+  out.brake = k => red.color.setRGB(0.42 + k * 2.6, 0.035 + k * 0.1, 0.03 + k * 0.06);
+  out.lamps = k => white.color.setRGB(0.75 + k * 3, 0.8 + k * 3, 0.88 + k * 3);
+  out.brake(0);
+  out.lamps(0);
+  out.dispose = () => {
+    mat.userData.U.dec.value?.dispose();
+    mat.dispose();
+    red.dispose();
+    white.dispose();
+  };
+  return out;
+}
+
+// Освобождава мрежите на коли, които вече не се виждат
+export function dropGeo(H, keep) {
+  for (const c of H.cars)
+    if (c.geo && !keep.some(k => c.id === k || c.id === k + '.l' || c.id.startsWith('driver'))) {
+      for (const g of Object.values(c.geo)) g.dispose();
+      c.geo = null;
+    }
+}
