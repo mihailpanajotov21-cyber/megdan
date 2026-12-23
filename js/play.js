@@ -2,12 +2,14 @@
 import * as THREE from 'three';
 import { Racer, DT, clamp, wrapA, gapS, things, drafts, collide } from './race.js';
 import { drive, rubber } from './ai.js';
-import { makeCar, CARS, carOf } from './cars.js';
+import { makeCar, carOf, rivalsFor, at } from './cars.js';
 import { STEP } from './track.js';
 import { shade, beam, makeDust, makeSkid } from './fx.js';
 import { Traffic } from './traffic.js';
 import { Ghost, pack } from './net.js';
+import { eyeOf, hoodOf } from './cabin.js';
 
+export const VIEWS = ['Отзад близо', 'Отзад отдалече', 'От капака', 'От шофьорското място'];
 export const PRIZE = [500, 350, 250, 180, 130, 100, 80, 60];
 const NAMES = [
   'Бате Сашо',
@@ -37,7 +39,8 @@ const V3 = THREE.Vector3,
 
 export class Play {
   // G: { fleet, snd, input, hud, calm, buzz }; o: { car, tune, up, rivals, lvl }
-  // онлайн: o.net е връзката, o.rival { car, tune } е другият играч, o.slot е мястото ми на решетката
+  // o.view: изглед от VIEWS
+  // онлайн: o.net е връзката, o.rival { car, tune } е другият играч, o.slot е мястото ми на решетката, o.rule: eq равни или real истински
   constructor(G, S, o) {
     this.G = G;
     this.S = S;
@@ -55,7 +58,10 @@ export class Play {
     this.count = 0;
     this.over = 0;
     this.jolt = 0;
-    this.cam = { yaw: S.P.h[S.P.line], shake: 0, fov: 58, y: null };
+    this.view = o.view || 0;
+    this.cam = { yaw: S.P.h[S.P.line], shake: 0, fov: 58, y: null, x: 0, z: 0, look: 0 };
+    this.head = new THREE.Object3D();
+    this.head.rotation.order = 'YXZ';
     this.camera = new THREE.PerspectiveCamera(58, 2, 0.12, 9500);
     this.dust = makeDust(S.scene);
     this.skid = makeSkid(S.scene);
@@ -64,10 +70,12 @@ export class Play {
 
     this.net = o.net || null;
     if (this.net) {
-      const seat = [o.slot, 1 - o.slot];
-      this.foe = this.add(o.rival.car, seat[1], { name: 'Другият', tune: o.rival.tune, suit: '#2467d6' });
+      // равни: двете коли са с класа на по-бързата и без купени части; истински: всяка със своето
+      const seat = [o.slot, 1 - o.slot],
+        cls = o.rule === 'real' ? undefined : Math.max(carOf(o.car).cls, carOf(o.rival.car).cls);
+      this.foe = this.add(o.rival.car, seat[1], { name: 'Другият', tune: o.rival.tune, suit: '#2467d6', cls });
       this.foe.ghost = new Ghost(this.foe.r);
-      this.me = this.add(o.car, seat[0], { name: 'Ти', me: true, tune: o.tune, suit: '#d3261c' });
+      this.me = this.add(o.car, seat[0], { name: 'Ти', me: true, tune: o.tune, suit: '#d3261c', cls, up: o.rule === 'real' ? o.up : undefined });
       this.racers = this.cars.map(k => k.r);
       this.voices = [];
       this.t = -9;
@@ -75,9 +83,8 @@ export class Play {
       return;
     }
     const n = this.traffic ? 0 : o.rivals,
-      pool = shuffle(CARS.filter(c => c.id !== o.car)).slice(0, n),
       names = shuffle([...NAMES]);
-    pool.forEach((c, i) => this.add(c.id, i, { name: names[i], suit: SUITS[i % SUITS.length], lod: true }));
+    rivalsFor(o.car, n).forEach((c, i) => this.add(c.id, i, { name: names[i], suit: SUITS[i % SUITS.length], lod: true, cls: c.cls }));
     this.me = this.add(o.car, n, { name: 'Ти', me: true, tune: o.tune, up: o.up, suit: '#c2281d' });
     if (this.traffic) {
       this.me.r.put(200, -2, 27);
@@ -91,8 +98,8 @@ export class Play {
     const { fleet, snd } = this.G,
       S = this.S,
       dark = S.L.rain || S.L.night;
-    const c = makeCar(fleet, id, { suit: o.suit, helmet: o.suit, tune: o.tune, lod: o.lod }),
-      r = new Racer(carOf(id), fleet.by[id].dim, S, slot, o.up);
+    const c = makeCar(fleet, id, { suit: o.suit, helmet: o.suit, tune: o.tune, lod: o.lod, cabin: o.me }),
+      r = new Racer(at(carOf(id), o.cls ?? carOf(id).cls), fleet.by[id].dim, S, slot, o.up);
     c.root.rotation.order = 'YXZ';
     shade(fleet, c, id, dark ? 0.25 : 0.5);
     c.lamps(dark ? 1 : 0.15);
@@ -199,7 +206,14 @@ export class Play {
           }
         }
     }
-    if (this.traffic && !this.crash) for (const e of this.traffic.step(dt, me)) this.road(e);
+    if (this.traffic && !this.crash) {
+      if (!input.out.h) this.hornT = 0;
+      else if ((this.hornT -= dt) <= 0) {
+        this.hornT = 0.2;
+        this.traffic.honk(me);
+      }
+      for (const e of this.traffic.step(dt, me)) this.road(e);
+    }
 
     for (const k of this.cars) {
       const m = k.r;
@@ -578,7 +592,46 @@ export class Play {
     }
   }
 
-  // Камерата: отзад, близо и ниско
+  setView(v) {
+    this.view = v;
+    this.cam.y = null;
+  }
+
+  // Изглед от капака или от шофьорското място: камерата е закачена за колата, главата леко залита
+  ride(dt, view, kv) {
+    const k = this.me,
+      m = k.r,
+      c = this.cam,
+      cam = this.camera,
+      root = k.c.root,
+      inn = view === 3,
+      e = inn ? eyeOf(k.id) : hoodOf(k.id),
+      calm = this.G.calm,
+      t = Math.min(1, dt * 7);
+    c.x += ((calm ? 0 : clamp(m.ay / 30, -1, 1) * (inn ? -0.03 : -0.012)) - c.x) * t;
+    c.z += ((calm ? 0 : clamp(-m.ax / 15, -1, 1) * (inn ? 0.026 : 0.01)) - c.z) * t;
+    c.look += (clamp((m.yaw || 0) * 0.11, -0.17, 0.17) - (m.spin > 0 ? 0 : clamp(m.b, -0.6, 0.6) * 0.55) - c.look) * t; // поглежда към завоя, а при плъзгане натам, накъдето отива
+    const f = (inn ? 57 : 60) + kv * (inn ? 7 : 13) + (m.burn ? 6 : 0),
+      sk = c.shake * (inn ? 0.03 : 0.07) + (m.off ? 0.01 * Math.min(1, Math.abs(m.sp) / 25) : 0) + (calm ? 0 : kv * kv * (inn ? 0.0012 : 0.003)),
+      j = () => (rnd() - 0.5) * sk;
+    c.fov += (f - c.fov) * Math.min(1, dt * 5);
+    root.updateMatrixWorld();
+    cam.position.copy(root.localToWorld(tmp.set(e[0] + c.x + j(), e[1] + j(), e[2] + c.z)));
+    this.head.rotation.set(inn ? -0.052 : -0.07, Math.PI + c.look, 0);
+    cam.quaternion.copy(root.quaternion).multiply(this.head.quaternion);
+    cam.fov = c.fov;
+  }
+
+  // Уредите и воланът отвътре
+  dash() {
+    const m = this.me.r,
+      C = this.me.c.cabin,
+      v = Math.round(Math.abs(m.sp) * 3.6);
+    C.turn(clamp((m.steer * 1.7) / (1 + Math.abs(m.sp) * 0.014) - clamp(m.b, -0.6, 0.6) * 2.4, -1.9, 1.9));
+    C.show(v, m.sp < -0.5 ? 'R' : m.c.snd.ev ? 'D' : m.gear, m.rpm, m.boost, m.burn);
+  }
+
+  // Камерата: отзад, близо и ниско, или по избрания изглед
   chase(dt, now) {
     const k = this.me,
       m = k.r,
@@ -593,6 +646,11 @@ export class Play {
     c.fov += (f - c.fov) * Math.min(1, dt * 4);
     c.shake *= Math.exp(-dt * 5.5);
     cam.up.set(0, 1, 0);
+    const view = m.done || m.wreck ? 0 : this.view; // след финала и при удар колата се гледа отвън
+    k.c.inside(view === 3);
+    if (view === 3) this.dash();
+    if (view > 1) return this.ride(dt, view, kv);
+    const away = view === 1 ? 1 : 0;
     if (m.done && !this.traffic) {
       // след финала обикаля колата
       this.orbit = (this.orbit ?? 0) + dt;
@@ -614,16 +672,16 @@ export class Play {
     }
     const q = this.t < 0 && !this.traffic ? clamp((-this.t - 0.5) / 3, 0, 1) : 0,
       e = q * q * (3 - 2 * q); // в началото слиза зад колата
-    const D = 4.9 + kv * 0.55 + (m.burn ? 0.5 : 0) + clamp(m.ax, -10, 10) * 0.035 + e * 2.6,
-      H = 1.62 + e * 0.7,
+    const D = 4.9 + kv * 0.55 + (m.burn ? 0.5 : 0) + clamp(m.ax, -10, 10) * 0.035 + e * 2.6 + away * 2.9,
+      H = 1.62 + e * 0.7 + away * 1.25,
       yw = c.yaw + e * (calm ? 0.4 : 2.0);
     const sk = c.shake * 0.16 + (m.off ? 0.02 * Math.min(1, v / 25) : 0) + (calm ? 0 : kv * kv * 0.006 + (m.burn ? 0.01 : 0)),
       j = () => (rnd() - 0.5) * sk;
     const hy = k.pos.y + H;
     c.y = c.y === null ? hy : c.y + (hy - c.y) * Math.min(1, dt * 16);
     cam.position.set(k.pos.x - Math.sin(yw) * D + j(), c.y + j(), k.pos.z - Math.cos(yw) * D + j());
-    const L = 8 * (1 - e);
-    cam.lookAt(tmp.set(k.pos.x + Math.sin(yw) * L, k.pos.y + 1.02 - e * 0.4 + m.grade * L * 0.8, k.pos.z + Math.cos(yw) * L));
+    const L = (8 + away * 3) * (1 - e);
+    cam.lookAt(tmp.set(k.pos.x + Math.sin(yw) * L, k.pos.y + 1.02 - away * 0.1 - e * 0.4 + m.grade * L * 0.8, k.pos.z + Math.cos(yw) * L));
     cam.rotateZ(calm ? 0 : clamp(m.ay / 60, -0.5, 0.5) * -0.045);
     cam.fov = c.fov;
   }
@@ -671,6 +729,7 @@ export class Play {
   }
 
   quiet() {
+    this.G.snd.honk(false);
     for (const k of this.cars) k.eng?.stop();
     for (const v of this.voices) v.e.stop();
     this.voices = [];

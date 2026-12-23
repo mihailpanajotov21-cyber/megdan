@@ -1,4 +1,4 @@
-// Управление: стрелки, волан или накланяне вляво; газ, спирачка и вихър вдясно; клавиатура и джойстик
+// Управление: стрелки, волан или накланяне вляво, над тях клаксон; газ, спирачка и вихър вдясно; клавиатура и джойстик
 import { clamp } from './race.js';
 
 const KEYS = {
@@ -13,6 +13,7 @@ const KEYS = {
   ShiftLeft: 'n',
   ShiftRight: 'n',
   Space: 'n',
+  KeyH: 'h',
 };
 
 export class Input {
@@ -26,7 +27,8 @@ export class Input {
     this.pad = { s: 0, g: 0, b: 0, n: 0 };
     this.tilt = 0;
     this.tiltOn = false;
-    this.out = { s: 0, g: 0, b: 0, n: 0 };
+    this.out = { s: 0, g: 0, b: 0, n: 0, h: 0 };
+    this.road = false; // „Между колите“: има клаксон
     this.gasAt = 0; // кога е натисната газта, за точния старт
     this.q = { W: 800, H: 400, u: 1, sl: 0, sr: 0, sb: 0 };
     const pos = e => {
@@ -36,13 +38,22 @@ export class Input {
     el.addEventListener('pointerdown', e => {
       e.preventDefault();
       const p = pos(e),
-        left = p.x < this.q.W * 0.46;
+        left = p.x < this.q.W * 0.46,
+        z = this.zones().horn,
+        m = 7 * this.q.u;
       try {
         el.setPointerCapture(e.pointerId);
       } catch {
         /* стар браузър */
       }
-      this.ptr.set(e.pointerId, { left, x: p.x, y: p.y, x0: p.x, s0: 0 });
+      this.ptr.set(e.pointerId, {
+        left,
+        horn: this.road && p.x < z.x + z.w + m && p.y > z.y - m && p.y < z.y + z.h + m,
+        x: p.x,
+        y: p.y,
+        x0: p.x,
+        s0: 0,
+      });
     });
     el.addEventListener('pointermove', e => {
       const o = this.ptr.get(e.pointerId);
@@ -60,7 +71,7 @@ export class Input {
   clear() {
     this.ptr.clear();
     this.key = {};
-    this.out.s = this.out.g = this.out.b = this.out.n = 0;
+    this.out.s = this.out.g = this.out.b = this.out.n = this.out.h = 0;
   }
 
   onKey(e, v) {
@@ -74,7 +85,9 @@ export class Input {
   zones() {
     const { W, H, u, sl, sr, sb } = this.q,
       R = W - sr - 14 * u,
-      B = H - sb - 12 * u;
+      B = H - sb - 12 * u,
+      st = this.opt.steer,
+      tilt = st === 'tilt' && this.tiltOn;
     return {
       arrows: { x: sl + 14 * u, y: B - 128 * u, w: 236 * u, h: 128 * u },
       gas: { x: R - 124 * u, y: B - 148 * u, w: 124 * u, h: 148 * u },
@@ -82,6 +95,9 @@ export class Input {
       brake: { x: R - 270 * u, y: B - 112 * u, w: 100 * u, h: 112 * u },
       boost: { x: R - 214 * u, y: B - 214 * u, w: 214 * u, h: 58 * u },
       wheel: { x: sl + 122 * u, y: B - 90 * u, r: 92 * u },
+      horn: tilt
+        ? { x: sl + 14 * u, y: B - 112 * u, w: 150 * u, h: 112 * u }
+        : { x: sl + 14 * u, y: B - (st === 'wheel' ? 250 : 196) * u, w: 134 * u, h: 58 * u },
     };
   }
 
@@ -112,7 +128,7 @@ export class Input {
 
   gamepad() {
     const p = this.pad;
-    p.s = p.g = p.b = p.n = 0;
+    p.s = p.g = p.b = p.n = p.h = p.view = 0;
     for (const d of navigator.getGamepads?.() || []) {
       if (!d) continue;
       const x = d.axes[0] || 0,
@@ -121,12 +137,14 @@ export class Input {
       p.g = Math.max(b(7), b(0));
       p.b = Math.max(b(6), b(1));
       p.n = b(2) || b(5) ? 1 : 0;
+      p.h = b(3);
+      p.view = b(8);
       p.start = b(9);
       break;
     }
   }
 
-  // Събира всичко в едно: s завиване (+ наляво), g газ, b спирачка, n вихър
+  // Събира всичко в едно: s завиване (+ наляво), g газ, b спирачка, n вихър, h клаксон
   read(now) {
     this.gamepad();
     const o = this.out,
@@ -136,10 +154,14 @@ export class Input {
     let s = (k.l ? 1 : 0) - (k.r ? 1 : 0) || this.pad.s,
       g = k.g ? 1 : this.pad.g,
       b = k.b ? 1 : this.pad.b,
-      n = k.n ? 1 : this.pad.n;
-    this.held = { l: false, r: false, g: false, b: false, both: false, n: false };
+      n = k.n ? 1 : this.pad.n,
+      h = k.h ? 1 : this.pad.h;
+    this.held = { l: false, r: false, g: false, b: false, both: false, n: false, h: false };
     for (const p of this.ptr.values()) {
-      if (p.left) {
+      if (p.horn) {
+        h = 1;
+        this.held.h = true;
+      } else if (p.left) {
         if (this.opt.steer === 'wheel') s = clamp(((p.x0 - p.x) / (72 * this.q.u)) * sens, -1, 1);
         else if (this.opt.steer !== 'tilt' || !this.tiltOn) {
           s = p.x < z.arrows.x + z.arrows.w / 2 ? 1 : -1;
@@ -173,6 +195,7 @@ export class Input {
     o.g = g;
     o.b = b;
     o.n = n;
+    o.h = this.road ? h : 0;
     return o;
   }
 }

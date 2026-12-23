@@ -14,6 +14,7 @@ const G = 9.81;
 const LAT = 29.5; // странично ускорение при сцепление 1, м/с²
 const BRAKE = 17; // спиране при сцепление 1, м/с²
 const TURN = 5.6; // най-малък радиус на завиване при бавно каране, м
+const DRAG = 0.0002; // съпротивление на въздуха
 const HALFW = 0.97; // половин ширина на колата за удари, м
 
 export class Racer {
@@ -23,7 +24,8 @@ export class Racer {
     this.dim = dim;
     this.st = stage;
     this.acc = car.a * (1 + 0.02 * (up.e || 0));
-    this.top = car.v * (1 + 0.01 * (up.e || 0));
+    const v = car.v * (1 + 0.01 * (up.e || 0));
+    this.top = v / Math.pow(1 - (v * v * DRAG) / this.acc, 1 / 1.9); // над обявената, за да я стигне въпреки въздуха
     this.grip = car.g * (1 + 0.02 * (up.t || 0));
     this.inp = { s: 0, g: 0, b: 0, n: 0 }; // завиване (+ е наляво), газ, спирачка, вихър
     this.lap = 0;
@@ -122,7 +124,7 @@ export class Racer {
     this.S = this.s + (P.closed ? this.lap * P.len : 0); // изминато от началото, расте и през обиколките
     this.k = P.k[i] + (P.k[i + 1] - P.k[i]) * t;
     this.bank = st.bank(i) + (st.bank(i + 1) - st.bank(i)) * t;
-    this.grade = (P.y[i + 1] - P.y[i]) / STEP;
+    this.grade = ((P.y[i + 1] - P.y[P.at(i - 1)]) * (1 - t) + (P.y[P.at(i + 2)] - P.y[i]) * t) / (2 * STEP); // плавен, за да не подскача изгледът отвътре
     this.y = P.y[i] + (P.y[i + 1] - P.y[i]) * t - this.bank * this.l + 0.035 - Math.max(0, Math.abs(this.l) - st.h) * 0.14;
   }
 
@@ -130,8 +132,8 @@ export class Racer {
     const c = this.c,
       s = this.st.cfg;
     let g = this.grip;
-    if (c.id === 'smyana') g *= 0.88 + 0.26 * clamp(this.sp / 70, 0, 1.1); // притисната от въздуха
-    if (s.wet > 0.5) g = g * 0.72 + c.o * 0.34;
+    if (c.id === 'smyana') g *= 0.965 + 0.07 * clamp(this.sp / 70, 0, 1.1); // притисната от въздуха
+    if (s.wet > 0.5) g = g * 0.79 + c.o * 0.17;
     if (this.aq) g *= 1 - (0.5 - 0.34 * c.o) * this.aq;
     if (this.off) g *= 0.62 + 0.38 * c.o;
     return g * s.grip;
@@ -215,7 +217,7 @@ export class Racer {
     if (this.dr) brk *= 0.22; // в плъзгане спирачката само върти колата
     if (gas && this.spin <= 0) a += gas * Math.min(pull, mu * 14) * (this.shift > 0 ? 0.3 : 1) * (this.wheel > 0 ? 0.45 : 1);
     if (this.burn) a += 9 * clamp(1.3 - this.sp / (top * 1.02), 0, 1);
-    a -= Math.sign(this.sp) * (v * v * 0.0002 * (1 - 0.32 * this.draft) + (gas ? 0 : v > 0.2 ? 1.6 + v * 0.03 : 0));
+    a -= Math.sign(this.sp) * (v * v * DRAG * (1 - 0.32 * this.draft) + (gas ? 0 : v > 0.2 ? 1.6 + v * 0.03 : 0));
     if (this.sp > top) a -= (this.sp - top) * 0.9;
     a -= Math.abs(this.steer) * 1.8 * Math.min(1, v / 30);
     if (this.dr) a -= 1.2 + 3.2 * Math.abs(this.b);
@@ -355,16 +357,18 @@ export class Racer {
 
   gears(dt, go, gas) {
     const N = this.c.snd.ev ? 1 : 6,
-      r = clamp(this.sp / (this.c.v * 1.06), 0, 1.1);
-    let g = 1;
-    while (g < N && r > Math.pow(g / N, 0.82)) g++;
+      r = clamp(this.sp / (this.c.v * 1.06), 0, 1.1),
+      at = k => Math.pow(k / N, 0.82);
+    let g = Math.min(this.gear, N);
+    while (g < N && r > at(g)) g++;
+    while (g > 1 && r < at(g - 1) - 0.05) g--; // надолу малко по-късно, иначе се лута между две предавки
     if (g !== this.gear) {
       if (g > this.gear && go) this.shift = 0.12;
       this.gear = g;
     }
     this.shift = Math.max(0, this.shift - dt);
-    const a0 = g > 1 ? Math.pow((g - 1) / N, 0.82) : 0,
-      b0 = Math.pow(g / N, 0.82);
+    const a0 = g > 1 ? at(g - 1) : 0,
+      b0 = at(g);
     const rt = clamp(0.42 + (0.58 * (r - a0)) / (b0 - a0), g === 1 ? 0.1 : 0.4, 1);
     this.rpm += ((go ? Math.max(rt, this.spin > 0 ? 0.8 : 0) : 0.12 + 0.85 * (this.rev || 0)) - this.rpm) * Math.min(1, dt * 14);
   }

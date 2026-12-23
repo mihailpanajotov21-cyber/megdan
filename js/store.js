@@ -11,7 +11,18 @@ const fresh = () => ({
   up: {},
   rec: {},
   races: 0,
-  opt: { steer: 'arrows', sens: 1, mute: false, q: 'auto', mode: 'laps', stage: { laps: 'yazovira', race: 'predela' }, riv: 5, lvl: 1 },
+  opt: {
+    steer: 'arrows',
+    sens: 1,
+    mute: false,
+    q: 'auto',
+    mode: 'laps',
+    stage: { laps: 'yazovira', race: 'predela' },
+    riv: 5,
+    lvl: 1,
+    view: 0,
+    rule: 'eq',
+  },
 });
 
 export const save = fresh(); // всичко, което се пази

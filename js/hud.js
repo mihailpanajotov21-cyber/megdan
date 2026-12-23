@@ -64,6 +64,7 @@ export class Hud {
         'gas',
         'brk',
         'both',
+        'horn',
         'hint',
         'race',
         'fps',
@@ -94,9 +95,12 @@ export class Hud {
     put(e.brk, z.brake);
     put(e.both, z.both);
     put(e.boost, z.boost);
+    put(e.horn, z.horn);
     put(e.whl, { x: z.wheel.x - z.wheel.r, y: z.wheel.y - z.wheel.r, w: z.wheel.r * 2, h: z.wheel.r * 2 });
     e.arr.hidden = st !== 'arrows' && !(st === 'tilt' && !this.input.tiltOn);
     e.whl.hidden = st !== 'wheel';
+    e.horn.hidden = !this.input.road;
+    e.horn.classList.toggle('big', st === 'tilt' && this.input.tiltOn);
   }
 
   open(play, hint) {
@@ -108,7 +112,7 @@ export class Hud {
     this.set('hint', hint || '');
     this.e.race.classList.toggle('hinted', !!hint);
     this.e.race.classList.remove('fin');
-    this.e.race.classList.toggle('road', !!play.traffic);
+    this.e.race.classList.toggle('road', (this.input.road = !!play.traffic));
     this.e.near.replaceChildren();
     const c = this.e.map,
       d = Math.min(2, devicePixelRatio || 1),
@@ -177,6 +181,7 @@ export class Hud {
       e = this.e,
       i = this.input,
       held = i.held || {};
+    e.race.classList.toggle('cab', p.view === 3 && !m.done && !m.wreck); // отвътре скоростта е на таблото
     this.set('spd', String(Math.round(Math.abs(m.sp) * 3.6)));
     this.set('gear', m.sp < -0.5 ? 'назад' : m.c.snd.ev ? 'на ток' : m.gear + '-ва');
     if (p.traffic) {
@@ -209,6 +214,7 @@ export class Hud {
       ['gas', held.g],
       ['brk', held.b],
       ['both', held.both],
+      ['horn', held.h],
     ])
       e[k].classList.toggle('dn', !!v);
     e.arr.classList.toggle('l', !!held.l);

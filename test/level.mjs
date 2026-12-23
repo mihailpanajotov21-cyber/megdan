@@ -1,12 +1,13 @@
-// Човек срещу съперници: средно място и колко пъти печели. node test/level.mjs [съперници] [повторения]
+// Човек срещу съперници: средно място и колко пъти печели. node test/level.mjs [съперници] [повторения] [кола]
 import { CARS, dims, stage, STAGES, R, drive, rubber, human, PEOPLE } from './lib.mjs';
-const N = +(process.argv[2] || 5), K = +(process.argv[3] || 4), LV = ['неделен', 'таксиджия', 'рали'];
+import { rivalsFor, carOf } from '../js/cars.js';
+const N = +(process.argv[2] || 5), K = +(process.argv[3] || 4), MY = process.argv[4], LV = ['неделен', 'таксиджия', 'рали'];
 for (const [nm, p] of Object.entries(PEOPLE)) for (let lvl = 0; lvl < 3; lvl++) {
   const row = []; let win = 0, all = 0, sum = 0;
   for (const c of STAGES.filter(s => s.mode !== 'traffic')) {
     let pl = 0; const S = stage(c), P = S.P, goal = P.closed ? P.line * 4 + c.laps * P.len : P.end * 4;
     for (let k = 0; k < K; k++) {
-      const own = CARS[[0, 1, 2][k % 3]], ids = CARS.filter(q => q !== own).sort(() => Math.random() - .5).slice(0, N);
+      const own = MY ? carOf(MY) : CARS[[0, 1, 2][k % 3]], ids = rivalsFor(own.id, N);
       const m = [...ids, own].map((car, i) => new R.Racer(car, dims[car.id], S, i)), me = m[N];
       for (const q of S.things) { q.got = 0; q.lap = undefined; q.hit = 0; }
       let n = 0, t = 0, place = 0;

@@ -168,6 +168,39 @@ export class Sound {
     this.beep(196, 0.16, 0.12, 'square');
     this.beep(156, 0.2, 0.12, 'square', 0.13);
   }
+  // Твоят клаксон: свири, докато го държиш. Леката кола е с по-тънък глас.
+  honk(on, car) {
+    if (!this.on || !!this.hn === !!on) return;
+    const c = this.ctx,
+      t = c.currentTime;
+    if (!on) {
+      const { g, os, t0 } = this.hn,
+        end = Math.max(t, t0 + 0.16);
+      this.hn = null;
+      g.gain.setTargetAtTime(0, end, 0.025);
+      for (const o of os) o.stop(end + 0.25);
+      return;
+    }
+    const g = c.createGain(),
+      f = c.createBiquadFilter(),
+      base = car.snd.ev ? 415 : 470 - 75 * car.w;
+    f.type = 'lowpass';
+    f.frequency.value = 2600;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(car.snd.ev ? 0.2 : 0.13, t + 0.018);
+    f.connect(g);
+    g.connect(this.master);
+    const os = [1, 1.26].map(k => {
+      const o = c.createOscillator();
+      o.type = car.snd.ev ? 'triangle' : 'sawtooth';
+      o.frequency.value = base * k;
+      o.connect(f);
+      o.start(t);
+      return o;
+    });
+    this.hn = { g, os, t0: t };
+  }
+
   horn() {
     for (const f of [392, 466]) this.beep(f, 0.42, 0.045, 'sawtooth');
   }

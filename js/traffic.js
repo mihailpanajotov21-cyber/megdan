@@ -9,6 +9,8 @@ const MAX = 44,
   BEHIND = 46;
 const LANES = [6, 2, -2, -6]; // отляво надясно, м от средата
 const SPEED = [35, 31, 27, 23]; // обичайна скорост на лентата, м/с
+const HEAR = 150; // докъде се чува клаксонът, м
+const WAY = 3.1; // по-близо от това встрани кола ти е на пътя, м
 
 // Пресечена пирамида с правоъгълна основа: купе с наклонени стъкла
 function frustum(w0, l0, w1, l1, h, dz = 0) {
@@ -221,12 +223,69 @@ export class Traffic {
       t,
       c: new THREE.Color(COLORS[Math.floor(Math.random() * COLORS.length)]),
       to: lane,
+      lv: 0,
       wait: 3 + Math.random() * 14,
       sig: 0,
       brake: 0,
       hit: 0,
-      seen: false,
+      flee: 0,
+      react: 0,
+      quick: false,
+      off: 0,
     });
+  }
+
+  // Клаксон: колите на пътя ти търсят къде да се дръпнат, а съседните не влизат отпред
+  honk(me) {
+    for (const c of this.list) {
+      if (c.d < 0 || c.d > HEAR) continue;
+      c.wait = Math.max(c.wait, 2.5);
+      if (Math.min(Math.abs(LANES[c.lane] - me.l), Math.abs(LANES[c.to] - me.l), Math.abs(c.l - me.l)) > WAY) continue;
+      if (c.flee <= 0) c.react = 0.08 + Math.random() * 0.22; // докато шофьорът реагира
+      c.flee = 2.4;
+    }
+  }
+
+  // Кои коли пречат на c да мине в лента to
+  blockers(c, to) {
+    return this.list.filter(
+      o =>
+        o !== c &&
+        (o.lane === to || o.to === to || Math.abs(o.l - LANES[to]) < 2.6) &&
+        Math.abs(o.d - c.d) < (TYPES[o.t].L + TYPES[c.t].L) / 2 + 2.5 + Math.abs(o.v - c.v) * 0.5,
+    );
+  }
+
+  // Дръпва се от пътя: сменя лентата с мигач. Ако няма място, ускорява, а съседните отварят дупка.
+  yield(c, me) {
+    const gap = q => Math.abs(LANES[q] - me.l);
+    if (c.lane !== c.to) {
+      if (gap(c.to) < gap(c.lane) && !this.blockers(c, c.lane).length) c.to = c.lane; // тъкмо влизаше пред теб: връща се
+      c.sig = Math.min(c.sig, 0.05);
+      c.quick = true;
+      return;
+    }
+    if (gap(c.lane) > WAY) return;
+    const side = [c.lane - 1, c.lane + 1]
+      .filter(q => q >= 0 && q < 4 && gap(q) > gap(c.lane) + 1.5)
+      .map(q => ({ q, b: this.blockers(c, q) }))
+      .sort((a, b) => a.b.length - b.b.length || gap(b.q) - gap(a.q))[0];
+    if (!side) {
+      c.push = 14;
+      c.off = Math.sign(LANES[c.lane]) * 1.5;
+      c.quick = true;
+      return;
+    } // крайна лента: качва се на банкета
+    if (side.b.length) {
+      c.push = 14;
+      for (const o of side.b) o.push = o.d > c.d ? 16 : -12;
+      return;
+    }
+    c.to = side.q;
+    c.off = 0;
+    c.sig = 0.1;
+    c.quick = true;
+    c.wait = 6 + Math.random() * 10;
   }
 
   // d: разстояние от играча по пътя. Връща какво се е случило: { near, hit, crash }
@@ -262,9 +321,11 @@ export class Traffic {
             fv = o.v;
           }
         }
-      const want = front < 14 + c.v * 0.5 ? Math.min(c.v0, fv + (front - 9) * 0.4) : c.v0,
+      const v0 = c.v0 + (c.push || 0),
+        want = front < 14 + c.v * 0.5 ? Math.min(v0, fv + (front - 9) * 0.4) : v0,
         was = c.v;
-      c.v += clamp(want - c.v, -8 * dt, 2.5 * dt);
+      c.v += clamp(want - c.v, -8 * dt, (c.push > 0 ? 8 : 2.5) * dt);
+      c.push = 0;
       c.brake += ((c.v < was - 0.01 && want < c.v - 0.5 ? 1 : 0) - c.brake) * Math.min(1, dt * 8);
       // смяна на лента, винаги с мигач
       c.wait -= dt;
@@ -282,12 +343,23 @@ export class Traffic {
           c.sig = 1.3;
         }
       }
-      if (c.lane !== c.to) {
-        if (c.sig > 0) c.sig -= dt;
-        else {
-          const q = LANES[c.to] - c.l;
-          c.l += clamp(q, -1.7 * dt, 1.7 * dt);
-          if (Math.abs(q) < 0.1) c.lane = c.to;
+      if (c.flee > 0) {
+        c.flee -= dt;
+        if (c.react > 0) c.react -= dt;
+        else this.yield(c, me);
+      } else c.off = 0;
+      if (c.lane !== c.to && c.sig > 0) c.sig -= dt;
+      else if (c.lane !== c.to || c.lv || c.off || Math.abs(c.l - LANES[c.lane]) > 0.5) {
+        // плавно встрани, а при клаксон рязко
+        const q = LANES[c.to] + c.off - c.l,
+          m = c.quick ? 6.8 : 1.8,
+          a = (c.quick ? 20 : 2.6) * dt;
+        c.lv += clamp(clamp(q * (c.quick ? 3.4 : 1.1), -m, m) - c.lv, -a, a);
+        c.l += c.lv * dt;
+        if (Math.abs(q) < 0.12 && Math.abs(c.lv) < 0.5) {
+          c.lane = c.to;
+          c.lv = 0;
+          c.quick = false;
         }
       }
       const old = c.d;
@@ -382,8 +454,7 @@ export class Traffic {
         p = a.lerp(S.at(j, c.l, 0.03), t),
         T = TYPES[c.t],
         k = n[c.t]++;
-      const yw = c.lane !== c.to && c.sig <= 0 ? (LANES[c.to] - c.l > 0 ? 0.05 : -0.05) : 0;
-      E.set(-Math.atan((P.y[j] - P.y[i]) / STEP), P.h[i] + yw, -Math.atan(S.bank(i)));
+      E.set(-Math.atan((P.y[j] - P.y[i]) / STEP), P.h[i] + clamp(c.lv * 0.034, -0.17, 0.17), -Math.atan(S.bank(i)) + c.lv * 0.011);
       M.compose(p, Q.setFromEuler(E), one);
       const m = this.mesh[c.t];
       m.m.setMatrixAt(k, M);

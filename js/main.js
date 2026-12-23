@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { loadFleet, CARS, carOf, dropGeo } from './cars.js';
 import { STAGES, makePath } from './track.js';
 import { buildStage } from './stage.js';
-import { Play } from './play.js';
+import { Play, VIEWS } from './play.js';
 import { Hud, clock, outline } from './hud.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
@@ -70,7 +70,8 @@ const setQuality = () => {
   dpr = Math.min(REAL, QUAL[save.opt.q][0]);
   top = Math.min(REAL, 2.2);
 };
-const ratio = () => (play ? dpr : Math.min(REAL, QUAL[save.opt.q][2]));
+let menu = 1; // ако телефонът се мъчи в гаража, картината там става малко по-мека, но се върти гладко
+const ratio = () => (play ? dpr : Math.max(1, Math.min(REAL, QUAL[save.opt.q][2]) * menu));
 setQuality();
 
 const map = (x, y) => (rot ? [y, innerWidth - x] : [x, y - oy]);
@@ -154,7 +155,7 @@ function home() {
   hangUp();
   purses();
   plaza.show(save.car, tuneOf(save.car));
-  plaza.ang = -0.75;
+  plaza.face(-0.75);
   go('home');
 }
 $('h-solo').onclick = () => {
@@ -297,27 +298,36 @@ function garage(from) {
   garage.from = from;
   purses();
   go('garage');
-  plaza.ang = -0.85;
+  plaza.face(-0.85);
   gui.open();
 }
 {
-  let x0 = null,
-    a0 = 0;
+  // пръстът води колата, тя го следва плавно и се довърта, като го вдигнеш
+  let id = null,
+    x0 = 0;
   const g = $('garage');
   g.addEventListener('pointerdown', e => {
-    if (e.target !== g && !e.target.closest('header')) return;
-    if (e.target.closest('button')) return;
+    if (id !== null || e.target.closest('button') || (e.target !== g && !e.target.closest('header, #g-bars'))) return;
+    id = e.pointerId;
     x0 = map(e.clientX, e.clientY)[0];
-    a0 = plaza.ang;
-    plaza.held = true;
+    try {
+      g.setPointerCapture(id);
+    } catch {
+      /* стар браузър */
+    }
+    plaza.grab();
   });
-  addEventListener('pointermove', e => {
-    if (x0 !== null) plaza.ang = a0 - (map(e.clientX, e.clientY)[0] - x0) * 0.011;
+  g.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    const x = map(e.clientX, e.clientY)[0];
+    plaza.turn((x0 - x) * 0.011, e.timeStamp);
+    x0 = x;
   });
-  for (const n of ['pointerup', 'pointercancel'])
-    addEventListener(n, () => {
-      x0 = null;
-      if (plaza) plaza.held = false;
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    g.addEventListener(n, e => {
+      if (e.pointerId !== id) return;
+      id = null;
+      plaza.drop(e.timeStamp);
     });
 }
 
@@ -410,6 +420,29 @@ function settings() {
         ),
       ),
     );
+  rows.push(
+    row(
+      'Изглед',
+      'По време на каране се сменя и с бутона до паузата.',
+      seg(
+        [
+          [0, 'Близо'],
+          [1, 'Далече'],
+          [2, 'От капака'],
+          [3, 'От мястото'],
+        ],
+        o.view || 0,
+        v => {
+          o.view = v;
+          if (live) {
+            play.setView(v);
+            draw(0, performance.now());
+          }
+          put('view', v);
+        },
+      ),
+    ),
+  );
   rows.push(
     row(
       'Звук',
@@ -619,7 +652,8 @@ const hangUp = () => {
     n.close();
   }
 };
-const myCar = () => ({ car: save.car, tune: tuneOf(save.car) });
+const myCar = () => ({ car: save.car, tune: tuneOf(save.car), v: 3 }); // v: версия, за да се разбере, ако другият е със стара
+const RULES = { eq: 'Равни', real: 'Истински' }; // равни: двете коли са с класа на по-бързата, частите не важат
 
 async function duo(msg = '') {
   end();
@@ -659,7 +693,7 @@ async function duo(msg = '') {
   );
   duoView(
     ...note,
-    el('p', '', 'Единият прави стая и казва кода на другия. На пистата сте само двамата, а подобренията не важат: колите са равни.'),
+    el('p', '', 'Единият прави стая и казва кода на другия. На пистата сте само двамата. Който прави стаята, избира дали колите да са равни.'),
     w,
     row(
       'Твоята кола',
@@ -743,10 +777,13 @@ function signal(e, d, t) {
   if (e === 'busy') return duo('В тази стая вече сте двама.');
   if (e === 'full') return duo('Сървърът е пълен. Пробвай след малко.');
   if (e === 'pair') {
-    duel = { host: d.you === 0, foe: null, stage: save.opt.duo || 'yazovira' };
+    duel = { host: d.you === 0, foe: null, stage: save.opt.duo || 'yazovira', rule: (d.you === 0 && save.opt.rule) || 'eq' };
     net.send('car', myCar());
     net.sync();
-    if (duel.host) net.send('pick', duel.stage);
+    if (duel.host) {
+      net.send('pick', duel.stage);
+      net.send('rule', duel.rule);
+    }
     snd.coins();
     return lobby();
   }
@@ -769,6 +806,9 @@ function signal(e, d, t) {
     if (mode === 'duo') lobby();
   } else if (k === 'pick') {
     duel.stage = v;
+    if (mode === 'duo') lobby();
+  } else if (k === 'rule') {
+    duel.rule = v === 'real' ? 'real' : 'eq';
     if (mode === 'duo') lobby();
   } else if (k === 'race') {
     duel.stage = v;
@@ -809,15 +849,27 @@ function lobby() {
   }
   const f = el('div', 'inline');
   f.append(el('p', 'vs', `Ти: ${carOf(save.car).name}. Другият: ${foe}.`));
+  if (duel.foe && !duel.foe.v) f.append(el('p', '', 'Другият е със стара версия. Нека затвори играта и пак да я отвори.'));
   if (h) {
     const b = btn('go red', 'Карай', () => {
-      full();
-      net.send('race', duel.stage);
-      startDuel();
-    });
+        full();
+        net.send('rule', duel.rule);
+        net.send('race', duel.stage);
+        startDuel();
+      }),
+      w = el('div', 'fld rule');
+    w.append(
+      el('span', '', duel.rule === 'eq' ? 'Коли: никой няма предимство' : 'Коли: по-скъпата е по-бърза'),
+      seg(Object.entries(RULES), duel.rule, v => {
+        duel.rule = save.opt.rule = v;
+        store();
+        net.send('rule', v);
+        lobby();
+      }),
+    );
     b.disabled = !duel.foe;
-    f.append(b);
-  } else f.append(el('p', '', 'Другият избира трасето и пуска.'));
+    f.append(w, b);
+  } else f.append(el('p', '', `Другият избира трасето и пуска. ${duel.rule === 'eq' ? 'Колите са равни.' : 'По-скъпата кола е по-бърза.'}`));
   const at = $('duo-rows').querySelector('.strip')?.scrollLeft;
   duoView(box, f);
   const on = box.querySelector('[aria-pressed=true]');
@@ -829,7 +881,13 @@ async function startDuel() {
   Object.assign(duel, { foeReady: false, meReady: false, meAgain: false, foeAgain: false });
   const D = duel,
     st = stageOf(D.stage);
-  if (!(await prepare(st, S => new Play(ctx(), S, { net, slot: D.host ? 0 : 1, rival: D.foe, ...myCar() })))) return;
+  if (
+    !(await prepare(
+      st,
+      S => new Play(ctx(), S, { net, slot: D.host ? 0 : 1, rival: D.foe, rule: D.rule, up: upOf(save.car), view: save.opt.view, ...myCar() }),
+    ))
+  )
+    return;
   $('w-t').textContent = st.name;
   $('w-s').textContent = 'Чакам другия да зареди.';
   $('w-b').style.transform = 'scaleX(1)';
@@ -864,8 +922,8 @@ const TIPS = [
   'Натисни газта точно на „Давай!“ и тръгваш първи.',
   'Залепи се зад друга кола: въздушната струя те дърпа и пълни вихъра.',
 ];
-const KEYTIPS = ['Стрелките завиват, нагоре е газ, надолу е спирачка. Shift пуска вихъра.', ...TIPS.slice(1)];
-const ROADTIP = 'Минавай на косъм покрай колите: точките растат и вихърът се пълни. Тежък удар е край.';
+const KEYTIPS = ['Стрелките завиват, нагоре е газ, надолу е спирачка. Shift пуска вихъра, V сменя изгледа.', ...TIPS.slice(1)];
+const ROADTIP = 'Свирни с клаксона и колите пред теб се дръпват. Минеш ли на косъм, точките растат и вихърът се пълни. Тежък удар е край.';
 
 const ctx = () => ({
   fleet,
@@ -919,7 +977,13 @@ async function prepare(st, make) {
 async function start() {
   const o = save.opt,
     st = o.mode === 'traffic' ? stageOf('magistralata') : stageOf(o.stage[o.mode]);
-  if (!(await prepare(st, S => new Play(ctx(), S, { car: save.car, tune: tuneOf(save.car), up: upOf(save.car), rivals: o.riv, lvl: o.lvl })))) return;
+  if (
+    !(await prepare(
+      st,
+      S => new Play(ctx(), S, { car: save.car, tune: tuneOf(save.car), up: upOf(save.car), rivals: o.riv, lvl: o.lvl, view: o.view }),
+    ))
+  )
+    return;
   play.best = save.rec[st.id]?.score || 0;
   input.clear();
   hud.open(play, o.mode === 'traffic' ? (save.rec[st.id]?.score ? '' : ROADTIP) : (touched ? TIPS : KEYTIPS)[save.races - 1] || '');
@@ -938,6 +1002,7 @@ function pause() {
   if (mode !== 'race') return;
   go('pause');
   input.clear();
+  snd.honk(false);
   $('p-again').hidden = !!play?.net;
   $('p-n').textContent = play?.net ? 'Другият кара, играта не спира.' : '';
   if (!play?.net) snd.ctx?.suspend?.();
@@ -950,7 +1015,26 @@ function resume() {
   snd.ctx?.resume?.();
   last = performance.now();
 }
-$('r-pause').onclick = pause;
+function nextView() {
+  if (mode !== 'race' || !play) return;
+  play.setView((save.opt.view = ((save.opt.view || 0) + 1) % VIEWS.length));
+  hud.say(VIEWS[save.opt.view], 1.3);
+  snd.tick();
+  store();
+}
+// С палец върху газта браузърът не праща click за втория пръст, затова бутоните на пистата хващат самото докосване
+for (const [id, fn] of [
+  ['r-pause', pause],
+  ['r-view', nextView],
+]) {
+  $(id).addEventListener('pointerdown', e => {
+    e.preventDefault();
+    fn();
+  });
+  $(id).onclick = e => {
+    if (!e.detail) fn();
+  }; // само от клавиатура
+}
 $('p-on').onclick = resume;
 $('p-set').onclick = () => {
   snd.ctx?.resume?.();
@@ -1093,6 +1177,7 @@ addEventListener('keydown', e => {
       }
     }
     if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) pause();
+    if ((e.code === 'KeyV' || e.code === 'KeyC') && !e.repeat) nextView();
   } else if (e.repeat) return;
   else if (e.code === 'Escape') {
     if (mode === 'pause') resume();
@@ -1141,6 +1226,17 @@ function adapt(ms) {
     size();
   }
 }
+function adaptMenu(ms) {
+  if (ms > 90 || save.opt.q !== 'auto') return;
+  adaptMenu.s = (adaptMenu.s || 0) + ms;
+  if ((adaptMenu.n = (adaptMenu.n || 0) + 1) < 50) return;
+  const a = adaptMenu.s / adaptMenu.n;
+  adaptMenu.s = adaptMenu.n = 0;
+  if (a > 21 && menu > 0.45) {
+    menu *= 0.85;
+    size();
+  }
+}
 function draw(dt, now) {
   if (ratio.now !== ratio()) size();
   if (play) {
@@ -1166,16 +1262,24 @@ function loop(now) {
   const still = mode === 'pause' || (mode === 'settings' && play);
   if (mode === 'load' || mode === 'wait' || (still && !play?.net)) return;
   if (mode === 'race' || still) {
-    if (mode === 'race') input.read(now);
-    if (mode === 'race' && input.pad.start) {
-      pause();
-      return;
+    if (mode === 'race') {
+      input.read(now);
+      if (input.pad.start) {
+        pause();
+        return;
+      }
+      if (input.pad.view && !loop.pv) nextView();
+      loop.pv = input.pad.view;
     }
+    snd.honk(mode === 'race' && input.out.h && !play.me.r.done, play.me.r.c);
     adapt(ms);
     draw(dt, now);
     hud.update(now, dt);
     if (play.ended) result();
-  } else draw(dt, now);
+  } else {
+    adaptMenu(ms);
+    draw(dt, now);
+  }
 }
 
 (async () => {

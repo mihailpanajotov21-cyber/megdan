@@ -1,7 +1,7 @@
 // Гаражът: площадката с колата и панелът за смяна на вида
 import * as THREE from 'three';
 import { makeWorld } from './world.js';
-import { CARS, carOf, makeCar, dropGeo, FINS, STRIPES, STICKERS, drawSticker } from './cars.js';
+import { CARS, carOf, kmh, makeCar, dropGeo, FINS, STRIPES, STICKERS, drawSticker } from './cars.js';
 import { shade } from './fx.js';
 import { clamp } from './race.js';
 import { save, store, admin, money, can, pay, owns, own, tuneOf, upOf } from './store.js';
@@ -40,8 +40,40 @@ export class Plaza {
     g.rotation.x = -Math.PI / 2;
     s.add(g);
     this.cam = new THREE.PerspectiveCamera(34, 2, 0.1, 9500);
-    this.ang = -0.75;
-    this.drag = 0;
+    this.face(-0.75);
+  }
+
+  // Въртене с пръст: goal е накъде води пръстът, колата го догонва, а vel остава, като го вдигнеш
+  face(a) {
+    this.ang = this.goal = a;
+    this.vel = this.rest = 0;
+  }
+  grab() {
+    this.held = true;
+    this.goal = this.ang;
+    this.trail = [];
+  }
+  turn(d, t) {
+    this.goal += d;
+    this.trail.push([t, this.goal]);
+    if (this.trail.length > 14) this.trail.shift();
+  }
+  drop(t) {
+    this.held = false;
+    this.rest = 2.4;
+    const k = this.trail.filter(q => t - q[0] < 110),
+      a = k[0],
+      b = k[k.length - 1]; // колко бързо е бил пръстът в последната десета
+    this.vel = k.length > 1 ? clamp((b[1] - a[1]) / Math.max(0.016, (b[0] - a[0]) / 1000), -9, 9) : 0;
+  }
+  roll(dt, idle) {
+    if (this.held) {
+      this.ang += (this.goal - this.ang) * (1 - Math.exp(-dt * 24));
+      return;
+    }
+    this.rest = Math.max(0, this.rest - dt); // постоява, както си я оставил, после пак тръгва сама
+    this.vel += ((this.rest ? 0 : idle) - this.vel) * (1 - Math.exp(-dt * (this.rest ? 2.6 : 1.2)));
+    this.ang += this.vel * dt;
   }
 
   // Слага кола на площадката; същата кола само сменя вида си
@@ -69,7 +101,7 @@ export class Plaza {
     const c = this.cam,
       as = W / H,
       d = mode === 'home' ? 6.9 : 7.6;
-    if (!this.held && !calm) this.ang += dt * (mode === 'home' ? 0.1 : 0.22);
+    this.roll(dt, calm ? 0 : mode === 'home' ? 0.1 : 0.22);
     this.pop = Math.max(0, (this.pop || 0) - dt * 2.6);
     c.fov = clamp(46 - as * 6, 30, 40);
     c.aspect = as;
@@ -179,10 +211,10 @@ const RIMN = {
 const PRICE = { paint: 100, rim: 500, rimC: 80, cal: 60, strC: 60, num: 100, part: [800, 1600, 2600] };
 const PART = { e: ['Двигател', 'Ускорение и максимална скорост'], t: ['Гуми', 'Сцепление в завоите и при спиране'] };
 const BARS = [
-  ['a', 'Ускорение', c => (c.a - 11) / 5],
-  ['v', 'Максимална', c => (c.v - 70) / 24],
-  ['g', 'Завои', c => (c.g - 1.12) / 0.3],
-  ['o', 'Мокро и чакъл', c => c.o],
+  ['a', 'Ускорение', c => (c.a - 11.2) / 5.8],
+  ['v', 'Скорост', c => (c.v - 78) / 20],
+  ['g', 'Завои', c => (c.g - 1.2) / 0.34],
+  ['o', 'Мокро и чакъл', c => (c.o - 0.2) / 0.6],
 ];
 
 export class GarageUI {
@@ -427,8 +459,9 @@ export class GarageUI {
       ...BARS.map(([k, n, f]) => {
         const r = el('div', '', ''),
           i = el('i'),
-          up = k === 'a' || k === 'v' ? 1 + 0.02 * u.e : k === 'g' ? 1 + 0.02 * u.t : 1;
+          up = k === 'a' ? 1 + 0.02 * u.e : k === 'v' ? 1 + 0.01 * u.e : k === 'g' ? 1 + 0.02 * u.t : 1;
         r.append(el('span', '', n), i);
+        if (k === 'v') r.append(el('b', '', `${kmh(c, u.e)} км/ч`));
         i.style.setProperty('--v', clamp(f({ ...c, [k]: c[k] * up }), 0.06, 1));
         return r;
       }),
@@ -447,7 +480,7 @@ export class GarageUI {
           b = el('button', 'carrow', k.name),
           s = el('span', '', has ? (save.car === k.id ? 'караш я' : 'твоя') : '');
         if (!has) s.append(el('i', 'coin'), money(k.price));
-        b.append(s);
+        b.append(el('em', '', `${kmh(k, has ? upOf(k.id).e : 0)} км/ч`), s);
         b.setAttribute('aria-pressed', k.id === id);
         b.onclick = () => {
           this.id = k.id;
@@ -598,7 +631,7 @@ export class GarageUI {
         };
         L.push(b);
       }
-    if (this.tab === 'parts') L.push(el('p', 'lbl', 'Онлайн подобренията не важат, там колите са равни.'));
+    if (this.tab === 'parts') L.push(el('p', 'lbl', 'Онлайн частите важат само когато сте избрали „Истински“.'));
     P.replaceChildren(...L);
     if (same) P.scrollTop = keep;
     this.foot();
