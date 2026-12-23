@@ -158,7 +158,7 @@ export const STAGES = [
     id: 'kaliakra',
     mode: 'race',
     name: 'Калиакра',
-    sub: 'Прави край морето и силен вятър.',
+    sub: 'Дълги прави край морето.',
     seed: 7,
     turns: 6,
     a: [24, 74],
@@ -177,7 +177,7 @@ export const STAGES = [
     id: 'defileto',
     mode: 'race',
     name: 'Дефилето',
-    sub: 'Дъжд, локви и хлъзгав път.',
+    sub: 'Дъжд и хлъзгав път.',
     seed: 399,
     turns: 17,
     a: [40, 108],
@@ -196,7 +196,7 @@ export const STAGES = [
     id: 'okolovrastno',
     mode: 'race',
     name: 'Околовръстното',
-    sub: 'Нощ, дупки и пълна газ.',
+    sub: 'Нощ и пълна газ.',
     seed: 5,
     turns: 7,
     a: [30, 86],
@@ -454,38 +454,14 @@ export function clash(P) {
   return m;
 }
 
-// Предмети по пътя. k: v вихрушка, d дупка, l локва, p порив
+// Вихрушките по пътя, по една на място
 export function makeThings(P, c) {
   const R = rng(c.seed * 31 + 9),
     h = P.w / 2,
-    T = [],
-    cl = (v, a, b) => Math.max(a, Math.min(b, v));
-  const a0 = P.line * STEP,
-    z = P.closed ? P.len - 60 : P.end * STEP;
-  const add = (k, s, l, o) => T.push({ k, s, l, i: Math.round(s / STEP), len: 3, got: 0, hit: 0, ...o });
-  if (c.mode !== 'traffic') {
-    for (let s = a0 + (P.closed ? 190 : 300); s < z - (P.closed ? 60 : 200); s += (P.closed ? 330 : 290) + R() * 150) {
-      const l = (R() * 2 - 1) * (h - 2),
-        q = l > 0 ? l - 4.3 - R() * 1.4 : l + 4.3 + R() * 1.4;
-      add('v', s, l);
-      add('v', s + 16, cl(q, 1.6 - h, h - 1.6));
-    }
-  }
-  const free = (s, l, d) => T.every(t => t.k !== 'v' || Math.abs(t.s - s) > d || Math.abs(t.l - l) > 2.6);
-  if (c.id === 'okolovrastno')
-    for (let s = a0 + 360; s < z - 160; s += 95 + R() * 120) {
-      const n = R() < 0.35 ? 2 : 1;
-      for (let j = 0; j < n; j++) {
-        const l = (R() * 2 - 1) * (h - 1.6),
-          q = s + j * (14 + R() * 10);
-        if (free(q, l, 26)) add('d', q, l, { r: 0.55 + R() * 0.45 });
-      }
-    }
-  if (c.id === 'defileto')
-    for (let s = a0 + 240; s < z - 140; s += 120 + R() * 130) {
-      const l = (R() * 2 - 1) * (h - 1.7);
-      if (free(s, l, 18)) add('l', s, l, { r: 1.3 + R() * 0.8, len: 3.4 + R() * 2.4 });
-    }
-  if (c.id === 'kaliakra') for (let s = a0 + 430; s < z - 300; s += 420 + R() * 170) add('p', s, 0, { len: 62 + R() * 26, dir: R() < 0.5 ? -1 : 1 });
-  return T.sort((p, q) => p.s - q.s);
+    T = [];
+  if (c.mode === 'traffic') return T;
+  const z = P.closed ? P.len - 120 : P.end * STEP - 200;
+  for (let s = P.line * STEP + (P.closed ? 190 : 300); s < z; s += (P.closed ? 330 : 290) + R() * 150)
+    T.push({ s, l: (R() * 2 - 1) * (h - 2), i: Math.round(s / STEP), got: 0 });
+  return T;
 }

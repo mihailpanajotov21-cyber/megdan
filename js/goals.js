@@ -83,7 +83,7 @@ export const DAYS = [
   TOP3('predela'),
   ROAD('near', 10, n => t('Размини се на косъм {0} пъти в едно каране между колите', n)),
   WIN('yazovira'),
-  SPIN('okolovrastno', 5),
+  SPIN('okolovrastno', 4),
   ROAD('dist', 4, n => t('Измини {0} км в едно каране между колите', n)),
   TOP3('kaliakra'),
   DRIFT('letishte', 15),
@@ -92,7 +92,7 @@ export const DAYS = [
   WALL('kaliakra'),
   ROAD('score', 6000, n => t('Събери {0} точки в едно каране между колите', money(n))),
   TOP3('karierata'),
-  SPIN('yazovira', 8),
+  SPIN('yazovira', 5),
   WIN('predela'),
   ROAD('near', 14, n => t('Размини се на косъм {0} пъти в едно каране между колите', n)),
   TOP3('defileto'),
@@ -211,10 +211,33 @@ export class Watch {
 
 // ---------------------------------------------------------------- купи
 export const POINTS = [10, 8, 6, 5, 4, 3, 2, 1];
+// Съперниците карат винаги едни и същи коли, каквато и да е твоята: със суперкола златната е битка, с безплатна е почти невъзможна.
+// lvl: нивото им от LEVELS в ai.js; cars: колите им, по една на съперник за цялата купа
 export const CUPS = [
-  { id: 'bronze', name: 'Бронзова купа', lvl: 0, prize: 1500, st: ['yazovira', 'kaliakra', 'letishte', 'predela'] },
-  { id: 'silver', name: 'Сребърна купа', lvl: 1, prize: 3000, st: ['okolovrastno', 'karierata', 'predela', 'yazovira'] },
-  { id: 'gold', name: 'Златна купа', lvl: 2, prize: 6000, st: ['defileto', 'letishte', 'koncheto', 'karierata'] },
+  {
+    id: 'bronze',
+    name: 'Бронзова купа',
+    lvl: 3,
+    prize: 1500,
+    st: ['yazovira', 'kaliakra', 'letishte', 'predela'],
+    cars: ['glarus', 'sharkolia', 'tenekiata', 'donka', 'krivets', 'petrohan', 'vihren'],
+  },
+  {
+    id: 'silver',
+    name: 'Сребърна купа',
+    lvl: 4,
+    prize: 3000,
+    st: ['okolovrastno', 'karierata', 'predela', 'yazovira'],
+    cars: ['sokol', 'smyana', 'tok', 'trakia', 'glarus', 'sharkolia', 'tenekiata'],
+  },
+  {
+    id: 'gold',
+    name: 'Златна купа',
+    lvl: 5,
+    prize: 6000,
+    st: ['defileto', 'letishte', 'koncheto', 'karierata'],
+    cars: ['musala', 'hala', 'zmey', 'brasnach', 'sokol', 'smyana', 'tok'],
+  },
 ];
 const RIV = 7;
 export const cupOf = id => CUPS.find(c => c.id === id) || CUPS[0];

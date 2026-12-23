@@ -41,7 +41,7 @@ const V3 = THREE.Vector3,
 
 export class Play {
   // G: { fleet, snd, input, hud, calm, buzz }; o: { car, tune, up, rivals, lvl }
-  // o.view: изглед от VIEWS; за купа o.who кои са съперниците и o.pace колко е бърз всеки
+  // o.view: изглед от VIEWS; за купа o.who кои са съперниците, o.cars с какви коли и o.pace колко е бърз всеки
   // онлайн: o.net е връзката, o.rival { car, tune } е другият играч, o.slot е мястото ми на решетката, o.rule: eq равни или real истински
   constructor(G, S, o) {
     this.G = G;
@@ -87,7 +87,7 @@ export class Play {
     }
     const n = this.traffic ? 0 : o.rivals,
       names = o.who ? o.who.map(i => NAMES[i]) : shuffle([...NAMES]);
-    rivalsFor(o.car, n, c => G.fleet.by[c.id]).forEach((c, i) =>
+    (o.cars ? o.cars.map(carOf) : rivalsFor(o.car, n, c => G.fleet.by[c.id])).forEach((c, i) =>
       this.add(c.id, i, { name: tr(names[i]), suit: SUITS[i % SUITS.length], lod: true, cls: c.cls }),
     );
     if (o.pace)
@@ -127,7 +127,6 @@ export class Play {
       me: !!o.me,
       roll: 0,
       pit: 0,
-      jolt: 0,
       pos: new V3(),
       yaw: r.h,
       px: r.x,
@@ -184,10 +183,6 @@ export class Play {
       }
       r.rev = !go ? (k.me ? r.inp.g * 0.9 : 0.5 + 0.5 * Math.sin(this.t * 6 + r.bit)) : 0;
       r.step(dt, { go: go || !!this.traffic, hands: k.me, rubber: k.me || !go ? 0 : rubber(r, me, lvl) });
-      if (k.me && k.r.spun) {
-        r.spun = false;
-        hud.say(tr('Завъртя се!'), 1);
-      }
       if (k.me && r.saved) {
         r.saved = false;
         hud.say(tr('Обратно на пътя'), 1.1);
@@ -199,7 +194,7 @@ export class Play {
         const e = things(k.r, this.S, dt);
         if (e) {
           this.thing(k, e);
-          if (this.net && e.k === 'v') this.net.send('v', this.S.things.indexOf(e));
+          if (this.net) this.net.send('v', this.S.things.indexOf(e));
         }
       }
       for (const t of this.S.things)
@@ -334,72 +329,28 @@ export class Play {
     if (!this.foe.r.done) this.over = 2.6; // ако той вече е финиширал, ти си караш докрай
   }
 
-  // Вихрушка, дупка, локва или порив
+  // Взета вихрушка
   thing(k, e) {
     const m = k.r,
-      { snd, hud } = this.G,
-      S = Math.sin(m.rh),
-      C = Math.cos(m.rh),
       d = this.dust;
-    if (e.k === 'v') {
-      e.o.visible = false;
-      for (let i = 0; i < 10; i++)
-        d.add(
-          m.x + (rnd() - 0.5) * 2.4,
-          m.y + rnd() * 2,
-          m.z + (rnd() - 0.5) * 2.4,
-          m.vx * 0.8 + (rnd() - 0.5) * 8,
-          1 + rnd() * 4,
-          m.vz * 0.8 + (rnd() - 0.5) * 8,
-          0,
-          0,
-          1.1,
-        );
-      if (k.me) {
-        snd.pick();
-        hud.got();
-        if (this.watch) this.watch.s.pick++;
-      }
-    } else if (e.k === 'd') {
-      this.S.knock?.(e, m.vx, m.vz);
-      k.jolt = 1;
-      for (let i = 0; i < 8; i++)
-        d.add(
-          m.x + (rnd() - 0.5) * 1.6,
-          m.y + 0.2,
-          m.z + (rnd() - 0.5) * 1.6,
-          m.vx * 0.5 + (rnd() - 0.5) * 5,
-          1 + rnd() * 3,
-          m.vz * 0.5 + (rnd() - 0.5) * 5,
-          0,
-          1,
-          1,
-        );
-      if (k.me) {
-        snd.hit(0.45);
-        this.cam.shake = Math.max(this.cam.shake, 0.55);
-        hud.say(tr('Дупка!'), 0.7);
-      }
-    } else if (e.k === 'l') {
-      for (let i = 0; i < 22; i++) {
-        const s = i % 2 ? 1 : -1;
-        d.add(
-          m.x + C * s * 0.8,
-          m.y + 0.15,
-          m.z - S * s * 0.8,
-          m.vx * 0.55 + C * s * (3 + rnd() * 6),
-          2 + rnd() * 4,
-          m.vz * 0.55 - S * s * (3 + rnd() * 6),
-          0,
-          0,
-          1.5,
-        );
-      }
-      if (k.me) {
-        snd.splash();
-        hud.say(tr('Локва'), 0.6);
-      }
-    } else if (k.me) hud.say(e.dir > 0 ? tr('Порив отдясно') : tr('Порив отляво'), 1.3);
+    e.o.visible = false;
+    for (let i = 0; i < 10; i++)
+      d.add(
+        m.x + (rnd() - 0.5) * 2.4,
+        m.y + rnd() * 2,
+        m.z + (rnd() - 0.5) * 2.4,
+        m.vx * 0.8 + (rnd() - 0.5) * 8,
+        1 + rnd() * 4,
+        m.vz * 0.8 + (rnd() - 0.5) * 8,
+        0,
+        0,
+        1.1,
+      );
+    if (k.me) {
+      this.G.snd.pick();
+      this.G.hud.got();
+      if (this.watch) this.watch.s.pick++;
+    }
   }
 
   // Случки между колите на магистралата
@@ -542,9 +493,8 @@ export class Play {
       c.root.rotation.set(-Math.atan(sf), h, Math.atan(sl));
       k.roll += (-clamp(m.ay / 26, -1, 1) * 0.055 - k.roll) * Math.min(1, dt * 8);
       k.pit += (clamp(-m.ax * 0.003, -0.034, 0.05) - k.pit) * Math.min(1, dt * 7);
-      k.jolt = Math.max(0, k.jolt - dt * 3.4);
       c.body.rotation.set(-k.pit, 0, k.roll);
-      c.body.position.y = Math.sin(k.jolt * 9.4) * k.jolt * 0.09 + (m.off ? (rnd() - 0.5) * 0.025 * Math.min(1, v / 20) : 0);
+      c.body.position.y = m.off ? (rnd() - 0.5) * 0.025 * Math.min(1, v / 20) : 0;
       c.setSteer(clamp((m.steer * 0.4) / (1 + v * 0.012) - clamp(m.b, -0.6, 0.6) * 0.95, -0.62, 0.62));
       c.spin(m.vf * dt);
       c.brake(m.brk > 0.2 ? 1 : 0);
@@ -689,7 +639,7 @@ export class Play {
     cam.fov = c.fov;
   }
 
-  // Изглед от небето: като дрон над колата. Гледа накъдето отива пътят, а колкото по-бързо караш, толкова повече се вдига и изостава, за да се вижда напред
+  // Изглед от небето: като дрон зад колата и високо над нея. Гледа накъдето отива пътят, а колкото по-бързо караш, толкова повече се вдига и изостава, за да се вижда напред
   sky(dt, kv) {
     const k = this.me,
       m = k.r,
@@ -701,12 +651,11 @@ export class Play {
     const to = P.h[P.at(m.i + Math.round((8 + Math.max(0, m.sp) * 0.42) / STEP))];
     c.sky = c.sky === undefined ? to : c.sky + wrapA(to - c.sky) * Math.min(1, dt * 3);
     c.up = c.up === undefined ? kv : c.up + (kv - c.up) * Math.min(1, dt * 1.6);
-    // наклонът е такъв, че колата да стои под средата на екрана, над скоростта
+    // колата стои под средата на екрана, над скоростта: погледът е с .2 рад по-нагоре от нея
     const u = c.up,
-      H = 17 + u * 12 + e * 14,
-      tilt = 0.98 - u * 0.35 + e * 0.25,
-      D = H / Math.tan(tilt + 0.22),
-      L = H / Math.tan(tilt) - D,
+      D = 12.5 + u * 6.5 + e * 4,
+      H = 7.8 + u * 3.2 + e * 9,
+      L = H / Math.tan(Math.atan2(H, D) - 0.2) - D,
       s = Math.sin(c.sky),
       q = Math.cos(c.sky),
       sk = c.shake * 0.25,

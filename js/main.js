@@ -1,6 +1,6 @@
 // Мегдан: екрани, меню, цикъл на играта
 import * as THREE from 'three';
-import { loadFleet, CARS, carOf, dropGeo } from './cars.js';
+import { loadFleet, CARS, carOf, kmh, dropGeo } from './cars.js';
 import { STAGES, makePath } from './track.js';
 import { buildStage } from './stage.js';
 import { Play, VIEWS, NAMES } from './play.js';
@@ -398,7 +398,7 @@ function cupCard(c) {
   win.append(el('i', 'coin'), t('{0} за първо място', money(c.prize)));
   tx.append(
     el('b', '', t(c.name)),
-    el('span', '', t('Съперниците карат като „{0}“.', t(LEVELS[c.lvl]))),
+    el('span', '', t('Съперниците карат коли до {0} км/ч.', Math.max(...c.cars.map(id => kmh(carOf(id)))))),
     win,
     el(
       'em',
@@ -1279,8 +1279,12 @@ async function prepare(st, make, sub) {
   const n = go.n,
     stale = () => n !== go.n;
   await new Promise(r => setTimeout(r, 60));
-  // вторият файл се чака само ако в него е моята кола, джантите ѝ или колата на другия
-  if ([save.car, tuneOf(save.car).rim, duel?.foe?.car, duel?.foe?.tune.rim].some(id => carOf(id)?.two))
+  // вторият файл се чака само ако в него е моята кола, джантите ѝ, колата на другия или на съперник за купата
+  if (
+    [save.car, tuneOf(save.car).rim, duel?.foe?.car, duel?.foe?.tune.rim, ...(o.mode === 'cup' && !duel ? cupOf(o.stage.cup).cars : [])].some(
+      id => carOf(id)?.two,
+    )
+  )
     await allCars(f => {
       if (!stale()) bar(f * 0.5);
     });
@@ -1323,6 +1327,7 @@ async function start() {
           view: o.view,
           who: q?.who,
           pace: q?.pace,
+          cars: c?.cars,
         }),
       c && t('{0}, трасе {1} от {2}', t(c.name), q.i + 1, c.st.length),
     ))

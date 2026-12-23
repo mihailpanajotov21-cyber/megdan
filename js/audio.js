@@ -214,9 +214,6 @@ export class Sound {
     s.start(t, Math.random());
     s.stop(t + d + 0.05);
   }
-  splash() {
-    this.sweep(2600, 500, 0.5, 0.55, 0.34);
-  }
   whoosh() {
     this.sweep(320, 2600, 1.4, 0.7, 0.3);
   }

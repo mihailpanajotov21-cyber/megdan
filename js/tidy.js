@@ -40,7 +40,8 @@ export function tidy() {
   for (const c of CARS) {
     if (save.tune[c.id]) save.tune[c.id] = tidyTune(save.tune[c.id]);
     if (save.own[c.id] && !Array.isArray(save.own[c.id])) save.own[c.id] = [];
-    if (save.up[c.id]) save.up[c.id] = { e: int(save.up[c.id].e, 0, 3, 0), t: int(save.up[c.id].t, 0, 3, 0) };
+    const u = save.up[c.id];
+    if (u) save.up[c.id] = { e: int(u.e, 0, 3, 0), t: int(u.t, 0, 3, 0), b: int(u.b, 0, 3, save.adm.includes(c.id) ? 3 : 0) }; // спирачките дойдоха по-късно: отключеното от админ ги получава
   }
   for (const k in save.rec)
     for (const n of ['time', 'lap', 'score'])

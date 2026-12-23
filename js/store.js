@@ -115,7 +115,7 @@ export const owns = (id, what) => (save.own[id] || []).includes(what);
 export function own(id, what) {
   if (!owns(id, what)) (save.own[id] ||= []).push(what);
 }
-export const upOf = id => ({ e: 0, t: 0, ...(save.up[id] || {}) });
+export const upOf = id => ({ e: 0, t: 0, b: 0, ...(save.up[id] || {}) });
 
 // --- админ парола: пази се само отпечатък (PBKDF2), не самата парола
 const AK = 'megdan2.admin',
