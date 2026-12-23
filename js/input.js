@@ -92,10 +92,10 @@ export class Input {
       st = this.opt.steer,
       tilt = st === 'tilt' && this.tiltOn;
     return {
-      arrows: { x: sl + 14 * u, y: B - 128 * u, w: 236 * u, h: 128 * u },
-      gas: { x: R - 124 * u, y: B - 148 * u, w: 124 * u, h: 148 * u },
-      both: { x: R - 170 * u, y: B - 118 * u, w: 46 * u, h: 118 * u },
-      brake: { x: R - 270 * u, y: B - 112 * u, w: 100 * u, h: 112 * u },
+      arrows: { x: sl + 14 * u, y: B - 128 * u, w: 280 * u, h: 128 * u }, // между двете има празно: 20% от ширината
+      gas: { x: R - 118 * u, y: B - 148 * u, w: 118 * u, h: 148 * u },
+      both: { x: R - 206 * u, y: B - 132 * u, w: 88 * u, h: 132 * u }, // двата педала наведнъж: плъзгане
+      brake: { x: R - 302 * u, y: B - 112 * u, w: 96 * u, h: 112 * u },
       boost: { x: R - 214 * u, y: B - 214 * u, w: 214 * u, h: 58 * u },
       wheel: { x: sl + 122 * u, y: B - 90 * u, r: 92 * u },
       flash: tilt
@@ -190,7 +190,11 @@ export class Input {
           }
           s = clamp(((p.x0 - p.x) / (72 * u)) * sens, -1, 1);
         } else if (this.opt.steer !== 'tilt' || !this.tiltOn) {
-          s = p.x < z.arrows.x + z.arrows.w / 2 ? 1 : -1;
+          // в празното между стрелките остава последната посока, за да не се сменя без да искаш
+          const a = z.arrows,
+            q = (p.x - a.x) / a.w - 0.5;
+          if (!p.dir || Math.abs(q) > 0.1) p.dir = q < 0 ? 1 : -1;
+          s = p.dir;
           d = 1;
           this.held[s > 0 ? 'l' : 'r'] = true;
         }

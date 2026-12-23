@@ -305,8 +305,8 @@ const EN = {
   'Другият финишира': 'Your opponent finished',
   'Връзката с другия се губи': 'Losing your opponent’s signal',
   'Точен старт': 'Perfect start',
-  'Вляво завиваш, вдясно даваш газ. Раираната ивица натиска и двата педала: така се плъзгаш в завой.':
-    'Steer on the left, gas on the right. The striped strip presses both pedals: that is how you drift.',
+  'Дръж „Плъзгане“ и стрелката навътре: колата минава завоя, без да пускаш газта.':
+    'Hold “Drift” and the arrow into the corner: the car goes round without lifting off the gas.',
   'Вихрушките по пътя пълнят вихъра. Плъзгането също.': 'Whirlwinds on the road fill your Vortex. So does drifting.',
   'Натисни газта точно на „Давай!“ и тръгваш първи.': 'Press the gas right on “Go!” to launch ahead.',
   'Залепи се зад друга кола: въздушната струя те дърпа и пълни вихъра.':

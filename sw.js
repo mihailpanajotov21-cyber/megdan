@@ -1,14 +1,14 @@
 // Пази играта в телефона, за да тръгва и без интернет. VERSION и FILES се попълват при подготовка на страницата.
 // FILES: файл и отпечатък. При нова версия се теглят само променените файлове, останалите се взимат от старата.
-const VERSION = 'megdan-f0564fe407';
+const VERSION = 'megdan-f7556408c5';
 const FILES = {
-  "./": "f4344226b36ded129fb862a67cf1c4deb9b02d9a",
+  "./": "37f8e0453b355d88c6d88c08e5e601da046c6405",
   "admin.json": "",
   "fonts.css": "fefc8c6f61cfca86d85a75309dd5c2c4bdbbaa2e",
-  "index.html": "f4344226b36ded129fb862a67cf1c4deb9b02d9a",
+  "index.html": "37f8e0453b355d88c6d88c08e5e601da046c6405",
   "manifest.webmanifest": "a436cb644d8022c5233db4633fc241384311db3f",
   "server.json": "",
-  "style.css": "d0f3c795f28f9f1146fed0dcb9fe847a89f1163a",
+  "style.css": "0abf967ca08af0ca946a816e7d1b1964064e3389",
   "thumb.jpg": "c3afffff048a84c815047b000e944bd34a812ec5",
   "data/cars.txt": "0c09e29bb9fbb1ae25effedebdd7910efe2075d2",
   "data/cars2.txt": "ae0811991642787a7b139543585ac40ae274dcae",
@@ -31,10 +31,10 @@ const FILES = {
   "js/garage.js": "1925b60a25ee4eab06b681df8a37f55896c362aa",
   "js/goals.js": "107610e8751fc1310f320c421479b532b472224d",
   "js/hud.js": "32cc5307366e3ebc182768a728bc28ac9c4c7b90",
-  "js/input.js": "aa3611d803bcec21e1b53e70ad6881f727d8b304",
-  "js/lang.js": "365c81bb6555b684217a795f496296c201df16ab",
+  "js/input.js": "9e4f293ad03568a4480db2e99ba9b1d3f9106dc9",
+  "js/lang.js": "432f3e0b10a5dd8afa339af99a7e3a5e7960e499",
   "js/looks.js": "5acddde2f9f23aff5e551e7c0a7302bfe795877e",
-  "js/main.js": "3444185b8b72248a895e7940740922b9a2e9a467",
+  "js/main.js": "caeeab6e57b0d952f3edd209919e24a5e1b2c42b",
   "js/mats.js": "954bf60147b0197775b0331953f53df249eda652",
   "js/net.js": "085b35e501f3af43fa0ea71aac489f092c4b3786",
   "js/play.js": "d088579dbe1121bb8ed6469a99d854bb5f5a853f",
