@@ -1,5 +1,5 @@
 // Пази играта в телефона, за да тръгва и без интернет. VERSION и FILES се попълват при подготовка на страницата.
-const VERSION = 'megdan-2efde55e4b';
+const VERSION = 'megdan-42c887b8f9';
 const FILES = [
   "./",
   "admin.json",
