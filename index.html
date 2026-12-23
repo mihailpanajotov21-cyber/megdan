@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="version" content="24.12.2026, 00:23">
+<meta name="version" content="24.12.2026, 00:44">
 <meta name="theme-color" content="#1b2436">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
@@ -72,6 +72,8 @@
     <div class="rows" id="set-rows"></div>
   </section>
 
+  <section id="pads"><div><p>Размер на бутоните</p><div class="step"><button id="b-less" aria-label="По-малки">−</button><b id="b-val"></b><button id="b-more" aria-label="По-големи">+</button></div><button class="go white" id="b-ok"><span>Готово</span></button></div></section>
+
   <section id="admin" class="sheet">
     <header><button class="back" aria-label="Назад"></button><h2>Админ</h2></header>
     <div class="rows" id="adm"></div>
@@ -89,7 +91,7 @@
   <section id="race">
     <div id="r-race">
       <div id="r-pads"></div>
-      <div id="r-place"><p><b id="r-pos">1</b><span id="r-of"></span></p><p id="r-l1"></p><p id="r-l2"></p></div>
+      <div id="r-place"><p><b id="r-pos">1</b><span id="r-of"></span></p><p id="r-l1"></p><p id="r-l2"></p><div id="r-cb"><b id="r-cbn"></b><i><i id="r-cbt"></i></i></div></div>
       <canvas id="r-map" aria-hidden="true"></canvas>
       <button id="r-pause" aria-label="Пауза"></button>
       <button id="r-view" aria-label="Смени изгледа"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 5h17v14H2zM21 10.5l9-5v13l-9-5z"/></svg></button>

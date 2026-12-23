@@ -315,8 +315,8 @@ const EN = {
     'Tuck in behind another car: the slipstream pulls you along and fills your Vortex.',
   'Стрелките завиват, нагоре е газ, надолу е спирачка. Shift пуска вихъра, V сменя изгледа.':
     'Arrows steer, up is gas, down is brake. Shift fires the Vortex, V changes the view.',
-  'Приближи колата отпред и ѝ присветни с фаровете: ще се дръпне. Минеш ли на косъм, точките растат и вихърът се пълни. Тежък удар е край.':
-    'Get close to the car ahead and flash your lights: it moves over. Near misses score points and fill your Vortex. One heavy crash ends the run.',
+  'Триъгълникът е над колата, която е на пътя ти: заобиколи я или ѝ присветни, за да се дръпне. Колкото по-близо минеш, толкова повече точки. Тежък удар е край.':
+    'The triangle marks the car in your way: go around it or flash your lights and it moves over. The closer you pass, the more points. A hard crash ends the run.',
   // настройки
   Език: 'Language',
   Завиване: 'Steering',
@@ -326,10 +326,14 @@ const EN = {
   'Тук телефонът не дава наклона. Работи в приложението, дотогава остават стрелките.':
     'Tilt is not available here. It works in the app, until then you keep the arrows.',
   Чувствителност: 'Sensitivity',
-  Мека: 'Soft',
-  Средна: 'Medium',
-  Остра: 'Sharp',
+  'Колко рязко завива наляво и надясно.': 'How sharply it turns left and right.',
   Изглед: 'View',
+  Бутони: 'Buttons',
+  'Колко големи са, докато караш.': 'How big they are while you drive.',
+  'Размер {0}': 'Size {0}',
+  'Размер на бутоните': 'Button size',
+  'По-малки': 'Smaller',
+  'По-големи': 'Bigger',
   'По време на каране се сменя и с бутона до паузата.': 'While driving, use the button next to pause.',
   Близо: 'Close',
   Далече: 'Far',

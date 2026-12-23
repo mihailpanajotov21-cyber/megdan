@@ -3051,31 +3051,17 @@ function bus(P, C) {
 }
 
 // Какви коли има по пътя: p колко често, L дължина, w ширина, far от коя лента нататък; col: само тези цветове
-const PALE = [
-  '#d9dcdf',
-  '#b9bfc6',
-  '#7e858d',
-  '#3b4048',
-  '#17191e',
-  '#e9e6e0',
-  '#8f1c1c',
-  '#1f4f8f',
-  '#2f6b52',
-  '#a9824c',
-  '#5b7690',
-  '#c25a26',
-  '#6b2f4f',
-  '#cfd6b8',
-];
+// само светли и ярки цветове: сива или тъмна кола се слива с пътя и се вижда чак когато е късно
+const PALE = ['#f6f4ef', '#f6f4ef', '#ffd02e', '#ff8a1f', '#ef3125', '#57bdf5', '#27cbb8', '#b4e04a', '#ff86b3', '#c3a6ff', '#ffe9a8'];
 export const AUTOS = [
   { n: 'hatch', p: 0.2 },
   { n: 'sedan', p: 0.19 },
   { n: 'wagon', p: 0.11 },
   { n: 'suv', p: 0.17 },
-  { n: 'retro', p: 0.06, col: ['#d8cfae', '#6f93a6', '#8c3b2e', '#5f7a4f', '#c9b48a'] },
+  { n: 'retro', p: 0.06, col: ['#f3e7b8', '#7fd0ea', '#f0623c', '#aede74', '#ffcf6b'] },
   { n: 'taxi', base: 'sedan', p: 0.06, col: ['#ffc414'] },
   { n: 'van', p: 0.1, col: ['#f1f0ec', '#f1f0ec', '#dfe3e6', '#e8d9a8'] },
-  { n: 'truck', L: 9.45, w: 2.48, p: 0.07, slow: 1, col: ['#b3231b', '#1f4f8f', '#e2e4e6', '#2f6b52', '#d0761c'] },
+  { n: 'truck', L: 9.45, w: 2.48, p: 0.07, slow: 1, col: ['#ea3a2c', '#3f9bf0', '#f2f3f4', '#35c98a', '#ff9428'] },
   { n: 'bus', L: 11, w: 2.5, p: 0.04, slow: 1, col: ['#f0efe9', '#e7ecef'] },
 ].map(o => {
   const c = CARS[o.base || o.n];
@@ -3105,7 +3091,7 @@ export function makeAutos(maxAniso = 8) {
   };
   const map = tex(P.a, true),
     aux = tex(P.b),
-    U = { aux: { value: aux }, hl: { value: new THREE.Vector4(0, 0.6, 0, 0) }, hd: { value: new THREE.Vector3(0, 0, 1) } };
+    U = { aux: { value: aux }, hl: { value: new THREE.Vector4(0, 0.6, 0, 0) }, hd: { value: new THREE.Vector3(0, 0, 1) }, lift: { value: 0.2 } }; // lift: колко свети сама боята, за да личи в здрача
   const mat = new THREE.MeshStandardMaterial({ map, metalness: 1, roughness: 1 });
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
@@ -3113,7 +3099,7 @@ export function makeAutos(maxAniso = 8) {
       .replace('#include <common>', '#include <common>\nattribute float k; attribute vec2 w; attribute vec4 sg; varying float vL; varying vec3 vP;')
       .replace(
         '#include <uv_vertex>',
-        '#include <uv_vertex>\nif(k>5.5) vMapUv.y+=w.y*floor(mod(sg.z+.01,w.x));\nvL=k<.5?0.0:k<1.5?.24+sg.x*.86:k<2.5?step(.5,sg.y)*1.5:k<3.5?step(.5,-sg.y)*1.5:k<4.5?2.2+sg.x*5.0:0.0;',
+        '#include <uv_vertex>\nif(k>5.5) vMapUv.y+=w.y*floor(mod(sg.z+.01,w.x));\nvL=k<.5?0.0:k<1.5?.62+sg.x*1.1:k<2.5?step(.5,sg.y)*1.5:k<3.5?step(.5,-sg.y)*1.5:k<4.5?2.2+sg.x*5.0:0.0;',
       )
       .replace(
         '#include <begin_vertex>',
@@ -3121,7 +3107,10 @@ export function makeAutos(maxAniso = 8) {
       )
       .replace('#include <project_vertex>', '#include <project_vertex>\nvP=(instanceMatrix*vec4(transformed,1.0)).xyz;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vL; varying vec3 vP; uniform sampler2D aux; uniform vec4 hl; uniform vec3 hd;')
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying float vL; varying vec3 vP; uniform sampler2D aux; uniform vec4 hl; uniform vec3 hd; uniform float lift;',
+      )
       .replace(
         '#include <color_fragment>',
         'vec3 ax=texture2D(aux,vMapUv).rgb;\n#ifdef USE_COLOR\ndiffuseColor.rgb*=mix(vec3(1.0),vColor,ax.r);\n#endif\nvec3 lit=diffuseColor.rgb*vL; if(vL>0.0) diffuseColor.rgb*=.25;',
@@ -3134,12 +3123,12 @@ export function makeAutos(maxAniso = 8) {
         `#include <emissivemap_fragment>
         { vec3 d=vP-hl.xyz; float q=length(d); d/=max(q,.01); vec3 wn=inverseTransformDirection(normal,viewMatrix);
           float c=smoothstep(.955,.996,dot(d,hd)), f=hl.w*c*max(dot(wn,-d),0.0)/(1.0+q*q*.0011);
-          totalEmissiveRadiance+=diffuseColor.rgb*(.05+vec3(1.0,.96,.88)*f)+vec3(1.0,.96,.9)*f*step(.1,ax.g)*(1.0-ax.g)*.035; }
+          totalEmissiveRadiance+=diffuseColor.rgb*(.05+lift*ax.r+vec3(1.0,.96,.88)*f)+vec3(1.0,.96,.9)*f*step(.1,ax.g)*(1.0-ax.g)*.035; }
         totalEmissiveRadiance+=lit;`,
       )
       .replace('#include <aomap_fragment>', 'if(ax.r<.5&&ax.g<.08) reflectedLight.indirectSpecular*=.36;');
   };
-  mat.customProgramCacheKey = () => 'autos1';
+  mat.customProgramCacheKey = () => 'autos2';
   return {
     geo,
     mat,

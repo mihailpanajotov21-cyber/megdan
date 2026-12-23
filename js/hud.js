@@ -49,6 +49,9 @@ export class Hud {
       [
         'jobs',
         'joblist',
+        'cb',
+        'cbn',
+        'cbt',
         'pos',
         'of',
         'l1',
@@ -140,6 +143,7 @@ export class Hud {
       e = this.e,
       put = (n, r) => Object.assign(n.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }),
       st = this.input.opt.steer;
+    e.race.style.setProperty('--pad', this.input.opt.pad || 1);
     put(e.arr, z.arrows);
     put(e.gas, z.gas);
     put(e.brk, z.brake);
@@ -165,6 +169,7 @@ export class Hud {
     this.e.near.replaceChildren();
     this.e.jobs.hidden = !play.traffic;
     this.drawer(false);
+    this.e.cb.classList.remove('on');
     const c = this.e.map,
       d = Math.min(2, devicePixelRatio || 1),
       w = c.clientWidth || 130,
@@ -265,6 +270,12 @@ export class Hud {
     if (p.traffic) {
       e.flash.classList.toggle('rdy', !m.done && !!p.traffic.aim(m)); // свети, когато колата отпред ще го види
       this.set('pos', money(p.traffic.score));
+      const left = p.traffic.left;
+      e.cb.classList.toggle('on', left > 0);
+      if (left > 0) {
+        this.set('cbn', '×' + p.traffic.combo);
+        e.cbt.style.transform = `scaleX(${left.toFixed(3)})`;
+      }
       this.set('l1', tr('{0} км', dec((p.traffic.dist / 1000).toFixed(1))));
       this.set('l2', p.best ? tr('Рекорд {0}', money(p.best)) : '');
     } else {

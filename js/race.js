@@ -198,25 +198,29 @@ export class Racer {
       brk = v > 1 ? 0.8 : 0;
     }
 
-    // стрелка: кратко натискане мести малко, дълго завива докрай
+    // стрелка: кратко натискане мести малко, дълго завива докрай; soft е чувствителността от настройките, 1 е обичайната
+    const soft = o.hands ? I.k || 1 : 1;
     if (this.dr) {
       this.hold = 9;
       this.hs = this.dr;
     } // след плъзгане продължава да завива докрай
     else if (I.d) {
       const g = Math.sign(s),
-        k = clamp((v - 8) / 18, 0, 1);
+        k = clamp((v - 8) / 18, 0, 1),
+        from = clamp(TAP[0] * soft, 0.08, 0.6),
+        till = TAP[1] / (soft * soft); // при по-висока чувствителност тръгва по-силно и стига докрай по-бързо
       this.hold = g && g === this.hs ? this.hold + dt : 0;
-      if (g && gas > 0.5 && brk > 0.5) this.hold = Math.max(this.hold, TAP[1] * 0.65); // иска да плъзга: завива по-решително
+      if (g && gas > 0.5 && brk > 0.5) this.hold = Math.max(this.hold, till * 0.65); // иска да плъзга: завива по-решително
       this.hs = g;
-      s *= 1 - k * (1 - TAP[0]) * (1 - ease(clamp(this.hold / TAP[1], 0, 1)));
+      s *= (1 - k * (1 - from) * (1 - ease(clamp(this.hold / till, 0, 1)))) * Math.min(1, 0.45 + 0.55 * soft);
     }
     // спирачката хваща постепенно
     this.bk = o.hands ? clamp(this.bk + clamp(brk - this.bk, -dt / PEDAL[1], dt / PEDAL[0]), 0, 1) : brk;
 
     // волан: веднага завива, още по-бързо се връща
     const back = s === 0 || s * this.steer < 0;
-    this.steer += clamp(s - this.steer, -(back ? 13 : 9) * dt, (back ? 13 : 9) * dt);
+    const rate = (back ? 13 : 9 * clamp(soft, 0.7, 1.3)) * dt;
+    this.steer += clamp(s - this.steer, -rate, rate);
 
     // --- плъзгане: газ и спирачка заедно в завой; после се държи само с газта
     if (!this.dr && !this.done && o.hands && brk > 0.5 && gas > 0.5 && Math.abs(this.steer) > 0.45 && v > 14) {

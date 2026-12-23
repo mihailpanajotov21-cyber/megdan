@@ -46,7 +46,8 @@ export function tidy() {
     for (const n of ['time', 'lap', 'score'])
       if (save.rec[k]?.[n] !== undefined && !(save.rec[k][n] > 0 && Number.isFinite(save.rec[k][n]))) delete save.rec[k][n];
   o.steer = one(o.steer, ['arrows', 'wheel', 'tilt'], 'arrows');
-  o.sens = one(o.sens, [0, 1, 2], 1);
+  o.turn = int((o.turn ?? [0.8, 1, 1.3][o.sens] ?? 1) * 10, 5, 15, 10) / 10; // чувствителност на завиването; sens е от старите версии
+  delete o.sens;
   o.q = one(o.q, ['auto', 'low', 'high'], 'auto');
   o.mode = one(o.mode, ['laps', 'race', 'traffic', 'cup'], 'laps');
   o.lvl = one(o.lvl, [0, 1, 2], 1);
@@ -55,6 +56,7 @@ export function tidy() {
   o.lang = one(o.lang, ['', 'bg', 'en'], '');
   o.riv = int(o.riv, 0, 7, 5);
   o.mute = !!o.mute;
+  o.pad = int(o.pad * 10, 6, 12, 10) / 10; // размер на бутоните
   if (!obj(o.stage)) o.stage = {};
   for (const m of ['laps', 'race', 'traffic']) {
     const L = STAGES.filter(s => s.mode === m).map(s => s.id);

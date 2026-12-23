@@ -12,8 +12,9 @@ const MAX = 96,
 const SPEED = [35, 31, 27, 23]; // обичайна скорост на лентата, м/с
 const TWO = [24, 30, 30, 24]; // при насрещно движение: двете леви ленти идват срещу играча
 const WAY = 3.1; // по-близо от това встрани кола ти е на пътя, м
-const REACH = [58, 130, 1.65]; // присветването се вижда най-малко от 58 и най-много от 130 м, иначе от 1,65 сек път
+const REACH = [110, 230, 3]; // присветването се вижда най-малко от 110 и най-много от 230 м, иначе от 3 сек път: точно когато излиза триъгълникът
 
+const COMBO = 7; // толкова секунди чака следващото разминаване, преди поредицата да свърши
 const HAIR = 1.25,
   NEAR_OK = 2; // разминаване: до 1,25 м между двете коли е на косъм, до 2 м пак се брои, но за по-малко точки
 
@@ -115,8 +116,8 @@ export class Traffic {
     this.shadow.count = 0;
     this.shadow.frustumCulled = false;
     S.scene.add(this.shadow);
-    if (!this.two) return;
-    // насрещните фарове: сияние, което се вижда отдалече, и светлина по пътя
+    this.autos.U.lift.value = S.L ? 0.16 + S.L.night * 0.3 : 0.2;
+    // сияние около светлините, което се вижда отдалече: бяло на насрещните, червено на тези пред теб; и светлина по пътя
     this.halo = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateY(Math.PI), twin(), MAX);
     const b = beam();
     this.pool = new THREE.InstancedMesh(b.geometry, b.material, MAX);
@@ -128,6 +129,35 @@ export class Traffic {
       m.userData.keep = true;
       S.scene.add(m);
     }
+    // знак над най-близката кола, която е на пътя ти и я настигаш: на екрана е еднакво голям, колкото и да е далече
+    const mc = document.createElement('canvas'),
+      y = mc.getContext('2d');
+    mc.width = mc.height = 96;
+    y.lineJoin = 'round';
+    y.beginPath();
+    y.moveTo(12, 20);
+    y.lineTo(84, 20);
+    y.lineTo(48, 82);
+    y.closePath();
+    y.lineWidth = 15;
+    y.strokeStyle = '#141a28';
+    y.stroke();
+    y.fillStyle = '#fff';
+    y.fill();
+    this.mark = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1).rotateY(Math.PI),
+      new THREE.MeshBasicMaterial({
+        map: new THREE.CanvasTexture(mc),
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+        fog: false,
+        toneMapped: false,
+      }),
+    );
+    this.mark.renderOrder = 8;
+    this.mark.visible = false;
+    S.scene.add(this.mark);
   }
 
   spawn(lane, ds) {
@@ -396,7 +426,7 @@ export class Traffic {
         if (c.dir < 0 && gap < 4.6 && close > 40) ev.push({ k: 'by', gap, sg: -sd });
         if (gap < NEAR_OK && close > 7) {
           this.combo = Math.min(9, this.combo + 1);
-          this.comboT = 4;
+          this.comboT = COMBO;
           this.near++;
           this.best = Math.max(this.best, this.combo);
           const hair = gap < HAIR,
@@ -413,8 +443,31 @@ export class Traffic {
     return ev;
   }
 
-  // beam: колко силно светят фаровете на играча; eye: къде е камерата
-  draw(me, now, beam = 1, eye = null) {
+  get left() {
+    return this.combo > 1 ? clamp(this.comboT / COMBO, 0, 1) : 0;
+  } // каква част от времето за поредицата остава
+
+  // Първата кола, в която ще се удариш, ако не направиш нищо: колата и след колко секунди
+  ahead(me) {
+    const v = me.sp * Math.cos(me.vd - me.rh);
+    let best = null,
+      T0 = 9;
+    for (const c of this.list) {
+      const T = TYPES[c.t],
+        w = (T.w + 1.9) / 2 + 0.15,
+        close = v - c.v * c.dir,
+        gap = c.d - (T.L + me.dim.L) / 2;
+      if (gap < 0 || close < 9 || (Math.abs(c.l - me.l) > w && (c.lane === c.to || Math.abs(LANES[c.to] - me.l) > w))) continue;
+      if (gap / close < T0) {
+        T0 = gap / close;
+        best = c;
+      }
+    }
+    return best && { c: best, t: T0 };
+  }
+
+  // beam: колко силно светят фаровете на играча; eye: къде е камерата; warn: дали да се вижда знакът
+  draw(me, now, beam = 1, eye = null, warn = false) {
     const S = this.S,
       P = S.P,
       M =
@@ -430,7 +483,8 @@ export class Traffic {
         }),
       n = TYPES.map(() => [0, 0]);
     let sh = 0,
-      hn = 0;
+      hn = 0,
+      pn = 0;
     for (const c of this.list) {
       const s = me.s + c.d,
         f = s / STEP,
@@ -459,24 +513,32 @@ export class Traffic {
           .scale(M.z.set((T.w + 0.1) / 0.625, 1, (T.L + 0.15) / 0.797))
           .setPosition(p.x, p.y + 0.005, p.z),
       );
-      if (c.dir > 0 || !this.halo || c.d < 0) continue;
+      if (!this.halo || c.d < 0) continue;
       // сиянието расте с разстоянието, за да се вижда и от километър; стои малко по-близо до камерата, за да не го реже пътят
-      const q = M.z.set(p.x, p.y + (T.slow ? 0.8 : 0.6), p.z - T.L / 2 - 0.1),
+      const back = c.dir > 0,
+        q = M.z.set(p.x, p.y + (T.slow ? 0.8 : back ? 0.72 : 0.6), p.z - T.L / 2 - 0.1),
         D = Math.max(1, c.d),
         near = eye ? 0.35 : 0,
-        W = T.w * (1.7 + D / 46) * (1 - near);
+        W = T.w * (back ? 1.5 + D / 62 : 1.7 + D / 46) * (1 - near);
       if (eye) q.lerp(eye, near);
       M.s.makeScale(W, W * 0.62, 1).setPosition(q.x, q.y, q.z);
       this.halo.setMatrixAt(hn, M.s);
-      this.halo.setColorAt(hn, M.c.setScalar((0.95 + c.hi * 1.6) * clamp((D - 9) / 34, 0, 1)));
-      this.pool.setMatrixAt(hn, M.s.makeRotationY(Math.PI).setPosition(p.x, p.y, p.z - T.L / 2 + 2.2));
-      this.pool.setColorAt(hn++, M.c.setScalar(D < 300 ? 0.55 + c.hi * 0.8 : 0));
-    }
-    if (this.halo)
-      for (const m of [this.halo, this.pool]) {
-        m.count = hn;
-        m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
+      if (back) {
+        // стоповете светят по-силно, когато спира и когато е на пътя ти и я настигаш
+        const T0 = (c.d - 6) / Math.max(1, me.sp - c.v),
+          u = Math.abs(c.l - me.l) < WAY && me.sp > c.v ? clamp(1.5 - T0 / 2.4, 0, 1) : 0;
+        this.halo.setColorAt(hn++, M.c.setRGB(1, 0.11, 0.06).multiplyScalar((0.75 + c.brake * 0.9 + u * 1.1) * clamp((D - 12) / 40, 0, 1)));
+        continue;
       }
+      this.halo.setColorAt(hn++, M.c.setScalar((0.95 + c.hi * 1.6) * clamp((D - 9) / 34, 0, 1)));
+      this.pool.setMatrixAt(pn, M.s.makeRotationY(Math.PI).setPosition(p.x, p.y, p.z - T.L / 2 + 2.2));
+      this.pool.setColorAt(pn++, M.c.setScalar(D < 300 ? 0.55 + c.hi * 0.8 : 0));
+    }
+    if (this.halo) {
+      this.halo.count = hn;
+      this.pool.count = pn;
+      for (const m of [this.halo, this.pool]) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
+    }
     this.mesh.forEach((q, i) =>
       q.forEach((m, w) => {
         m.count = n[i][w];
@@ -485,6 +547,21 @@ export class Traffic {
     );
     this.shadow.count = sh;
     this.shadow.instanceMatrix.needsUpdate = true;
+    const A = warn && this.ahead(me),
+      k = A ? clamp((3 - A.t) / 0.35, 0, 1) : 0;
+    if ((this.mark.visible = k > 0)) {
+      const c = A.c,
+        T = TYPES[c.t],
+        f = (me.s + c.d - T.L / 2) / STEP,
+        i = P.at(Math.floor(f)),
+        p = S.at(i, c.l).lerp(S.at(P.at(i + 1), c.l), f - Math.floor(f)),
+        z = 0.072 * p.distanceTo(eye),
+        hot = clamp((2.1 - A.t) / 0.8, 0, 1);
+      this.mark.position.set(p.x, p.y + (T.slow ? 3.7 : 1.75) + z * (0.62 + 0.12 * Math.sin(now * 9)), p.z);
+      this.mark.scale.set(z, z, 1);
+      this.mark.material.color.setRGB(1, 0.8 - 0.66 * hot, 0.18 - 0.06 * hot);
+      this.mark.material.opacity = k;
+    }
     const U = this.autos.U,
       h = me.h;
     U.hl.value.set(me.x + Math.sin(h) * 1.9, me.y + 0.62, me.z + Math.cos(h) * 1.9, beam * 1.5);

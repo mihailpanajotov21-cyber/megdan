@@ -173,6 +173,7 @@ export class Play {
       me.inp.b = i.b;
       me.inp.n = i.n;
       me.inp.d = i.d;
+      me.inp.k = i.k;
     }
 
     for (const k of this.cars) {
@@ -630,7 +631,7 @@ export class Play {
       me.beam.scale.set(1 + k * 0.25, 1, 1 + k * 0.75);
       me.c.lamps(1 + k * 2);
       this.glow.set(this.view === 2 || this.view === 3 ? k * 0.35 : k);
-      this.traffic.draw(me.r, this.t + 10, 1 + k * 5, this.camera.position);
+      this.traffic.draw(me.r, this.t + 10, 1 + k * 5, this.camera.position, !me.r.done && this.view !== 4);
     }
 
     const m = me.r;
@@ -744,7 +745,7 @@ export class Play {
     if (view === 3) this.dash();
     if (view === 4) return this.sky(dt, kv);
     if (view > 1) return this.ride(dt, view, kv);
-    const away = view === 1 ? 1 : this.traffic ? 0.4 : 0; // между колите се гледа малко по-отвисоко, за да се вижда пътят пред теб
+    const away = view === 1 ? 1 : this.traffic ? 0.6 : 0; // между колите се гледа малко по-отвисоко, за да се вижда пътят пред теб
     if (m.done && !this.traffic) {
       // след финала обикаля колата
       this.orbit = (this.orbit ?? 0) + dt;

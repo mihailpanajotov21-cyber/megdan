@@ -125,14 +125,16 @@ function size() {
 }
 addEventListener('resize', () => {
   size();
-  if ((mode === 'pause' || mode === 'settings') && play) draw(0, performance.now());
+  if (mode === 'pads') hud.layout();
+  if (calmModes.includes(mode) && play) draw(0, performance.now());
 });
 
+const calmModes = ['pause', 'settings', 'pads']; // състезанието стои зад тях
 function go(m) {
   mode = m;
   go.n = (go.n || 0) + 1; // който чака нещо от мрежата, вижда дали екранът междувременно е сменен
   document.body.dataset.mode = m;
-  const still = !!play && !play.net && (m === 'pause' || m === 'settings'); // в пауза двигателят мълчи
+  const still = !!play && !play.net && calmModes.includes(m); // в пауза двигателят мълчи
   if (still !== !!snd.hushed) snd.hush(still);
   hold();
   document.body.classList.toggle('keys', !touched);
@@ -140,13 +142,15 @@ function go(m) {
 function purses() {
   for (const p of document.querySelectorAll('.purse')) p.replaceChildren(el('i'), el('b', '', admin.on ? '∞' : money(save.coins)));
 }
-// Цял екран и хоризонтално. Искат се при докосване, а не в манифеста: Xiaomi не пуска от иконата
-// приложение, което ги иска още при отваряне.
+// Цял екран и хоризонтално. Инсталираното приложение само се отваря на цял екран и тогава Chrome не показва надписа си.
+// Посоката не е в манифеста, защото Xiaomi не пуска от иконата приложение, което иска да се завърти още при отваряне.
+const turn = () => screen.orientation?.lock?.('landscape')?.catch?.(() => {}),
+  wide = matchMedia('(display-mode:fullscreen)').matches;
+if (wide && coarse) turn();
 const full = () => {
   snd.start();
   if (!coarse || full.busy) return;
-  const turn = () => screen.orientation?.lock?.('landscape').catch(() => {});
-  if (document.fullscreenElement || matchMedia('(display-mode:fullscreen)').matches) return void (rot && turn());
+  if (document.fullscreenElement || wide) return void ((rot || !full.turned) && ((full.turned = true), turn()));
   full.busy = true;
   document.documentElement
     .requestFullscreen?.({ navigationUI: 'hide' })
@@ -229,6 +233,27 @@ for (const b of document.querySelectorAll('.back'))
     else if (mode === 'settings' && play) go('pause');
     else home();
   };
+$('b-ok').onclick = () => {
+  snd.tick();
+  settings();
+};
+for (const [id, d] of [
+  ['b-less', -1],
+  ['b-more', 1],
+])
+  $(id).onclick = () => {
+    save.opt.pad = Math.max(0.6, Math.min(1.2, Math.round((save.opt.pad || 1) * 10 + d) / 10));
+    store();
+    snd.tick();
+    padsUi();
+  };
+// Размер на бутоните: виждат се такива, каквито ще са при каране, и се менят на място
+function padsUi() {
+  input.road = true; // и фаровете да се виждат
+  hud.layout();
+  $('b-val').textContent = Math.round((save.opt.pad || 1) * 100) + '%';
+  if (mode !== 'pads') go('pads');
+}
 
 // Език: по този на телефона, докато човек не избере друг
 function speak(v) {
@@ -542,6 +567,24 @@ function row(name, sub, ...c) {
   r.append(l, w);
   return r;
 }
+// Число в проценти с минус и плюс
+function steps(v, a, b, fn) {
+  const s = el('div', 'step'),
+    n = el('b', '', Math.round(v * 100) + '%'),
+    go = d => {
+      const x = Math.max(a, Math.min(b, Math.round(v * 10 + d) / 10));
+      snd.tick();
+      if (x !== v) fn(x);
+    },
+    l = el('button', '', '−'),
+    r = el('button', '', '+');
+  l.setAttribute('aria-label', t('По-малко'));
+  r.setAttribute('aria-label', t('Повече'));
+  l.onclick = () => go(-1);
+  r.onclick = () => go(1);
+  s.append(l, n, r);
+  return s;
+}
 function seg(list, cur, fn) {
   const s = el('div', 'seg');
   for (const [v, n] of list) {
@@ -610,22 +653,13 @@ function settings() {
       ),
     ),
   ];
-  if (o.steer !== 'arrows')
-    rows.push(
-      row(
-        t('Чувствителност'),
-        '',
-        seg(
-          [
-            [0, t('Мека')],
-            [1, t('Средна')],
-            [2, t('Остра')],
-          ],
-          o.sens,
-          v => put('sens', v),
-        ),
-      ),
-    );
+  rows.push(
+    row(
+      t('Чувствителност'),
+      t('Колко рязко завива наляво и надясно.'),
+      steps(o.turn, 0.5, 1.5, v => put('turn', v)),
+    ),
+  );
   rows.push(
     row(
       t('Изглед'),
@@ -650,6 +684,17 @@ function settings() {
       ),
     ),
   );
+  if (coarse || touched)
+    rows.push(
+      row(
+        t('Бутони'),
+        t('Колко големи са, докато караш.'),
+        btn('bt', t('Размер {0}', Math.round((o.pad || 1) * 100) + '%'), () => {
+          snd.tick();
+          padsUi();
+        }),
+      ),
+    );
   rows.push(
     row(
       t('Звук'),
@@ -1199,7 +1244,7 @@ const TIPS = [
 ];
 const KEYTIPS = ['Стрелките завиват, нагоре е газ, надолу е спирачка. Shift пуска вихъра, V сменя изгледа.', ...TIPS.slice(1)];
 const ROADTIP =
-    'Приближи колата отпред и ѝ присветни с фаровете: ще се дръпне. Минеш ли на косъм, точките растат и вихърът се пълни. Тежък удар е край.',
+    'Триъгълникът е над колата, която е на пътя ти: заобиколи я или ѝ присветни, за да се дръпне. Колкото по-близо минеш, толкова повече точки. Тежък удар е край.',
   TWOTIP = 'Твоите ленти са двете вдясно. Отвъд двойната линия колите идват срещу теб и не се дръпват, но там точките са двойни.';
 
 const ctx = () => ({
@@ -1322,6 +1367,7 @@ function pause() {
 }
 function resume() {
   if (mode !== 'pause') return;
+  input.road = !!play.traffic;
   hud.layout();
   go('race');
   last = performance.now();
@@ -1379,7 +1425,7 @@ $('c').addEventListener('webglcontextrestored', () => {
   // телефонът е взел паметта на картината и я е върнал: отраженията се правят наново
   plaza?.bake();
   play?.S.bake();
-  if (play && (mode === 'pause' || mode === 'settings')) draw(0, performance.now());
+  if (play && calmModes.includes(mode)) draw(0, performance.now());
 });
 
 // --- резултат ---
@@ -1543,6 +1589,7 @@ function back() {
   else if (mode === 'pause') resume();
   else if (mode === 'result') play?.net ? home() : solo();
   else if (mode === 'wait') away();
+  else if (mode === 'pads') settings();
   else if (mode !== 'home') document.querySelector(`#${mode} .back`)?.click();
 }
 const phone = !!document.querySelector('link[rel=manifest]'),
@@ -1645,7 +1692,7 @@ function loop(now) {
   const ms = now - last,
     dt = Math.min(0.05, ms / 1000 || 0.016);
   last = now;
-  const still = mode === 'pause' || (mode === 'settings' && play);
+  const still = play && calmModes.includes(mode);
   if (mode === 'load' || mode === 'wait' || (still && !play?.net)) return;
   if (mode === 'race' || still) {
     if (mode === 'race') {

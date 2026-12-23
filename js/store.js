@@ -19,7 +19,6 @@ const fresh = () => ({
   adm: [], // мисии, задача за деня, започнати купи и най-добро място в тях
   opt: {
     steer: 'arrows',
-    sens: 1,
     mute: false,
     q: 'auto',
     mode: 'laps',
@@ -29,6 +28,7 @@ const fresh = () => ({
     view: 0,
     rule: 'eq',
     lang: '',
+    pad: 1,
   },
 });
 

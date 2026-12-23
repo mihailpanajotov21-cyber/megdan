@@ -79,9 +79,14 @@ export class Input {
     return true;
   }
 
-  // Къде са бутоните. Всичко се мери от долните ъгли, u е мащабът.
+  get u() {
+    return this.q.u * (this.opt.pad || 1);
+  } // мащаб на бутоните: според екрана и според избора в настройките
+
+  // Къде са бутоните. Всичко се мери от долните ъгли.
   zones() {
-    const { W, H, u, sl, sr, sb } = this.q,
+    const { W, H, sl, sr, sb } = this.q,
+      u = this.u,
       R = W - sr - 14 * u,
       B = H - sb - 12 * u,
       st = this.opt.steer,
@@ -149,7 +154,7 @@ export class Input {
     const o = this.out,
       z = this.zones(),
       k = this.key,
-      sens = [0.8, 1, 1.3][this.opt.sens ?? 1];
+      sens = this.opt.turn || 1;
     let d = k.l || k.r ? 1 : this.pad.d,
       s = (k.l ? 1 : 0) - (k.r ? 1 : 0) || this.pad.s,
       g = k.g ? 1 : this.pad.g,
@@ -157,7 +162,8 @@ export class Input {
       n = k.n ? 1 : this.pad.n,
       h = k.h ? 1 : this.pad.h;
     this.held = { l: false, r: false, g: false, b: false, both: false, n: false, h: false };
-    const { W, H, u } = this.q,
+    const { W, H } = this.q,
+      u = this.u,
       f = z.flash,
       wheel = this.opt.steer === 'wheel';
     for (const p of this.ptr.values()) {
@@ -213,6 +219,7 @@ export class Input {
     }
     if (g > 0.3 && !(o.g > 0.3)) this.gasAt = now;
     o.s = s;
+    o.k = sens;
     o.d = d; // 1: завива се със стрелки, а не с волан или накланяне
     o.g = g;
     o.b = b;
