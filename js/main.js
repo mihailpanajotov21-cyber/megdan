@@ -3,13 +3,14 @@ import * as THREE from 'three';
 import { loadFleet, CARS, carOf, dropGeo } from './cars.js';
 import { STAGES, makePath } from './track.js';
 import { buildStage } from './stage.js';
-import { Play, VIEWS } from './play.js';
+import { Play, VIEWS, NAMES } from './play.js';
 import { Hud, clock, outline } from './hud.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { Net } from './net.js';
 import { Plaza, GarageUI } from './garage.js';
 import { t, dec, isEn, auto, bind, setLang, latin, cyrillic } from './lang.js';
+import { jobs, jobText, jobPay, jobPart, today, dayDone, streak, WEEK, DAY_COINS, CUPS, cupOf, cupRun, cupScore } from './goals.js';
 import { save, store, load, cloudSave, admin, money, tuneOf, upOf, adminKey, adminMake, adminTry } from './store.js';
 
 const $ = i => document.getElementById(i);
@@ -33,12 +34,15 @@ const MODES = [
     ['laps', 'Обиколки'],
     ['race', 'От точка до точка'],
     ['traffic', 'Между колите'],
+    ['cup', 'Купи|купи'],
   ],
-  LEVELS = ['Неделен шофьор', 'Таксиджия', 'Рали пилот'];
+  LEVELS = ['Неделен шофьор', 'Таксиджия', 'Рали пилот'],
+  PLACES = ['Първо', 'Второ', 'Трето', 'Четвърто', 'Пето', 'Шесто', 'Седмо', 'Осмо'].map(x => x + ' място');
 
 load();
 bind(app);
 setLang(save.opt.lang || auto());
+let cup = null; // купата, която се кара в момента: { id, q }
 let mode = 'load',
   W = 1,
   H = 1,
@@ -159,9 +163,35 @@ function home() {
   if (newer) return reload();
   look();
   purses();
+  dayCard();
   plaza.show(save.car, tuneOf(save.car));
   plaza.face(-0.75);
   go('home');
+}
+// Задачата за днес: докосването отваря каквото трябва да се кара
+function dayCard() {
+  const b = $('h-day'),
+    q = today(),
+    done = dayDone(),
+    n = streak(),
+    m = el('i', 'week'),
+    s = stageOf(q.st);
+  for (let i = 0; i < WEEK; i++) m.append(el('i', i < n ? 'y' : ''));
+  const r = el('b', '', done ? t('Задачата за днес е готова') : t('Задача за днес'));
+  if (!done) r.append(el('i', 'coin'), money(DAY_COINS));
+  b.replaceChildren(r, el('span', '', done ? t('Утре има нова. Седем дни поред носят още 3000.') : q.say()), m);
+  m.title = t('{0} от {1} дни поред', n, WEEK);
+  b.onclick = () => {
+    full();
+    snd.tick();
+    if (!done) {
+      save.opt.mode = s.mode;
+      if (s.mode !== 'traffic') save.opt.stage[s.mode] = s.id;
+      if (q.riv) save.opt.riv = Math.max(save.opt.riv, q.riv);
+      store();
+    }
+    solo();
+  };
 }
 $('h-solo').onclick = () => {
   full();
@@ -204,6 +234,7 @@ $('h-lang').onclick = () => {
   snd.tick();
   speak(isEn() ? 'bg' : 'en');
   purses();
+  dayCard();
 };
 $('h-lang').firstChild.textContent = isEn() ? 'Български' : 'English';
 
@@ -227,6 +258,28 @@ $('upd').onclick = reload;
 
 // --- сам ---
 const paths = {};
+// Рисунка на лентите: накъде върви всяка
+function lanes(two) {
+  const N = 'http://www.w3.org/2000/svg',
+    g = document.createElementNS(N, 'svg'),
+    p = (d, w, o) => {
+      const e = document.createElementNS(N, 'path');
+      e.setAttribute('d', d);
+      e.style.strokeWidth = w;
+      if (o) e.style.opacity = o;
+      g.append(e);
+    };
+  g.setAttribute('viewBox', '0 0 240 120');
+  p('M8 12H232M8 108H232', 5);
+  p('M16 36h16m18 0h16m18 0h16m18 0h16m18 0h16m18 0h16m18 0h16M16 84h16m18 0h16m18 0h16m18 0h16m18 0h16m18 0h16m18 0h16', 2.5, 0.55);
+  p(two ? 'M8 57.500H232M8 62.500H232' : 'M16 60h16m18 0h16m18 0h16m18 0h16m18 0h16m18 0h16m18 0h16', 2.5, two ? 1 : 0.55);
+  [24, 48, 72, 96].forEach((y, i) => {
+    const back = two && i < 2,
+      x = [150, 92, 118, 60][i];
+    p(back ? `M${x + 34} ${y}H${x}m10 -7l-10 7l10 7` : `M${x} ${y}h34m-10 -7l10 7l-10 7`, 5);
+  });
+  return g;
+}
 function card(s) {
   const P = (paths[s.id] ||= makePath(s)),
     o = outline(P, 240, 120, 10),
@@ -259,13 +312,72 @@ function card(s) {
           ),
     ),
   );
-  b.append(g, tx);
-  b.setAttribute('aria-pressed', s.mode === 'traffic' || save.opt.stage[s.mode] === s.id);
+  b.append(s.mode === 'traffic' ? lanes(s.two) : g, tx);
+  b.setAttribute('aria-pressed', save.opt.stage[s.mode] === s.id);
   b.onclick = () => {
-    if (s.mode !== 'traffic') {
-      save.opt.stage[s.mode] = s.id;
-      store();
+    save.opt.stage[s.mode] = s.id;
+    store();
+    snd.tick();
+    solo(true);
+  };
+  return b;
+}
+// Трите мисии; live: броячите от сегашното каране
+function jobList(live) {
+  const box = el('div', 'jobs');
+  box.append(el('b', '', t('Мисии')));
+  for (const j of jobs()) {
+    const d = el('div', 'job'),
+      c = el('em'),
+      q = jobPart(j, live),
+      run = q.part > 0;
+    c.append(el('i', 'coin'), money(jobPay(j)));
+    if (run) {
+      c.append(el('small', '', q.text));
+      d.style.setProperty('--v', q.part);
     }
+    d.append(el('span', '', jobText(j)), c);
+    box.append(d);
+  }
+  return box;
+}
+// Купа: четирите трасета, наградата и докъде си стигнал
+function cupCard(c) {
+  const b = el('button', 'trk cup ' + c.id),
+    m = el('div', 'four'),
+    tx = el('div'),
+    q = cupRun(c.id),
+    best = save.cups[c.id];
+  for (const id of c.st) {
+    const s = stageOf(id),
+      P = (paths[id] ||= makePath(s)),
+      o = outline(P, 120, 70, 8),
+      N = 'http://www.w3.org/2000/svg',
+      g = document.createElementNS(N, 'svg'),
+      p = document.createElementNS(N, 'path');
+    g.setAttribute('viewBox', '0 0 120 70');
+    p.setAttribute('d', 'M' + o.pts.map(k => k.map(v => v.toFixed(1)).join(' ')).join('L'));
+    if (q && c.st.indexOf(id) < q.i) p.style.opacity = 0.3;
+    g.append(p);
+    m.append(g);
+  }
+  const win = el('em');
+  win.append(el('i', 'coin'), t('{0} за първо място', money(c.prize)));
+  tx.append(
+    el('b', '', t(c.name)),
+    el('span', '', t('Съперниците карат като „{0}“.', t(LEVELS[c.lvl]))),
+    win,
+    el(
+      'em',
+      'st',
+      q ? t('Започната: {0} от {1} трасета', q.i, c.st.length) : best ? t('Най-добре: {0}', t(PLACES[best - 1]).toLowerCase()) : t('Още не е карана'),
+    ),
+  );
+  b.append(m, tx);
+  b.setAttribute('aria-pressed', save.opt.stage.cup === c.id);
+  b.onclick = () => {
+    save.opt.stage.cup = c.id;
+    store();
     snd.tick();
     solo(true);
   };
@@ -290,8 +402,13 @@ function solo(keep) {
       return b;
     }),
   );
-  box.replaceChildren(...STAGES.filter(s => s.mode === o.mode).map(card));
-  const race = o.mode !== 'traffic';
+  box.replaceChildren(...(o.mode === 'cup' ? CUPS.map(cupCard) : STAGES.filter(s => s.mode === o.mode).map(card)));
+  box.classList.toggle('road', o.mode === 'traffic');
+  if (o.mode === 'traffic') box.append(jobList());
+  const race = o.mode === 'laps' || o.mode === 'race',
+    going = o.mode === 'cup' && !!cupRun(o.stage.cup);
+  $('s-new').hidden = !going;
+  $('s-go').firstChild.textContent = going ? t('Продължи|купа') : t('Карай');
   $('s-riv').hidden = $('s-lvl').hidden = !race;
   $('s-riv').querySelector('b').textContent = o.riv;
   $('s-lvl')
@@ -330,6 +447,12 @@ $('s-car').querySelector('button').onclick = () => {
 $('s-go').onclick = () => {
   full();
   start();
+};
+$('s-new').onclick = () => {
+  snd.tick();
+  delete save.cup[save.opt.stage.cup];
+  store();
+  solo(true);
 };
 
 // --- гараж ---
@@ -985,6 +1108,7 @@ async function startDuel() {
   Object.assign(duel, { foeReady: false, meReady: false, meAgain: false, foeAgain: false });
   const D = duel,
     st = stageOf(D.stage);
+  cup = null;
   if (
     !(await prepare(
       st,
@@ -1047,12 +1171,12 @@ const ctx = () => ({
 });
 
 // Строи трасето и колите зад екрана за изчакване; make(S) връща състезанието
-async function prepare(st, make) {
+async function prepare(st, make, sub) {
   const o = save.opt;
   if (o.steer === 'tilt' && !input.tiltOn) input.askTilt();
   end();
   $('w-t').textContent = t(st.name);
-  $('w-s').textContent = t(st.sub);
+  $('w-s').textContent = sub || t(st.sub);
   $('w-b').style.transform = 'scaleX(0)';
   go('wait');
   const turn = (prepare.n = (prepare.n || 0) + 1),
@@ -1083,17 +1207,34 @@ async function prepare(st, make) {
 
 async function start() {
   const o = save.opt,
-    st = o.mode === 'traffic' ? stageOf('magistralata') : stageOf(o.stage[o.mode]);
+    c = o.mode === 'cup' ? cupOf(o.stage.cup) : null,
+    q = c && cupRun(c.id, NAMES, true),
+    st = stageOf(c ? c.st[q.i] : o.stage[o.mode]) || STAGES.find(s => s.mode === o.mode) || STAGES[0];
+  cup = c && { id: c.id, q };
   if (
     !(await prepare(
       st,
-      S => new Play(ctx(), S, { car: save.car, tune: tuneOf(save.car), up: upOf(save.car), rivals: o.riv, lvl: o.lvl, view: o.view }),
+      S =>
+        new Play(ctx(), S, {
+          car: save.car,
+          tune: tuneOf(save.car),
+          up: upOf(save.car),
+          rivals: c ? 7 : o.riv,
+          lvl: c ? c.lvl : o.lvl,
+          view: o.view,
+          who: q?.who,
+          pace: q?.pace,
+        }),
+      c && t('{0}, трасе {1} от {2}', t(c.name), q.i + 1, c.st.length),
     ))
   )
     return;
   play.best = save.rec[st.id]?.score || 0;
   input.clear();
-  hud.open(play, t(o.mode === 'traffic' ? (save.rec[st.id]?.score ? '' : ROADTIP) : (touched ? TIPS : KEYTIPS)[save.races - 1] || ''));
+  if (st.mode === 'traffic' && save.rec[st.id]?.score) {
+    hud.open(play);
+    hud.note(jobs().map(jobText).join('\n'), 5.5, t('Мисии'));
+  } else hud.open(play, t(st.mode === 'traffic' ? ROADTIP : (touched ? TIPS : KEYTIPS)[save.races - 1] || ''));
   go('race');
   last = performance.now();
 }
@@ -1111,6 +1252,9 @@ function pause() {
   input.clear();
   $('p-again').hidden = !!play?.net;
   $('p-n').textContent = play?.net ? t('Другият кара, играта не спира.') : '';
+  $('p-jobs').replaceChildren(...(play?.traffic ? [jobList(play.watch)] : []));
+  $('p-home').firstChild.textContent = play?.traffic ? t('Приключи') : t('Излез');
+  store();
   if (!play?.net) snd.ctx?.suspend?.();
   $('p-on').focus({ preventScroll: true });
 }
@@ -1154,7 +1298,10 @@ $('p-again').onclick = () => {
 $('p-home').onclick = () => {
   snd.ctx?.resume?.();
   if (play?.net) duo();
-  else home();
+  else if (play?.traffic) {
+    play.frozen = true;
+    result();
+  } else home();
 };
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) look();
@@ -1171,22 +1318,25 @@ function result() {
     id = play.S.id,
     old = save.rec[id] || {},
     box = $('res'),
-    ord = ['Първо', 'Второ', 'Трето', 'Четвърто', 'Пето', 'Шесто', 'Седмо', 'Осмо'].map(x => x + ' място');
+    done = play.watch?.done || [],
+    C = cup;
+  let from = 0; // колко от монетите са от купата
+  if (!r.traffic && !r.net) play.watch.finish(r.place, r.rows.length - 1);
   play.quiet();
   box.replaceChildren();
   box.className = '';
   let rec = '';
   if (r.traffic) {
-    const best = r.score > (old.score || 0);
+    const best = r.score > (old.score || 0),
+      km = m => dec((m / 1000).toFixed(1));
     if (best) save.rec[id] = { ...old, score: r.score };
-    box.append(el('h2', '', best ? t('Нов рекорд') : t('Удар!')));
+    box.append(el('h2', '', best ? t('Нов рекорд') : r.crash ? t('Удар!') : t('Край')));
     const f = el('div', 'facts');
     for (const [a, b] of [
       [t('Точки'), money(r.score)],
       [t('Рекорд'), money(Math.max(r.score, old.score || 0))],
-      [t('Изминато'), t('{0} км', dec((r.dist / 1000).toFixed(1)))],
-      [t('Разминавания на косъм'), r.near],
-      [t('Най-дълга поредица'), r.best],
+      [t('Изминато'), r.two ? t('{0} км, насрещно {1}', km(r.dist), km(r.anti)) : t('{0} км', km(r.dist))],
+      [t('Разминавания на косъм'), r.best > 1 ? t('{0}, до {1} поред', r.near, r.best) : r.near],
     ]) {
       const d = el('div');
       d.append(el('span', '', a), el('span', '', b));
@@ -1210,31 +1360,69 @@ function result() {
     box.append(l);
     rec = x.done && y.done ? t('Разлика {0} сек', dec((y.t - x.t).toFixed(2))) : r.gone ? t('Другият излезе.') : '';
   } else {
-    const alone = r.rows.length === 1;
+    const alone = r.rows.length === 1,
+      who = x => (x.me ? 0 : play.cars.indexOf(x.k) + 1);
     if (!old.time || r.time < old.time) {
       rec = t('Нов рекорд');
       save.rec[id] = { ...old, time: r.time };
     }
     if (r.lap && (!old.lap || r.lap < old.lap)) save.rec[id] = { ...(save.rec[id] || old), lap: r.lap };
-    box.append(el('h2', '', alone ? t('Готово') : t(ord[r.place - 1])));
-    box.classList.toggle('win', r.place === 1 && !alone);
     const l = el('ol');
-    r.rows.forEach((q, i) => {
-      const n = el('li', q.me ? 'me' : ''),
-        m = el('span', '', q.name + ' ');
-      m.append(el('small', '', t(q.car)));
-      n.append(el('span', '', i + 1), m, el('span', '', i && q.t > r.rows[0].t ? '+' + dec((q.t - r.rows[0].t).toFixed(1)) : clock(q.t, 1)));
-      l.append(n);
-    });
+    if (C) {
+      // купа: общото класиране след това трасе
+      const s = cupScore(C.id, C.q, r.rows.map(who)),
+        nm = k => r.rows.find(x => who(x) === k).name;
+      from = s.coins;
+      box.append(el('h2', '', !s.end ? t(PLACES[r.place - 1]) : s.place === 1 ? t('Купата е твоя!') : t(PLACES[s.place - 1])));
+      box.append(
+        el('p', 'sub', s.end ? t('{0}, крайно класиране', t(s.c.name)) : t('{0} след {1} от {2} трасета', t(s.c.name), C.q.i, s.c.st.length)),
+      );
+      box.classList.toggle('win', s.end && s.place === 1);
+      s.table.forEach((x, i) => {
+        const n = el('li', 'pts' + (x.k ? '' : ' me'));
+        n.append(el('span', '', i + 1), el('span', '', nm(x.k)), el('small', '', '+' + x.won), el('span', '', x.p));
+        l.append(n);
+      });
+      C.end = s.end;
+    } else {
+      box.append(el('h2', '', alone ? t('Готово') : t(PLACES[r.place - 1])));
+      box.classList.toggle('win', r.place === 1 && !alone);
+    }
+    if (!C)
+      r.rows.forEach((q, i) => {
+        const n = el('li', q.me ? 'me' : ''),
+          m = el('span', '', q.name + ' ');
+        m.append(el('small', '', t(q.car)));
+        n.append(el('span', '', i + 1), m, el('span', '', i && q.t > r.rows[0].t ? '+' + dec((q.t - r.rows[0].t).toFixed(1)) : clock(q.t, 1)));
+        l.append(n);
+      });
     box.append(l);
     rec = [rec, r.lap ? t('Най-бърза обиколка {0}', clock(r.lap, 2)) : t('Най-много {0} км/ч', r.top)].filter(Boolean).join('. ');
   }
   const alone = !r.traffic && !r.net && r.rows.length === 1,
-    coins = alone ? 60 : r.coins; // сам на пистата не печели от място
+    coins = (alone ? 60 : r.coins) + from; // сам на пистата не печели от място
   save.coins += coins;
   store();
+  // мисиите и задачата за деня вече са платени, тук само се изброяват
+  const J = done.filter(a => a.job),
+    D = done.find(a => a.day),
+    plus = done.reduce((s, a) => s + a.coins + (a.extra || 0), 0);
+  if (plus) {
+    const f = box.querySelector('.facts') || box.appendChild(el('div', 'facts more')),
+      add = (a, b) => {
+        const d = el('div');
+        d.append(el('span', '', a), el('span', '', '+' + money(b)));
+        f.append(d);
+      };
+    if (J.length)
+      add(
+        t('Изпълнени мисии: {0}', J.length),
+        J.reduce((s, a) => s + a.coins, 0),
+      );
+    if (D) add(D.extra ? t('Задача за деня, 7 дни поред') : t('Задача за деня'), D.coins + D.extra);
+  }
   const w = el('p', 'won');
-  w.append(el('i', 'coin'), '+' + money(coins), el('small', '', rec));
+  w.append(el('i', 'coin'), '+' + money(coins + plus), el('small', '', from ? t('{0} от купата', money(from)) : rec));
   const p = el('div', 'trio');
   if (r.net) {
     const again = btn('go white', t('Реванш'), () => {
@@ -1259,9 +1447,9 @@ function result() {
     );
   } else
     p.append(
-      btn('go white', t('Още веднъж'), () => start()),
-      btn('bt', t('Гараж'), () => garage('home')),
-      btn('bt', t('Трасета'), () => solo()),
+      btn('go white', C && !C.end ? t('Напред') : t('Още веднъж'), () => start()),
+      btn('bt', t('Гараж'), () => garage(C ? 'solo' : 'home')),
+      btn('bt', C ? t('Купи|купи') : t('Трасета'), () => solo()),
     );
   box.append(w, p);
   purses();

@@ -8,11 +8,12 @@ import { shade, beam, glow, makeDust, makeSkid } from './fx.js';
 import { Traffic } from './traffic.js';
 import { Ghost, pack } from './net.js';
 import { eyeOf, hoodOf } from './cabin.js';
+import { Watch } from './goals.js';
 import { t as tr } from './lang.js';
 
 export const VIEWS = ['Отзад близо', 'Отзад отдалече', 'От капака', 'От шофьорското място'];
 export const PRIZE = [500, 350, 250, 180, 130, 100, 80, 60];
-const NAMES = [
+export const NAMES = [
   'Бате Сашо',
   'Кольо Гумата',
   'Леля Мара',
@@ -40,7 +41,7 @@ const V3 = THREE.Vector3,
 
 export class Play {
   // G: { fleet, snd, input, hud, calm, buzz }; o: { car, tune, up, rivals, lvl }
-  // o.view: изглед от VIEWS
+  // o.view: изглед от VIEWS; за купа o.who кои са съперниците и o.pace колко е бърз всеки
   // онлайн: o.net е връзката, o.rival { car, tune } е другият играч, o.slot е мястото ми на решетката, o.rule: eq равни или real истински
   constructor(G, S, o) {
     this.G = G;
@@ -64,7 +65,7 @@ export class Play {
     this.head = new THREE.Object3D();
     this.head.rotation.order = 'YXZ';
     this.camera = new THREE.PerspectiveCamera(58, 2, 0.12, 9500);
-    this.dust = makeDust(S.scene);
+    this.dust = makeDust(S.scene, 1 - 0.58 * (S.L.night || 0));
     this.skid = makeSkid(S.scene);
     this.lapT = [];
     this.lapAt = 0;
@@ -85,10 +86,14 @@ export class Play {
       return;
     }
     const n = this.traffic ? 0 : o.rivals,
-      names = shuffle([...NAMES]);
+      names = o.who ? o.who.map(i => NAMES[i]) : shuffle([...NAMES]);
     rivalsFor(o.car, n, c => G.fleet.by[c.id]).forEach((c, i) =>
       this.add(c.id, i, { name: tr(names[i]), suit: SUITS[i % SUITS.length], lod: true, cls: c.cls }),
     );
+    if (o.pace)
+      this.cars.forEach((k, i) => {
+        k.r.pace = o.pace[i];
+      });
     this.me = this.add(o.car, n, { name: tr('Ти'), me: true, tune: o.tune, up: o.up, suit: '#c2281d' });
     if (this.traffic) {
       this.me.r.put(200, -2, 27);
@@ -97,6 +102,7 @@ export class Play {
     }
     this.racers = this.cars.map(k => k.r);
     this.voices = [];
+    this.watch = new Watch(this); // мисии и задача за деня
   }
 
   add(id, slot, o) {
@@ -224,9 +230,17 @@ export class Play {
         snd.flash();
       }
       this.flh = input.out.h;
-      if (this.fl < 0.4 && !this.seen && this.n % 6 === 0) this.seen = this.traffic.flash(me);
-      for (const e of this.traffic.step(dt, me)) this.road(e);
+      const look = this.fl < 0.4 && !this.seen && this.n % 6 === 0;
+      if (look) this.seen = this.traffic.flash(me);
+      const ev = this.traffic.step(dt, me);
+      for (const e of ev) this.road(e);
+      for (const a of this.watch.road(dt, me, this.traffic, ev, { flash: look && this.seen === 2, boost: me.fire })) {
+        hud.award(a);
+        snd.coins();
+      }
     }
+
+    if (this.watch && go && me.dr && me.sp > 11 && !me.done) this.watch.s.drift += dt;
 
     for (const k of this.cars) {
       const m = k.r;
@@ -235,6 +249,7 @@ export class Play {
         m.wall = null;
         this.spark(m.x + Math.cos(m.rh) * w.sg * 0.95, m.y + 0.45, m.z - Math.sin(m.rh) * w.sg * 0.95, m, k.me ? 9 : 4);
         if (k.me && w.vn > 1.2) {
+          if (this.watch) this.watch.s.wall++;
           this.G.buzz(clamp(w.vn * 6, 12, 70));
           snd.hit(clamp(w.vn / 11, 0.12, 1));
           this.cam.shake = Math.max(this.cam.shake, clamp(w.vn / 14, 0.12, 0.9));
@@ -335,6 +350,7 @@ export class Play {
       if (k.me) {
         snd.pick();
         hud.got();
+        if (this.watch) this.watch.s.pick++;
       }
     } else if (e.k === 'd') {
       this.S.knock?.(e, m.vx, m.vz);
@@ -382,7 +398,9 @@ export class Play {
   road(e) {
     const { snd, hud } = this.G,
       m = this.me.r;
-    if (e.k === 'near') {
+    if (e.k === 'gate') return;
+    if (e.k === 'by') snd.by(clamp(1.15 - e.gap / 4.6, 0.2, 1), e.sg);
+    else if (e.k === 'near') {
       snd.pass();
       hud.near(e.pts, e.combo);
     } else if (e.k === 'horn') snd.horn();
@@ -449,6 +467,7 @@ export class Play {
 
   // Един кадър
   frame(dt, now) {
+    if (this.frozen) dt = 0; // спряно от паузата, гледа се само резултатът
     if (this.net) {
       // онлайн времето върви по общия часовник, не по кадрите
       const t = this.zero ? (performance.now() - this.zero) / 1000 : -9;
@@ -601,7 +620,7 @@ export class Play {
       me.beam.scale.set(1 + k * 0.25, 1, 1 + k * 0.75);
       me.c.lamps(1 + k * 2);
       this.glow.set(this.view > 1 ? k * 0.35 : k);
-      this.traffic.draw(me.r, this.t + 10, 1 + k * 5);
+      this.traffic.draw(me.r, this.t + 10, 1 + k * 5, this.camera.position);
     }
 
     const m = me.r;
@@ -727,7 +746,18 @@ export class Play {
     if (this.traffic) {
       const T = this.traffic,
         score = Math.round(T.score);
-      return { traffic: true, score, dist: T.dist, near: T.near, best: T.best, time: T.time, coins: Math.round(score / 45) };
+      return {
+        traffic: true,
+        score,
+        dist: T.dist,
+        near: T.near,
+        best: T.best,
+        time: T.time,
+        anti: T.anti,
+        two: T.two,
+        crash: !!this.crash,
+        coins: Math.round(score / 45) * (T.two ? 2 : 1),
+      };
     }
     if (this.net) {
       const T = k => k.r.done || (this.gone && !k.me ? 1e6 : 9e5),
@@ -775,7 +805,11 @@ export class Play {
     this.quiet();
     this.traffic?.dispose();
     this.glow?.dispose();
-    for (const k of this.cars) k.c.dispose();
+    for (const k of this.cars) {
+      k.c.dispose();
+      k.beam?.geometry.dispose();
+      k.beam?.material.dispose();
+    }
     this.S.dispose();
   }
 }

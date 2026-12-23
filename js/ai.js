@@ -18,7 +18,7 @@ export function drive(m, cars, lvl, dt, me) {
   const P = m.st.P,
     h = m.st.h,
     I = m.inp;
-  const A = (m.ai ||= { w: Math.random() * 9, off: m.l, lane: (Math.random() - 0.5) * 2.6, pace: 1 - Math.random() * 0.05 });
+  const A = (m.ai ||= { w: Math.random() * 9, off: m.l, lane: (Math.random() - 0.5) * 2.6, pace: m.pace || 1 - Math.random() * 0.05 }); // в купа всеки съперник е еднакво бърз на всички трасета
   A.w += dt;
   const at = q => P.k[P.at(m.i + Math.round(q / STEP))];
   const ka = (at(16 + m.sp * 0.3) + at(28 + m.sp * 0.4) + at(40 + m.sp * 0.45)) / 3,

@@ -184,7 +184,7 @@ export class Sound {
   }
 
   // Шум през филтър, който се мести: свистене, пръскане
-  sweep(f0, f1, q, d, g) {
+  sweep(f0, f1, q, d, g, pan = 0) {
     if (!this.on) return;
     const c = this.ctx,
       t = c.currentTime,
@@ -201,7 +201,12 @@ export class Sound {
     a.gain.exponentialRampToValueAtTime(0.001, t + d);
     s.connect(f);
     f.connect(a);
-    a.connect(this.master);
+    if (pan && c.createStereoPanner) {
+      const p = c.createStereoPanner();
+      p.pan.value = pan;
+      a.connect(p);
+      p.connect(this.master);
+    } else a.connect(this.master);
     s.start(t, Math.random());
     s.stop(t + d + 0.05);
   }
@@ -214,6 +219,9 @@ export class Sound {
   pass() {
     this.sweep(1500, 420, 1.1, 0.34, 0.26);
   }
+  by(k, side) {
+    this.sweep(980, 260, 0.9, 0.3, 0.2 * k, -side * 0.7);
+  } // насрещна кола профучава; side: 1 е отляво
 
   hit(k = 1) {
     if (!this.on) return;

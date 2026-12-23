@@ -62,6 +62,13 @@ header .purse { margin-left: auto; }
 #home .bt { background: rgba(20, 26, 40, .78); }
 #home .purse { position: absolute; right: calc(var(--sr) + 1.4rem); top: calc(var(--st) + 1.1rem); text-shadow: 0 0 .6rem rgba(20, 26, 40, .9); }
 
+/* задача за деня: между менюто и езика */
+#h-day { position: absolute; left: calc(var(--sl) + 1.3rem + 19.5rem + 1.6rem); right: calc(var(--sr) + 1.4rem + 7.6rem); max-width: 27rem; bottom: calc(var(--sb) + .8rem); text-align: left; background: rgba(20, 26, 40, .78); padding: .55rem .95rem .7rem; transform: skewX(-9deg); display: grid; gap: .2rem; }
+#h-day > * { transform: skewX(9deg); }
+#h-day b { font: 700 1.3rem/1.05 var(--x); display: flex; align-items: center; } #h-day b .coin { margin: 0 .3rem 0 auto; }
+#h-day span { font: 500 1.02rem/1.15 var(--c); }
+.week { display: flex; gap: .3rem; margin-top: .3rem; } .week i { flex: 1; height: .42rem; background: rgba(251, 245, 241, .22); transform: skewX(-14deg); } .week i.y { background: var(--gold); }
+
 #h-lang { position: absolute; right: calc(var(--sr) + 1.4rem); bottom: calc(var(--sb) + 1rem); }
 #upd { display: none; position: absolute; z-index: 3; left: 50%; top: calc(var(--st) + .75rem); transform: translateX(-50%) skewX(-9deg); background: var(--gold); color: var(--dusk); }
 [data-mode=solo] #upd, [data-mode=settings] #upd { display: block; }
@@ -80,6 +87,20 @@ header .purse { margin-left: auto; }
 .trk b { display: block; font: italic 900 1.75rem/1 var(--x); }
 .trk span { display: block; font: 500 .98rem/1.18 var(--c); margin-top: .15rem; }
 .trk em { display: block; font: 700 1.1rem/1.2 var(--x); margin-top: .1rem; }
+/* между колите: двата пътя и мисиите до тях */
+#s-tracks.road .trk { flex: 1 1 11.5rem; }
+.jobs { display: flex; flex-direction: column; gap: .3rem; }
+.jobs > b { font: italic 900 1.45rem/1 var(--x); }
+#s-tracks .jobs { flex: 1.5 0 17.5rem; justify-content: space-between; }
+.job { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: .8rem; padding: .25rem .8rem .3rem; background: linear-gradient(90deg, rgba(251, 245, 241, .20) calc(var(--v, 0) * 100%), rgba(251, 245, 241, .10) 0); flex: 1; min-height: 0; }
+.job span { font: 500 1.02rem/1.1 var(--c); } .job em { font: 700 1.25rem/1 var(--x); white-space: nowrap; text-align: right; } .job small { display: block; font: 500 .95rem/1 var(--c); margin-top: .15rem; }
+
+/* купи */
+.cup .four { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; min-height: 0; padding: .1rem 0 .3rem; } .cup .four svg { display: block; }
+.cup.bronze { --cup: #c98a55; } .cup.silver { --cup: #c3ccd6; } .cup.gold { --cup: #e9b13a; }
+.cup { box-shadow: inset 0 .34rem var(--cup); padding-top: .85rem; }
+.cup em .coin { width: 1rem; height: 1rem; } .cup em.st { font: 500 .98rem/1.2 var(--c); }
+
 #solo footer { display: flex; align-items: flex-end; gap: 1.3rem; }
 .fld > span { display: block; font-size: .95rem; margin-bottom: .15rem; }
 .step { display: flex; align-items: center; background: rgba(251, 245, 241, .12); transform: skewX(-9deg); }
@@ -176,6 +197,7 @@ textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: 
 #r-near span { font: 700 1.4rem/1 var(--x); }
 @keyframes near { from { transform: scale(1.35); opacity: 0; } 18% { transform: none; opacity: 1; } 70% { opacity: 1; } to { opacity: 0; transform: translateY(-1.1rem); } }
 #r-hint { left: 50%; transform: translateX(-50%) skewX(-6deg); top: calc(var(--st) + .6rem); width: 25rem; max-width: 46%; text-align: center; padding: .45rem 1rem .55rem; background: var(--glass); font-size: 1.12rem; line-height: 1.25; }
+#r-hint { white-space: pre-line; } #r-hint b { display: block; font: 700 1.35rem/1.1 var(--x); } #r-hint.gold b { color: #ffd98a; }
 #r-hint:empty { display: none; }
 .hinted #r-msg { top: 30%; } .hinted #r-big { top: 27%; }
 #r-speed { left: 50%; bottom: calc(var(--sb) + .7rem); transform: translateX(-50%); display: flex; align-items: flex-end; gap: .35rem; text-shadow: 0 .05rem .7rem rgba(20, 26, 40, .75); }
@@ -222,7 +244,7 @@ textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: 
 
 /* пауза, резултат */
 #pause { align-items: center; justify-content: center; background: rgba(27, 36, 54, .84); }
-#pause > div { display: grid; gap: .55rem; width: 19rem; } #pause h2 { font-size: 3.2rem; } #p-n:empty { display: none; }
+#pause { gap: 2rem; } #pause > div { display: grid; gap: .55rem; width: 19rem; } #pause > #p-jobs { width: 21rem; } #p-jobs:empty { display: none !important; } #p-jobs .job { min-height: 3.4rem; } #pause h2 { font-size: 3.2rem; } #p-n:empty { display: none; }
 #result { justify-content: flex-end; padding: 0; }
 #res { width: calc(24rem + var(--sr)); height: 100%; padding: calc(var(--st) + .9rem) calc(var(--sr) + 1.3rem) calc(var(--sb) + .9rem) 1.4rem; background: rgba(27, 36, 54, .93); display: flex; flex-direction: column; gap: .5rem; }
 #res.win { background: rgba(176, 28, 20, .95); }
@@ -231,6 +253,9 @@ textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: 
 #res li { display: grid; grid-template-columns: 1.5rem 1fr auto; } #res li small { font: 500 .98rem/1 var(--c); opacity: .85; }
 #res li.me { background: var(--marble); color: var(--dusk); margin: 0 -.5rem; padding: 0 .5rem; }
 #res .facts { flex: 1; font: 700 1.35rem/1.5 var(--x); } #res .facts div { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); }
+#res .facts { min-height: 0; overflow-y: auto; scrollbar-width: none; } #res .facts.more { flex: none; font-size: 1.2rem; line-height: 1.4; }
+#res .sub { font-size: 1.05rem; line-height: 1.15; }
+#res li.pts { grid-template-columns: 1.5rem 1fr 2.6rem 2.2rem; font-size: 1.16rem; line-height: 1.2; align-items: baseline; } #res li.pts span:last-child, #res li.pts small { text-align: right; }
 #res .won { font: italic 900 2.2rem/1 var(--x); display: flex; align-items: center; gap: .4rem; } #res .won .coin { width: 1.5rem; height: 1.5rem; margin: 0; }
 #res .won small { font: 500 1rem/1.1 var(--c); margin-left: auto; text-align: right; }
 .trio { display: grid; grid-template-columns: 1.6fr 1fr 1.1fr; gap: .45rem; } .trio .go, .trio .bt { height: 3.2rem; padding: 0; } .trio .go { font-size: 1.75rem; }

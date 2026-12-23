@@ -8,7 +8,7 @@ const canvasTex = (w, h, f) => {
   f(c.getContext('2d'), w, h);
   return new THREE.CanvasTexture(c);
 };
-let blobT, beamT, geoP;
+let blobT, beamT, twinT, geoP;
 
 // Печена сянка под колата (от модела) и мека сянка по посока на слънцето
 export function shade(fleet, car, id, sun) {
@@ -135,8 +135,29 @@ export function glow() {
   return g;
 }
 
+// Два насрещни фара отдалече: материал за сиянието им
+export function twin() {
+  twinT ||= canvasTex(128, 80, x => {
+    for (const [X, r, a] of [
+      [44, 40, 0.85],
+      [84, 40, 0.85],
+      [64, 62, 0.3],
+    ]) {
+      const g = x.createRadialGradient(X, 40, 0, X, 40, r);
+      g.addColorStop(0, `rgba(255,250,238,${a})`);
+      g.addColorStop(0.12, `rgba(255,246,226,${a * 0.62})`);
+      g.addColorStop(0.38, `rgba(255,238,206,${a * 0.16})`);
+      g.addColorStop(1, 'rgba(255,232,196,0)');
+      x.fillStyle = g;
+      x.fillRect(0, 0, 128, 80);
+    }
+  });
+  return new THREE.MeshBasicMaterial({ map: twinT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+}
+
 // Частици: 0 прах и дим, 1 искри
-export function makeDust(scene, n = 420) {
+export function makeDust(scene, lum = 1, n = 420) {
+  // lum: колко е светло, нощем прахта и димът не светят
   const p = new Float32Array(n * 3),
     a = new Float32Array(n * 4).fill(9),
     v = new Float32Array(n * 3),
@@ -148,11 +169,11 @@ export function makeDust(scene, n = 420) {
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { ph: { value: 700 } },
+      uniforms: { ph: { value: 700 }, lum: { value: lum } },
       vertexShader:
         'attribute vec4 a; varying vec4 vA; uniform float ph; void main(){ vA=a; vec4 q=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*q; float s=a.y<.5?mix(.35,2.6,min(a.x,1.0)):.04; gl_PointSize=a.x>1.0?0.0:s*ph/max(-q.z,.5); }',
       fragmentShader:
-        'varying vec4 vA; void main(){ vec2 u=gl_PointCoord*2.-1.; float d=1.-dot(u,u); if(d<0.||vA.x>1.)discard; vec3 c=vA.y<.5?mix(vec3(.78,.77,.76),vec3(.47,.40,.32),vA.z):vec3(3.0,1.7,.5); gl_FragColor=vec4(c,vA.y<.5?d*(1.-vA.x)*.34*vA.w:1.-vA.x);} ',
+        'varying vec4 vA; uniform float lum; void main(){ vec2 u=gl_PointCoord*2.-1.; float d=1.-dot(u,u); if(d<0.||vA.x>1.)discard; vec3 c=vA.y<.5?mix(vec3(.78,.77,.76),vec3(.47,.40,.32),vA.z)*lum:vec3(3.0,1.7,.5); gl_FragColor=vec4(c,vA.y<.5?d*(1.-vA.x)*.34*vA.w:1.-vA.x);} ',
     }),
   );
   m.frustumCulled = false;

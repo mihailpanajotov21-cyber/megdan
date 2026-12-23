@@ -2,6 +2,6 @@
   "name": "megdan",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node test/lang.mjs && node test/steer.mjs && node test/balance.mjs && node test/level.mjs 5 2 && node test/flash.mjs" },
+  "scripts": { "test": "node test/lang.mjs && node test/steer.mjs && node test/balance.mjs && node test/level.mjs 5 2 && node test/flash.mjs && node test/goals.mjs 1" },
   "devDependencies": { "three": "0.180.0" }
 }

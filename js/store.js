@@ -12,13 +12,17 @@ const fresh = () => ({
   up: {},
   rec: {},
   races: 0,
+  jobs: { n: 0, last: '', list: [], top: {} },
+  day: { no: 0, n: 0 },
+  cup: {},
+  cups: {}, // мисии, задача за деня, започнати купи и най-добро място в тях
   opt: {
     steer: 'arrows',
     sens: 1,
     mute: false,
     q: 'auto',
     mode: 'laps',
-    stage: { laps: 'yazovira', race: 'predela' },
+    stage: { laps: 'yazovira', race: 'predela', traffic: 'magistralata', cup: 'bronze' },
     riv: 5,
     lvl: 1,
     view: 0,

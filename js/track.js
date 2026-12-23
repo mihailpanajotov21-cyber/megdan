@@ -227,6 +227,24 @@ export const STAGES = [
     loop: 2000,
     view: 2240,
   },
+  // two: двете леви ленти идват срещу играча
+  {
+    id: 'nasreshto',
+    mode: 'traffic',
+    two: 1,
+    sh: 1.7,
+    far: 150,
+    cell: 12.5,
+    name: 'Насрещно',
+    sub: 'Двете леви ленти идват срещу теб. Монетите са двойни, а насрещно и точките.',
+    seed: 93,
+    w: 16,
+    grip: 1.03,
+    wet: 0.12,
+    laps: 0,
+    loop: 2000,
+    view: 2240,
+  },
 ];
 
 const lerp = (a, b, t) => a + (b - a) * t;

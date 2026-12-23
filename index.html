@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Мегдан</title>
-<meta name="description" content="„Мегдан“ е аркадна 3D състезателна игра за телефон, държан хоризонтално. Сам срещу 1 до 7 коли на компютъра: обиколки на три писти, пет трасета от точка до точка и каране между колите по магистрала. Петнайсет оригинални коли, гараж с боя, джанти, ленти, номер и стикери, монети от състезанията. На български и английски (Megdan, racing game in Bulgarian and English). Нещо като arcade racing, drift, traffic racer.">
+<meta name="description" content="„Мегдан“ е аркадна 3D състезателна игра за телефон, държан хоризонтално. Сам срещу 1 до 7 коли на компютъра: обиколки на три писти, пет трасета от точка до точка и каране между колите по магистрала, и с насрещни. Три купи, мисии и задача за всеки ден. Петнайсет оригинални коли, гараж с боя, джанти, ленти, номер и стикери, монети от състезанията. На български и английски (Megdan, racing game in Bulgarian and English). Нещо като arcade racing, drift, traffic racer.">
 <meta property="og:title" content="Мегдан">
 <meta property="og:image" content="https://mihailpanajotov21-cyber.github.io/megdan/thumb.jpg">
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="version" content="23.12.2026, 21:10">
+<meta name="version" content="23.12.2026, 22:01">
 <meta name="theme-color" content="#1b2436">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
@@ -39,6 +39,7 @@
       </div>
       <button class="bt" id="h-install" hidden><span>Инсталирай на телефона</span></button>
     </nav>
+    <button id="h-day"></button>
     <div class="purse"></div>
     <button class="bt" id="h-lang"><span></span></button>
   </section>
@@ -51,6 +52,7 @@
       <div class="fld" id="s-riv"><span>Съперници</span><div class="step"><button aria-label="По-малко">−</button><b>5</b><button aria-label="Повече">+</button></div></div>
       <div class="fld" id="s-lvl"><span>Как карат</span><div class="seg"></div></div>
       <div class="fld" id="s-car"><span>Кола</span><button class="bt"><span></span></button></div>
+      <button class="bt" id="s-new" hidden><span>Започни отначало</span></button>
       <button class="go red" id="s-go"><span>Карай</span></button>
     </footer>
   </section>
@@ -114,6 +116,7 @@
     <button class="bt" id="p-set"><span>Настройки</span></button>
     <button class="bt" id="p-again"><span>Отначало</span></button>
     <button class="bt" id="p-home"><span>Излез</span></button></div>
+    <div id="p-jobs"></div>
   </section>
 
   <section id="result"><div id="res"></div></section>

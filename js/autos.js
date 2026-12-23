@@ -968,16 +968,44 @@ function paint(P, t) {
       '#a3120c',
       LENS,
     ); // стоповете завиват и отстрани
-  P.fill(
-    [
-      [L, yt(hl) - 0.02],
-      [L - 0.5, yt(hl - 0.5) - 0.055],
-      [L - 0.42, yt(hl - 0.42) - 0.16],
-      [L, yt(hl) - 0.15],
-    ],
-    '#dfe5ea',
-    LENS,
-  );
+  {
+    // фарът завива и отстрани, с оранжев мигач в края
+    const [, [, a], [, b]] = NOSES[t.id].lamp,
+      w = V ? 0.22 : 0.3;
+    if (t.retro) P.rect(L - 0.26, a + 0.02, 0.12, 0.055, '#d98316', LENS, 0.008);
+    else {
+      P.fill(
+        [
+          [L, a - 0.01],
+          [L - w - 0.02, b - 0.034],
+          [L - w + 0.03, b + 0.016],
+          [L, b + 0.018],
+        ],
+        '#0d0e11',
+        PLAST,
+      );
+      P.fill(
+        [
+          [L, a + 0.006],
+          [L - w + 0.02, b - 0.022],
+          [L - w + 0.05, b + 0.002],
+          [L, b + 0.004],
+        ],
+        '#c2ccd5',
+        LENS,
+      );
+      P.fill(
+        [
+          [L - w + 0.1, b - 0.036],
+          [L - w + 0.02, b - 0.022],
+          [L - w + 0.05, b + 0.002],
+          [L - w + 0.12, b + 0.003],
+        ],
+        '#d98316',
+        LENS,
+      );
+    }
+  }
   P.rect(0.02, V ? 0.24 : yb + 0.12, 0.1, 0.05, '#c81f14', LENS, 0.01);
   if (t.retro)
     for (const [x, w] of [
@@ -1203,15 +1231,16 @@ function paint(P, t) {
   }
   for (const [q, c, m] of lr.art) P.fill(q, c, m || LENS);
 
-  // --- отпред
-  P.on((A.front = P.slot(hw + 0.02, V ? 1.3 : 1.1, 118)), '#ffffff', PAINT, true);
-  const yn = yt(hl);
+  // --- отпред: половината, другата е огледална
+  P.on((A.front = P.slot(hw + 0.02, V ? 1.3 : 1.1, 200)), '#ffffff', PAINT, true);
+  const yn = yt(hl),
+    lf = NOSES[t.id];
   P.shade(
     [
       [0, 0],
       [hw, 0],
-      [hw, 1],
-      [0, 1],
+      [hw, 1.3],
+      [0, 1.3],
     ],
     [0, 0.55],
     [0, yb],
@@ -1220,46 +1249,146 @@ function paint(P, t) {
       [1, 'rgba(0,0,0,.4)'],
     ],
   );
-  P.fill(
+  P.line(
     [
-      [hw - 0.44, yn - 0.15],
-      [hw + 0.02, yn - 0.1],
-      [hw + 0.02, yn + 0.03],
-      [hw - 0.4, yn - 0.035],
+      [0, yn - 0.012],
+      [hw, yn - 0.03],
     ],
-    '#e4e9ee',
-    LENS,
+    0.016,
+    line,
+    PAINT,
   );
+  if (t.retro) {
+    // четвъртити фарове в хромирана рамка, броня
+    P.rect(0, yn - 0.235, hw + 0.02, 0.19, '#0e0f12', PLAST);
+    for (let i = 0; i < 6; i++)
+      P.line(
+        [
+          [0, yn - 0.215 + i * 0.031],
+          [hw - 0.34, yn - 0.215 + i * 0.031],
+        ],
+        0.01,
+        '#c6cbd0',
+        CHROME,
+      );
+    P.rect(0, 0.37, hw + 0.02, 0.135, '#ccd1d6', CHROME, 0.02);
+    P.rect(0, 0.425, hw + 0.02, 0.03, '#1c1d21', PLAST);
+  } else {
+    const [g0, g1, gw] = lf.grille;
+    P.fill(
+      [
+        [0, g0],
+        [gw - 0.04, g0],
+        [gw, g1],
+        [0, g1],
+      ],
+      '#0b0c0f',
+      PLAST,
+    );
+    for (let i = 1; i < 6; i++) {
+      const y = mix(g0, g1, i / 6);
+      P.line(
+        [
+          [0, y],
+          [gw - 0.03, y],
+        ],
+        0.011,
+        t.chrome ? '#c6cbd0' : '#3a3d44',
+        t.chrome ? CHROME : PLAST,
+      );
+    }
+    P.line(
+      [
+        [0, g1],
+        [gw, g1],
+        [gw - 0.04, g0],
+        [0, g0],
+      ],
+      0.016,
+      t.chrome || t.clad ? '#cfd4d9' : '#1c1d21',
+      t.chrome || t.clad ? CHROME : PLAST,
+    );
+    P.fill(
+      [
+        [0, yb - 0.02],
+        [hw - 0.2, yb - 0.02],
+        [hw - 0.3, yb + 0.15],
+        [0, yb + 0.17],
+      ],
+      '#0c0d10',
+      PLAST,
+    );
+    for (let i = 0; i < 3; i++)
+      P.line(
+        [
+          [0, yb + 0.03 + i * 0.04],
+          [hw - 0.3, yb + 0.03 + i * 0.04],
+        ],
+        0.01,
+        '#2d3036',
+        PLAST,
+      );
+    P.fill(
+      [
+        [hw - 0.3, yb + 0.05],
+        [hw - 0.1, yb + 0.07],
+        [hw - 0.13, yb + 0.16],
+        [hw - 0.28, yb + 0.14],
+      ],
+      '#101115',
+      PLAST,
+    );
+    P.disc(hw - 0.2, yb + 0.105, 0.032, '#eef2f5', LENS);
+    if (t.clad || V) P.rect(0, yb - 0.02, hw + 0.02, 0.1, '#15161a', PLAST);
+    if (t.clad)
+      P.fill(
+        [
+          [0, yb],
+          [0.42, yb],
+          [0.36, yb + 0.08],
+          [0, yb + 0.08],
+        ],
+        '#a6abb1',
+        TIN,
+      );
+  }
   P.fill(
-    [
-      [0, yn - 0.17],
-      [hw - 0.47, yn - 0.165],
-      [hw - 0.44, yn - 0.05],
-      [0, yn - 0.055],
-    ],
+    lf.lamp.map(([x, y]) => [x + Math.sign(x - lf.c[0]) * 0.014, y + Math.sign(y - lf.c[1]) * 0.012]),
     '#0d0e11',
     PLAST,
   );
-  for (let i = 0; i < 4; i++)
-    P.line(
+  P.fill(lf.lamp, '#c9d2da', LENS);
+  if (!t.retro) {
+    // до ръба, където започва страничната част
+    const [, [ax, ay], [bx, by]] = lf.lamp;
+    P.fill(
       [
-        [0, yn - 0.15 + i * 0.026],
-        [hw - 0.47, yn - 0.147 + i * 0.026],
+        [ax - 0.01, ay - 0.012],
+        [hw + 0.02, ay - 0.008],
+        [hw + 0.02, by + 0.018],
+        [bx - 0.01, by + 0.012],
       ],
-      0.007,
-      t.chrome || t.retro ? '#c6cbd0' : '#33363c',
-      t.chrome ? CHROME : PLAST,
+      '#0d0e11',
+      PLAST,
     );
-  P.fill(
-    [
-      [0, yb],
-      [hw - 0.16, yb],
-      [hw - 0.28, yb + 0.17],
-      [0, yb + 0.17],
-    ],
-    '#0f1013',
-    PLAST,
-  );
+    P.fill(
+      [
+        [ax - 0.012, ay],
+        [hw + 0.02, ay + 0.008],
+        [hw + 0.02, by + 0.004],
+        [bx - 0.012, by],
+      ],
+      '#c2ccd5',
+      LENS,
+    );
+  }
+  for (const [x, y, q] of lf.eyes) {
+    P.disc(x, y, q, '#8f9aa5', LENS);
+    P.disc(x, y, q * 0.66, '#f4f8fb', LENS);
+  }
+  P.disc(0, lf.badge, 0.05, '#cfd4d9', CHROME);
+  P.disc(0, lf.badge, 0.034, '#16181c', PLAST);
+  P.rect(0, lf.plate - 0.07, 0.285, 0.14, 'rgba(0,0,0,.45)', null, 0.02);
 
   // --- отгоре: капаци, предно стъкло, покрив
   P.on((A.top = P.slot(hw + 0.02, L, 62)), '#ffffff', PAINT, true);
@@ -1287,11 +1416,11 @@ function paint(P, t) {
   );
   P.line(
     [
-      [0, X(hl) - 0.12],
-      [hw - 0.34, X(hl) - 0.2],
-      [hw - 0.22, X(cl) + 0.06],
+      [0, X(hl) - 0.05],
+      [hw - 0.3, X(hl) - 0.095],
+      [hw - 0.2, X(cl) + 0.06],
     ],
-    0.014,
+    0.012,
     line,
     PAINT,
   );
@@ -1322,6 +1451,101 @@ function paint(P, t) {
 }
 
 // Светлини отзад за всяка кола, половината с x > 0. art: рисунка, on: какво свети [полигон, код]; wrap: страничната част [z от задния край, y]
+const NOSES = {
+  hatch: {
+    lamp: [
+      [0.46, 0.5],
+      [0.8, 0.54],
+      [0.82, 0.66],
+      [0.52, 0.59],
+    ],
+    c: [0.66, 0.58],
+    eyes: [
+      [0.62, 0.565, 0.04],
+      [0.73, 0.595, 0.038],
+    ],
+    grille: [0.44, 0.56, 0.4],
+    badge: 0.565,
+    plate: 0.4,
+  },
+  sedan: {
+    lamp: [
+      [0.44, 0.5],
+      [0.82, 0.53],
+      [0.84, 0.63],
+      [0.48, 0.565],
+    ],
+    c: [0.65, 0.56],
+    eyes: [
+      [0.58, 0.54, 0.034],
+      [0.7, 0.565, 0.036],
+    ],
+    grille: [0.42, 0.57, 0.4],
+    badge: 0.575,
+    plate: 0.36,
+  },
+  wagon: {
+    lamp: [
+      [0.44, 0.5],
+      [0.82, 0.53],
+      [0.84, 0.63],
+      [0.48, 0.565],
+    ],
+    c: [0.65, 0.56],
+    eyes: [
+      [0.58, 0.54, 0.034],
+      [0.7, 0.565, 0.036],
+    ],
+    grille: [0.42, 0.57, 0.4],
+    badge: 0.575,
+    plate: 0.36,
+  },
+  suv: {
+    lamp: [
+      [0.48, 0.62],
+      [0.84, 0.64],
+      [0.86, 0.75],
+      [0.5, 0.7],
+    ],
+    c: [0.67, 0.68],
+    eyes: [
+      [0.6, 0.665, 0.04],
+      [0.73, 0.685, 0.04],
+    ],
+    grille: [0.5, 0.69, 0.44],
+    badge: 0.6,
+    plate: 0.42,
+  },
+  retro: {
+    lamp: [
+      [0.5, 0.6],
+      [0.73, 0.6],
+      [0.73, 0.74],
+      [0.5, 0.74],
+    ],
+    c: [0.615, 0.67],
+    eyes: [[0.615, 0.67, 0.055]],
+    grille: [0.6, 0.74, 0.44],
+    badge: 0.67,
+    plate: 0.3,
+  },
+  van: {
+    lamp: [
+      [0.56, 0.56],
+      [0.9, 0.6],
+      [0.9, 0.8],
+      [0.64, 0.68],
+    ],
+    c: [0.75, 0.66],
+    eyes: [
+      [0.7, 0.64, 0.05],
+      [0.82, 0.69, 0.044],
+    ],
+    grille: [0.46, 0.62, 0.48],
+    badge: 0.66,
+    plate: 0.34,
+  },
+};
 const box4 = (x, y, w, h) => [
   [x, y],
   [x + w, y],
@@ -1481,8 +1705,8 @@ const LAMPS = {
         [
           [0.755, 0.76],
           [0.885, 0.76],
-          [0.885, 0.99],
-          [0.79, 0.99],
+          [0.885, 0.915],
+          [0.775, 0.915],
         ],
         STOP,
       ],
@@ -1753,7 +1977,12 @@ function build(t, A, C, hi, extra) {
   }
   // тъмна вътрешност: да не се вижда през калниците
   const bx = hw - 0.27;
-  M.box(0, (yb + 0.85) / 2, 0, bx * 2, 0.85 - yb, L - 0.55, C.black);
+  {
+    const h = Math.min(0.85, yt(hl - 0.3) - 0.07),
+      z = t.wb[0] - ar;
+    M.box(0, (yb + 0.85) / 2, (z - hl + 0.275) / 2, bx * 2, 0.85 - yb, z + hl - 0.275, C.black);
+    M.box(0, (yb + h) / 2, (z + hl - 0.275) / 2, bx * 2, h - yb, hl - 0.275 - z, C.black);
+  }
   // колела
   const seg = hi ? 16 : 8,
     ww = V ? 0.21 : 0.2,
@@ -1792,7 +2021,7 @@ function build(t, A, C, hi, extra) {
     for (let i = 0; i < q.length; i++) {
       const a = q[i],
         b = q[(i + 1) % q.length];
-      M.tri2(f(c), f(a), f(b), k);
+      M.tri2(f(c), f(b), f(a), k);
     }
   };
   const lm = LAMPS[t.id];
@@ -1810,18 +2039,42 @@ function build(t, A, C, hi, extra) {
       STOP,
     );
   }
+  const nose = (x, y) => {
+    // къде е предната повърхност
+    const ax = Math.abs(x),
+      q = fr * 0.8,
+      end = edge(hl).x,
+      e = ax <= end ? 1 : Math.sqrt(Math.max(0, 1 - Math.pow(1 - (hw - 0.035 - ax) / q, 2))),
+      k = e * e;
+    return (
+      hl -
+      fr * (1 - e) +
+      (-k * (0.02 + 0.1 * ss(0.45, yt(hl), y)) + k * 0.03 * (1 - ss(yb, 0.5, y))) +
+      (ax <= end ? 0.045 * (1 - (ax / end) ** 2) : 0)
+    );
+  };
   {
     // фарове
-    const y = yt(hl),
-      z = hl - 0.06,
-      e = uv(C.white, 0.1, 0.1);
-    M.quad2(
-      [hw - 0.36, y - 0.125, z + 0.02, ...e],
-      [hw - 0.16, y - 0.105, z - 0.08, ...e],
-      [hw - 0.16, y - 0.045, z - 0.1, ...e],
-      [hw - 0.36, y - 0.065, z, ...e],
-      FRONT,
-    );
+    const lf = NOSES[t.id],
+      f = uv(C.white, 0.1, 0.1),
+      [cx, cy] = lf.c,
+      q = lf.lamp.map(([x, y]) => [cx + (x - cx) * 0.8, cy + (y - cy) * 0.72]),
+      at3 = ([x, y]) => [x, y, nose(x, y) + (hi ? 0.012 : 0.03), ...f];
+    for (let i = 0; i < q.length; i++) M.tri2(at3([cx, cy]), at3(q[i]), at3(q[(i + 1) % q.length]), FRONT);
+    if (hi) {
+      const o = C.plate,
+        y0 = lf.plate;
+      M.quad(
+        ...[
+          [-0.26, y0 - 0.056, 0, 0],
+          [0.26, y0 - 0.056, 1, 0],
+          [0.26, y0 + 0.056, 1, 1],
+          [-0.26, y0 + 0.056, 0, 1],
+        ].map(([x, y, U, Q]) => [x, y, nose(0.2, y) + 0.024, ...uv(o, U * o.w, Q * o.h)]),
+        VARI,
+        [o.n, o.dv],
+      );
+    }
   }
   const decal = (o, x0, x1, y0, y1, off = 0.012) => {
     const q = [
@@ -1944,6 +2197,7 @@ function wheel(M, o, X0, yc, zc, r, w, seg, dark, hi) {
     M.tri2([X0 - (hi ? 0.03 : 0), yc, zc, ...uv(o, 0.5, 0.5)], F(X0, b, r * 0.97), F(X0, a, r * 0.97), WHEEL, c);
     M.quad2([...q(X0, b, r * 0.97), ...e], [...q(X0 - 0.02, b, r), ...e], [...q(X0 - 0.02, a, r), ...e], [...q(X0, a, r * 0.97), ...e], WHEEL, c);
     M.quad2([...q(X0 - 0.02, b, r), ...e], [...q(X0 - w, b, r), ...e], [...q(X0 - w, a, r), ...e], [...q(X0 - 0.02, a, r), ...e], WHEEL, c);
+    M.tri2([X0 - w, yc, zc, ...e], [...q(X0 - w, a, r), ...e], [...q(X0 - w, b, r), ...e], WHEEL, c);
   }
 }
 
@@ -1961,8 +2215,13 @@ function cargo(M, C, H, hi) {
   M.box(-0.18, y + 0.31, -0.5, 0.44, 0.15, 0.58, C.tarp);
   M.box(0.12, y + 0.12, 0.1, 0.72, 0.2, 0.34, C.sack);
   if (hi)
-    for (const z of [-0.75, -0.35, 0.1]) {
-      M.box(0, y + 0.2, z, 1.02, 0.39, 0.012, C.dark);
+    for (const [z, h] of [
+      [-0.72, 0.4],
+      [-0.36, 0.4],
+      [0.12, 0.235],
+    ]) {
+      M.box(0, y + h, z, 1.04, 0.014, 0.035, C.dark);
+      for (const s of [1, -1]) M.box(s * 0.515, y + h / 2, z, 0.014, h, 0.035, C.dark);
     }
 }
 
@@ -2121,6 +2380,110 @@ function truck(P, C) {
   P.rect(0, 0, 2.48, 0.3, '#16171a', PLAST);
   P.disc(1.33, -0.05, 0.66, '#08080a', PLAST);
   P.rect(0.12, 1.55, 0.5, 0.36, '#0b1016', GLASS, 0.05);
+  P.on((A.face = P.slot(1.24, cy1 - cy0 + 0.04, 118)), '#ffffff', PAINT, true);
+  P.shade(
+    [
+      [0, 0],
+      [1.24, 0],
+      [1.24, 2.5],
+      [0, 2.5],
+    ],
+    [0, 1.1],
+    [0, 0],
+    [
+      [0, 'rgba(0,0,0,0)'],
+      [1, 'rgba(0,0,0,.35)'],
+    ],
+  );
+  P.fill(
+    [
+      [0, 1.24],
+      [1.12, 1.24],
+      [1.06, 2.1],
+      [0, 2.14],
+    ],
+    '#0a0b0e',
+    PLAST,
+  );
+  P.fill(
+    [
+      [0, 1.29],
+      [1.07, 1.29],
+      [1.02, 2.05],
+      [0, 2.09],
+    ],
+    '#0b1016',
+    GLASS,
+  );
+  P.rect(0.3, 1.27, 0.34, 0.34, '#1b222b', null, 0.06); // седалки и шофьор
+  P.disc(0.47, 1.74, 0.11, '#241d1c');
+  P.line(
+    [
+      [0.1, 1.3],
+      [0.72, 1.4],
+    ],
+    0.018,
+    '#060708',
+    PLAST,
+  );
+  P.fill(
+    [
+      [0, 2.16],
+      [1.1, 2.13],
+      [1.08, 2.27],
+      [0, 2.3],
+    ],
+    '#17181c',
+    PLAST,
+  );
+  P.fill(
+    [
+      [0, 0.52],
+      [0.82, 0.52],
+      [0.9, 1.1],
+      [0, 1.12],
+    ],
+    '#101115',
+    PLAST,
+  );
+  for (let i = 0; i < 7; i++)
+    P.line(
+      [
+        [0, 0.58 + i * 0.078],
+        [0.8 + i * 0.012, 0.58 + i * 0.078],
+      ],
+      0.024,
+      '#9aa1a9',
+      TIN,
+    );
+  P.rect(0, 0, 1.24, 0.44, '#1b1c20', PLAST);
+  P.rect(0, 0.02, 0.62, 0.1, '#0a0a0c', PLAST);
+  P.fill(
+    [
+      [0.64, 0.14],
+      [1.14, 0.16],
+      [1.14, 0.36],
+      [0.68, 0.34],
+    ],
+    '#0c0d10',
+    PLAST,
+  );
+  P.fill(
+    [
+      [0.67, 0.165],
+      [1.11, 0.185],
+      [1.11, 0.335],
+      [0.7, 0.315],
+    ],
+    '#cfd7de',
+    LENS,
+  );
+  for (const x of [0.8, 0.98]) {
+    P.disc(x, 0.25, 0.062, '#8f9aa5', LENS);
+    P.disc(x, 0.25, 0.042, '#f4f8fb', LENS);
+  }
+  P.rect(1.04, 0.52, 0.08, 0.16, '#d98316', LENS, 0.01);
+  P.disc(0, 1.17, 0.055, '#cfd4d9', CHROME);
   const cb = P.slot(0.2, 0.2, 60);
   P.on(cb, '#ffffff', PAINT);
 
@@ -2199,7 +2562,7 @@ function truck(P, C) {
         [x - 0.1, y, z],
         [x, y, z - (z > 4 ? 0.1 : 0)],
       ]);
-    M.grid(g, () => uv(cb, 0.1, 0.1), true);
+    M.grid(g, (p, i) => (i < 3 ? uv(cb, 0.1, 0.1) : uv(A.face, Math.abs(p[0]), p[1] - cy0)), false);
     for (const s of [1, -1]) {
       const c = [s * cx, 1.7, 3.3];
       for (let i = 0; i < g.length; i++) {
@@ -2211,16 +2574,34 @@ function truck(P, C) {
         s > 0 ? M.tri(q[0], q[1], q[2]) : M.tri(q[0], q[2], q[1]);
       }
     }
-    const gz = uv(C.dark, 0.1, 0.1);
-    M.quad([-1.05, 1.8, cz1 + 0.004, ...gz], [1.05, 1.8, cz1 + 0.004, ...gz], [1.0, 2.62, cz1 - 0.24, ...gz], [-1.0, 2.62, cz1 - 0.24, ...gz]);
     if (hi) {
       M.box(0, cy1 + 0.3, 2.95, 2.1, 0.56, 0.9, C.paint);
       for (const s of [1, -1]) M.box(s * 1.42, 2.25, 4.45, 0.16, 0.62, 0.1, C.black);
-      M.box(0, 0.75, cz1 + 0.02, 2.3, 0.35, 0.12, C.black);
+      {
+        const o = C.plate;
+        M.quad(
+          ...[
+            [-0.26, 0.6, 0, 0],
+            [0.26, 0.6, 1, 0],
+            [0.26, 0.712, 1, 1],
+            [-0.26, 0.712, 0, 1],
+          ].map(([x, y, U, Q]) => [x, y, cz1 + 0.012, ...uv(o, U * o.w, Q * o.h)]),
+          VARI,
+          [o.n, o.dv],
+        );
+      }
     }
     {
       const f = uv(C.white, 0.1, 0.1);
-      M.quad2([0.7, 0.86, cz1 + 0.03, ...f], [1.08, 0.86, cz1 + 0.02, ...f], [1.08, 1.02, cz1 + 0.02, ...f], [0.7, 1.02, cz1 + 0.03, ...f], FRONT);
+      M.quad2(
+        ...[
+          [0.7, 0.735],
+          [1.08, 0.752],
+          [1.08, 0.868],
+          [0.73, 0.848],
+        ].map(([x, y]) => [x, y, cz1 + (hi ? 0.006 : 0.02), ...f]),
+        FRONT,
+      );
     }
     for (const zc of [3.55, -2.35, -3.62]) wheel(M, C.rims[4], 1.2, 0.5, zc, 0.5, zc > 0 ? 0.3 : 0.55, hi ? 16 : 8, C.dark, hi);
     return M.done();
@@ -2436,6 +2817,89 @@ function bus(P, C) {
     P.disc(hw - 0.122, y, 0.07, c, LENS);
   for (const x of [hw - 0.4]) P.rect(x, 0.5, 0.26, 0.05, '#b81a10', LENS);
   P.rect(0, 0.635, 0.3, 0.16, 'rgba(0,0,0,.4)', null, 0.02);
+  P.on((A.front = P.slot(hw + 0.02, H + 0.04, 118)), '#ffffff', PAINT, true);
+  P.shade(
+    [
+      [0, 0],
+      [hw, 0],
+      [hw, H],
+      [0, H],
+    ],
+    [0, 1.0],
+    [0, yb],
+    [
+      [0, 'rgba(0,0,0,0)'],
+      [1, 'rgba(0,0,0,.35)'],
+    ],
+  );
+  P.fill(
+    [
+      [0, 1.18],
+      [hw + 0.02, 1.24],
+      [hw + 0.02, 2.98],
+      [0, 3.04],
+    ],
+    '#0a0b0e',
+    PLAST,
+  );
+  P.fill(
+    [
+      [0, 1.24],
+      [hw - 0.05, 1.29],
+      [hw - 0.08, 2.62],
+      [0, 2.66],
+    ],
+    G,
+    GLASS,
+  );
+  P.rect(0.34, 1.22, 0.42, 0.4, '#1b222b', null, 0.07);
+  P.disc(0.55, 1.8, 0.13, '#241d1c');
+  P.line(
+    [
+      [0.04, 1.26],
+      [0.86, 1.52],
+    ],
+    0.02,
+    '#060708',
+    PLAST,
+  );
+  P.fill(
+    [
+      [0, 0.98],
+      [hw, 0.98],
+      [hw, 1.08],
+      [0, 1.08],
+    ],
+    '#d3261c',
+    [0, 0.34, 0],
+  );
+  P.rect(0, yb - 0.02, hw + 0.02, 0.24, '#17181c', PLAST);
+  P.rect(0, 0.6, 0.46, 0.13, '#101115', PLAST, 0.02);
+  P.fill(
+    [
+      [0.66, 0.62],
+      [1.14, 0.66],
+      [1.14, 0.92],
+      [0.72, 0.88],
+    ],
+    '#0c0d10',
+    PLAST,
+  );
+  P.fill(
+    [
+      [0.69, 0.65],
+      [1.11, 0.69],
+      [1.11, 0.89],
+      [0.75, 0.85],
+    ],
+    '#cfd7de',
+    LENS,
+  );
+  for (const x of [0.82, 1.0]) {
+    P.disc(x, 0.77, 0.068, '#8f9aa5', LENS);
+    P.disc(x, 0.77, 0.046, '#f4f8fb', LENS);
+  }
+  P.disc(0, 0.86, 0.06, '#cfd4d9', CHROME);
   const led = P.slot(1.5, 0.24, 170);
   P.on(led, '#08090a', PLAST);
   P.text('7 ПРЕДЕЛА', 0.75, 0.12, 0.2, '#ffb12a', null, 1.4, '900');
@@ -2480,7 +2944,16 @@ function bus(P, C) {
       pt = () => uv(C.paint, 0.1, 0.1);
     M.grid(
       g,
-      (p, i, j) => (!j ? uv(C.dark, 0.1, 0.1) : j >= 5 ? pt() : zs[i + 1] < -hl + rc * 0.31 ? rear(p) : zs[i] > hl - rc * 0.31 ? pt() : side(p)),
+      (p, i, j) =>
+        !j
+          ? uv(C.dark, 0.1, 0.1)
+          : j >= 5
+            ? pt()
+            : zs[i + 1] < -hl + rc * 0.31
+              ? rear(p)
+              : zs[i] > hl - rc * 0.31
+                ? uv(A.front, Math.abs(p[0]), p[1])
+                : side(p),
       true,
     );
     M.grid(
@@ -2490,7 +2963,7 @@ function bus(P, C) {
     );
     M.grid(
       [0, 1].map(c => g.at(-1).map(p => [p[0] * c, p[1], p[2] + 0.05 * (1 - c * c)])),
-      p => (p[1] > 1.2 && p[1] < 3.0 ? uv(C.dark, 0.1, 0.1) : pt()),
+      p => uv(A.front, Math.abs(p[0]), p[1]),
       false,
     );
     M.box(0, 0.75, 0, 1.9, 0.8, L - 0.7, C.black);
@@ -2531,7 +3004,40 @@ function bus(P, C) {
       }
     {
       const f = uv(C.white, 0.1, 0.1);
-      M.quad2([0.72, 0.7, hl + 0.02, ...f], [1.02, 0.7, hl - 0.02, ...f], [1.02, 0.88, hl - 0.02, ...f], [0.72, 0.88, hl + 0.02, ...f], FRONT);
+      M.quad2(
+        ...[
+          [0.74, 0.69],
+          [1.02, 0.71],
+          [1.02, 0.85],
+          [0.78, 0.835],
+        ].map(([x, y]) => [x, y, hl + 0.05 * (1 - x / 1.034) + (hi ? 0.008 : 0.02), ...f]),
+        FRONT,
+      );
+    }
+    {
+      const o = led,
+        zf = hl + 0.065;
+      M.quad(
+        ...[
+          [-0.62, 2.72, 0, 0],
+          [0.62, 2.72, 1, 0],
+          [0.62, 2.92, 1, 1],
+          [-0.62, 2.92, 0, 1],
+        ].map(([x, y, U, Q]) => [x, y, zf, ...uv(o, U * o.w, Q * o.h)]),
+      );
+    }
+    if (hi) {
+      const o = C.plate;
+      M.quad(
+        ...[
+          [-0.26, 0.46, 0, 0],
+          [0.26, 0.46, 1, 0],
+          [0.26, 0.572, 1, 1],
+          [-0.26, 0.572, 0, 1],
+        ].map(([x, y, U, Q]) => [x, y, hl + 0.062, ...uv(o, U * o.w, Q * o.h)]),
+        VARI,
+        [o.n, o.dv],
+      );
     }
     if (hi) {
       M.box(0, H + 0.11, -1.6, 1.7, 0.2, 2.6, C.off);
@@ -2607,7 +3113,7 @@ export function makeAutos(maxAniso = 8) {
       .replace('#include <common>', '#include <common>\nattribute float k; attribute vec2 w; attribute vec4 sg; varying float vL; varying vec3 vP;')
       .replace(
         '#include <uv_vertex>',
-        '#include <uv_vertex>\nif(k>5.5) vMapUv.y+=w.y*floor(mod(sg.z+.01,w.x));\nvL=k<.5?0.0:k<1.5?.45+sg.x*2.4:k<2.5?step(.5,sg.y)*3.2:k<3.5?step(.5,-sg.y)*3.2:k<4.5?2.2:0.0;',
+        '#include <uv_vertex>\nif(k>5.5) vMapUv.y+=w.y*floor(mod(sg.z+.01,w.x));\nvL=k<.5?0.0:k<1.5?.24+sg.x*.86:k<2.5?step(.5,sg.y)*1.5:k<3.5?step(.5,-sg.y)*1.5:k<4.5?2.2+sg.x*5.0:0.0;',
       )
       .replace(
         '#include <begin_vertex>',

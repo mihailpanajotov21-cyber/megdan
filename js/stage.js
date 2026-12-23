@@ -83,6 +83,11 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
     scene.environment = S.env.texture;
     scene.environmentIntensity = 1 + n * 0.5;
     pm.dispose();
+    for (const o of es.children)
+      if (o.geometry !== dome.geometry) {
+        o.geometry.dispose();
+        o.material.dispose();
+      }
   }
   onStep(0.1);
   await breathe();

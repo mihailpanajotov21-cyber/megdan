@@ -220,6 +220,8 @@ const RIMN = {
   musala: 'Върхове',
 };
 const PRICE = { paint: 100, rim: 500, rimC: 80, cal: 60, strC: 60, num: 100, part: [800, 1600, 2600] };
+// Частите струват повече при по-скъпите коли: безплатните плащат основната цена, най-скъпата три пъти по толкова
+const partOf = (id, step) => Math.round((PRICE.part[step] * (1 + carOf(id).price / 12000)) / 50) * 50;
 const PART = { e: ['Двигател', 'Ускорение и максимална скорост'], t: ['Гуми', 'Сцепление в завоите и при спиране'] };
 const BARS = [
   ['a', 'Ускорение', c => (c.a - 11) / 7.6],
@@ -321,7 +323,7 @@ export class GarageUI {
       save.car = this.id;
     } else if (this.tab === 'parts' && this.part) {
       const u = upOf(this.id),
-        p = PRICE.part[u[this.part]];
+        p = partOf(this.id, u[this.part]);
       if (!pay(p)) return fail();
       u[this.part]++;
       save.up[this.id] = u;
@@ -638,7 +640,7 @@ export class GarageUI {
           el(
             'span',
             '',
-            u[k] < 3 ? t('Степен {0} от 3. Следващата е {1} и дава до 2%.', u[k], money(PRICE.part[u[k]])) : t('Готово, повече няма накъде.'),
+            u[k] < 3 ? t('Степен {0} от 3. Следващата е {1} и дава до 2%.', u[k], money(partOf(id, u[k]))) : t('Готово, повече няма накъде.'),
           ),
           e,
         );
@@ -680,7 +682,7 @@ export class GarageUI {
     if (!this.mine) sum((price = c.price), t('Купуваш {0}', t(c.name)));
     else if (this.tab === 'parts' && this.part) {
       const u = upOf(this.id);
-      sum((price = PRICE.part[u[this.part]]), t('{0}, степен {1}', t(PART[this.part][0]), u[this.part] + 1));
+      sum((price = partOf(this.id, u[this.part])), t('{0}, степен {1}', t(PART[this.part][0]), u[this.part] + 1));
     } else if (this.changed()) {
       const L = this.bill();
       price = L.reduce((s, x) => s + x.p, 0);

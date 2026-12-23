@@ -1,0 +1,253 @@
+// Цели извън самото състезание: мисии между колите, задача за деня и купи
+import { save, store, money } from './store.js';
+import { STAGES } from './track.js';
+import { t, dec } from './lang.js';
+
+const rnd = Math.random,
+  pick = l => l[Math.floor(rnd() * l.length)];
+const mix = l => {
+  for (let i = l.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [l[i], l[j]] = [l[j], l[i]];
+  }
+  return l;
+};
+const nameOf = id => t(STAGES.find(s => s.id === id).name);
+
+// ---------------------------------------------------------------- мисии
+// Три наведнъж. n: колко трябва за всяка от четирите трудности; run: да стане в едно каране, иначе се събира с дните;
+// km: брои се в метри, показва се в километри; two: има я само на пътя с насрещни коли
+export const COINS = [150, 300, 450, 600];
+export const JOBS = {
+  combo: { n: [3, 5, 7, 9], run: 1, say: n => t('Размини се на косъм {0} пъти подред', n) },
+  near: { n: [15, 30, 50, 80], say: n => t('Размини се на косъм общо {0} пъти', n) },
+  free: { n: [2, 3, 5, 8], run: 1, km: 1, say: n => t('Измини {0} км без спирачка', n) },
+  dist: { n: [3, 5, 8, 12], run: 1, km: 1, say: n => t('Измини {0} км в едно каране', n) },
+  drive: { n: [10, 20, 35, 50], km: 1, say: n => t('Измини общо {0} км', n) },
+  score: { n: [4000, 8000, 14000, 22000], run: 1, say: n => t('Събери {0} точки в едно каране', money(n)) },
+  fast: { n: [15, 30, 45, 60], run: 1, say: n => t('Карай {0} секунди поред над 250 км/ч', n) },
+  clean: { n: [2, 4, 7, 10], run: 1, km: 1, say: n => t('Измини {0} км, без да закачиш кола', n) },
+  flash: { n: [5, 10, 15, 25], say: n => t('Накарай {0} коли да се дръпнат с фаровете', n) },
+  big: { n: [2, 4, 6, 9], say: n => t('Размини се на косъм с {0} камиона или автобуса', n) },
+  gate: { n: [2, 4, 7, 10], say: n => t('Мини {0} пъти между две коли', n) },
+  boost: { n: [5, 10, 20, 30], say: n => t('Пусни вихъра {0} пъти', n) },
+  anti: { n: [1, 2, 4, 6], run: 1, km: 1, two: 1, say: n => t('Карай {0} км в насрещното в едно каране', n) },
+  face: { n: [5, 10, 18, 30], two: 1, say: n => t('Размини се на косъм с {0} насрещни коли', n) },
+};
+const FAST = 250 / 3.6;
+const okJob = j => JOBS[j?.k] && j.i >= 0 && j.i < 4;
+
+// Нова мисия на място s (0 лека, 1 средна, 2 трудна): друг вид от сегашните и от току-що изпълнената.
+// Щом трябва да стане в едно каране, иска най-много с 20% повече от най-доброто ти досега, за да е винаги по силите ти.
+function newJob(J, s) {
+  const cur = J.list.map(j => j.k),
+    two = !!save.rec.nasreshto,
+    from = J.n < 4 ? [0, 0, 1][s] : s;
+  const k = pick(Object.keys(JOBS).filter(k => !cur.includes(k) && k !== J.last && (!JOBS[k].two || (two && !cur.some(c => JOBS[c].two))))),
+    d = JOBS[k];
+  let i = from + (rnd() < 0.5 ? 1 : 0);
+  if (d.run) while (i > 0 && d.n[i] * (d.km ? 1000 : 1) > (J.top?.[k] || 0) * 1.2) i--;
+  return { k, i, p: 0 };
+}
+export function jobs() {
+  // текущите три
+  const J = save.jobs;
+  J.list = (Array.isArray(J.list) ? J.list : []).filter(okJob).slice(0, 3);
+  if (!J.top) J.top = {};
+  while (J.list.length < 3) J.list.push(newJob(J, J.list.length));
+  return J.list;
+}
+export const jobNeed = j => JOBS[j.k].n[j.i] * (JOBS[j.k].km ? 1000 : 1);
+export const jobText = j => JOBS[j.k].say(JOBS[j.k].n[j.i]);
+export const jobPay = j => COINS[j.i];
+// Докъде е стигнала: дял и надпис. live: броячите от сегашното каране
+export function jobPart(j, live) {
+  const d = JOBS[j.k],
+    v = Math.min(jobNeed(j), (d.run ? live?.get(j) : j.p) || 0),
+    f = d.km ? n => dec((Math.floor(n / 100) / 10).toFixed(1)) : n => money(Math.floor(n));
+  return { part: v / jobNeed(j), text: t('{0} от {1}', f(v), d.km ? t('{0} км', d.n[j.i]) : f(jobNeed(j))) };
+}
+
+// ---------------------------------------------------------------- задача за деня
+// Една на ден, еднаква за всички. mode и st: къде се кара; riv: най-малко съперници
+export const DAY_COINS = 500,
+  WEEK_COINS = 3000,
+  WEEK = 7;
+const TOP3 = st => ({ st, k: 'top', riv: 7, say: () => t('Завърши в първите трима на „{0}“ срещу 7 съперници', nameOf(st)) });
+const WIN = st => ({ st, k: 'win', riv: 5, say: () => t('Спечели на „{0}“ срещу поне 5 съперници', nameOf(st)) });
+const DRIFT = (st, n) => ({ st, k: 'drift', n, say: () => t('Плъзгай общо {0} секунди в едно състезание на „{1}“', n, nameOf(st)) });
+const SPIN = (st, n) => ({ st, k: 'pick', n, say: () => t('Вземи {0} вихрушки в едно състезание на „{1}“', n, nameOf(st)) });
+const WALL = st => ({ st, k: 'wall', say: () => t('Завърши „{0}“, без да удариш стена', nameOf(st)) });
+const ROAD = (k, n, say) => ({ st: 'magistralata', k, n, say: () => say(n) });
+export const DAYS = [
+  TOP3('predela'),
+  ROAD('near', 10, n => t('Размини се на косъм {0} пъти в едно каране между колите', n)),
+  WIN('yazovira'),
+  SPIN('okolovrastno', 5),
+  ROAD('dist', 4, n => t('Измини {0} км в едно каране между колите', n)),
+  TOP3('kaliakra'),
+  DRIFT('letishte', 15),
+  ROAD('combo', 4, n => t('Размини се на косъм {0} пъти подред между колите', n)),
+  WIN('koncheto'),
+  WALL('kaliakra'),
+  ROAD('score', 6000, n => t('Събери {0} точки в едно каране между колите', money(n))),
+  TOP3('karierata'),
+  SPIN('yazovira', 8),
+  WIN('predela'),
+  ROAD('near', 14, n => t('Размини се на косъм {0} пъти в едно каране между колите', n)),
+  TOP3('defileto'),
+  DRIFT('predela', 12),
+  WIN('letishte'),
+  ROAD('dist', 5, n => t('Измини {0} км в едно каране между колите', n)),
+  WALL('okolovrastno'),
+  WIN('okolovrastno'),
+];
+// Поредният номер на деня по часовника на телефона
+export const dayNo = (d = new Date()) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+export const today = () => DAYS[dayNo() % DAYS.length];
+export const dayDone = () => save.day.no === dayNo();
+export const streak = () => (save.day.no >= dayNo() - 1 ? save.day.n : 0); // колко дни поред, докато не се прекъсне
+function dayAward() {
+  const n = (streak() % WEEK) + 1;
+  save.day = { no: dayNo(), n };
+  return { day: true, n, coins: DAY_COINS, extra: n === WEEK ? WEEK_COINS : 0 };
+}
+
+// ---------------------------------------------------------------- броене по време на каране
+export class Watch {
+  constructor(play) {
+    this.play = play;
+    this.r = new Map(); // мисия от едно каране -> докъде е
+    this.task = dayDone() ? null : today();
+    if (this.task && this.task.st !== play.S.id && !(play.traffic && this.task.st === 'magistralata')) this.task = null;
+    this.s = { near: 0, run: 0, combo: 0, drift: 0, pick: 0, wall: 0 };
+    this.done = []; // изпълненото в това каране
+    this.c = { combo: 0, free: 0, dist: 0, score: 0, fast: 0, clean: 0, anti: 0 }; // същите броячи от началото на карането, за най-доброто досега
+    jobs();
+  }
+  pay(l) {
+    for (const a of l) save.coins += a.coins + (a.extra || 0);
+    if (l.length) {
+      this.done.push(...l);
+      store();
+    }
+    return l;
+  }
+  get(j) {
+    return this.r.get(j) || 0;
+  }
+  add(j, v) {
+    JOBS[j.k].run ? this.r.set(j, this.get(j) + v) : (j.p = (j.p || 0) + v);
+  }
+
+  // Една стъпка между колите. ev: случките от Traffic.step; f: { flash, boost } какво е пуснал сега
+  road(dt, m, T, ev, f) {
+    const S = this.s,
+      d = Math.max(0, m.sp) * dt,
+      near = ev.filter(e => e.k === 'near'),
+      hit = ev.some(e => e.k === 'hit' || e.k === 'crash'),
+      got = T.score - (this.last || 0),
+      out = [];
+    this.last = T.score;
+    const c = this.c,
+      best = save.jobs.top;
+    c.combo = T.combo;
+    c.free = m.inp.b > 0.1 ? 0 : c.free + d;
+    c.dist += d;
+    c.score = T.score;
+    c.fast = m.sp < FAST ? 0 : c.fast + dt;
+    c.clean = hit ? 0 : c.clean + d;
+    c.anti += T.k > 1 ? d : 0;
+    for (const k in c) if (c[k] > (best[k] || 0)) best[k] = Math.round(c[k] * 10) / 10;
+    S.near += near.length;
+    S.run = Math.max(S.run, T.combo);
+    for (const j of save.jobs.list) {
+      const zero = () => this.r.set(j, 0);
+      if (j.k === 'combo') {
+        if (near.length) this.add(j, near.length);
+        else if (!T.combo) zero();
+      } else if (j.k === 'near') this.add(j, near.length);
+      else if (j.k === 'free') m.inp.b > 0.1 ? zero() : this.add(j, d);
+      else if (j.k === 'dist' || j.k === 'drive') this.add(j, d);
+      else if (j.k === 'score') this.add(j, got);
+      else if (j.k === 'fast') m.sp < FAST ? zero() : this.add(j, dt);
+      else if (j.k === 'clean') hit ? zero() : this.add(j, d);
+      else if (j.k === 'flash') this.add(j, f.flash ? 1 : 0);
+      else if (j.k === 'big') this.add(j, near.filter(e => e.big).length);
+      else if (j.k === 'gate') this.add(j, ev.filter(e => e.k === 'gate').length);
+      else if (j.k === 'boost') this.add(j, f.boost ? 1 : 0);
+      else if (j.k === 'anti') this.add(j, T.k > 1 ? d : 0);
+      else if (j.k === 'face') this.add(j, near.filter(e => e.anti).length);
+      if ((JOBS[j.k].run ? this.get(j) : j.p) >= jobNeed(j)) out.push(j);
+    }
+    const res = out.map(j => {
+      const J = save.jobs,
+        i = J.list.indexOf(j);
+      J.n++;
+      J.last = j.k;
+      J.list.splice(i, 1);
+      const next = newJob(J, i);
+      J.list.splice(i, 0, next);
+      return { job: j, text: jobText(j), coins: jobPay(j), next: jobText(next) };
+    });
+    const q = this.task;
+    if (q && { near: S.near >= q.n, dist: T.dist >= q.n * 1000, combo: S.run >= q.n, score: T.score >= q.n }[q.k]) {
+      this.task = null;
+      res.push({ ...dayAward(), text: q.say() });
+    }
+    return this.pay(res);
+  }
+
+  // На финала на състезание. place: място, riv: колко съперници е имало
+  finish(place, riv) {
+    const q = this.task,
+      S = this.s;
+    if (!q || this.play.traffic || riv < (q.riv || 0)) return [];
+    if (!{ top: place <= 3, win: place === 1, drift: S.drift >= q.n, pick: S.pick >= q.n, wall: !S.wall }[q.k]) return [];
+    this.task = null;
+    return this.pay([{ ...dayAward(), text: q.say() }]);
+  }
+}
+
+// ---------------------------------------------------------------- купи
+export const POINTS = [10, 8, 6, 5, 4, 3, 2, 1];
+export const CUPS = [
+  { id: 'bronze', name: 'Бронзова купа', lvl: 0, prize: 1500, st: ['yazovira', 'kaliakra', 'letishte', 'predela'] },
+  { id: 'silver', name: 'Сребърна купа', lvl: 1, prize: 3000, st: ['okolovrastno', 'karierata', 'predela', 'yazovira'] },
+  { id: 'gold', name: 'Златна купа', lvl: 2, prize: 6000, st: ['defileto', 'letishte', 'koncheto', 'karierata'] },
+];
+const RIV = 7;
+export const cupOf = id => CUPS.find(c => c.id === id) || CUPS[0];
+export const cupPrize = (c, place) => [c.prize, c.prize / 2, c.prize / 4][place - 1] || 0;
+// Започнатата купа: i кое трасе е наред, pts точки (0 си ти, после съперниците), who кои са, pace колко е бърз всеки
+export function cupRun(id, names, fresh) {
+  let q = save.cup[id];
+  if (q && !(q.i > 0 && q.i < 4 && q.pts?.length === RIV + 1 && q.who?.length === RIV && q.pace?.length === RIV)) q = null;
+  if (!q && fresh)
+    q = {
+      i: 0,
+      pts: Array(RIV + 1).fill(0),
+      who: mix(Array.from(names, (_, i) => i)).slice(0, RIV),
+      pace: mix(Array.from({ length: RIV }, (_, i) => 1 - i * 0.008)),
+    };
+  return q;
+}
+// order: подреждането на финала, 0 си ти, 1 до 7 са съперниците. Връща класирането и мястото в него.
+export function cupScore(id, q, order) {
+  const c = cupOf(id),
+    won = [];
+  order.forEach((k, i) => {
+    won[k] = POINTS[i];
+    q.pts[k] += POINTS[i];
+  });
+  q.i++;
+  const last = order.indexOf(0),
+    table = q.pts.map((p, k) => ({ k, p, won: won[k] })).sort((a, b) => b.p - a.p || order.indexOf(a.k) - order.indexOf(b.k)),
+    place = table.findIndex(r => r.k === 0) + 1,
+    end = q.i >= c.st.length;
+  if (end) {
+    delete save.cup[id];
+    save.cups[id] = Math.min(save.cups[id] || 9, place);
+  } else save.cup[id] = q;
+  return { c, table, place, end, now: last + 1, coins: end ? cupPrize(c, place) : 0 };
+}

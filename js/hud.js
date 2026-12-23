@@ -106,8 +106,7 @@ export class Hud {
     this.set('msg', '');
     this.set('big', '');
     this.until = 0;
-    this.set('hint', hint || '');
-    this.e.race.classList.toggle('hinted', !!hint);
+    this.note(hint || '', 7);
     this.e.race.classList.remove('fin');
     this.e.race.classList.toggle('road', (this.input.road = !!play.traffic));
     this.e.near.replaceChildren();
@@ -136,6 +135,27 @@ export class Hud {
     }
     this.mapT = 0;
     this.layout();
+  }
+
+  // Табелка най-горе: съвет, мисии или спечелена награда
+  note(text, till, title) {
+    this.txt.hint = text;
+    this.hintT = till;
+    const b = document.createElement('b');
+    b.textContent = title || '';
+    this.e.hint.replaceChildren(...(title ? [b, text] : [text]));
+    this.e.race.classList.toggle('hinted', !!text);
+    this.e.hint.classList.toggle('gold', !!title);
+  }
+  award(a) {
+    const T = this.play.t + 5;
+    if (a.day)
+      this.note(
+        a.extra ? tr('{0} дни поред: още {1} монети!', a.n, money(a.extra)) : tr('{0} от {1} дни поред', a.n, 7),
+        T,
+        tr('Задачата за деня е готова: +{0}', money(a.coins)),
+      );
+    else this.note(tr('Следва: {0}', a.next), T, tr('Мисията е готова: +{0}', money(a.coins)));
   }
 
   say(t, d = 1.1) {
@@ -220,11 +240,9 @@ export class Hud {
       this.set('msg', '');
       this.until = 0;
     }
-    if (p.t > 0 && !m.done && !this.until) this.set('msg', m.dr ? tr('Плъзгане') : m.draft > 0.5 ? tr('Въздушна струя') : '');
-    if (p.t > 7 && this.txt.hint) {
-      this.set('hint', '');
-      e.race.classList.remove('hinted');
-    }
+    if (p.t > 0 && !m.done && !this.until)
+      this.set('msg', p.traffic?.k > 1 ? tr('Насрещно, точките са двойни') : m.dr ? tr('Плъзгане') : m.draft > 0.5 ? tr('Въздушна струя') : '');
+    if (this.txt.hint && p.t > this.hintT) this.note('', 0);
     if (!p.traffic && (this.mapT -= dt) < 0) {
       this.mapT = 0.07;
       this.drawMap();
