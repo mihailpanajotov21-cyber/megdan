@@ -532,7 +532,9 @@ async function share() {
     const v = (save.opt.name = i.value = tidyName(i.value));
     store();
     for (const s of RECS) sign(s.id, roadOf(s.id), v); // и рекордите ми отпреди да напиша името
-    solo(true);
+    setTimeout(() => {
+      if (mode === 'solo' && save.opt.mode === 'top') solo(true);
+    }, 400); // не веднага: картите се правят наново, а пръстът може вече да е върху някоя
     share();
   };
   i.onkeydown = e => {

@@ -3096,10 +3096,13 @@ export function makeAutos(maxAniso = 8) {
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float k; attribute vec2 w; attribute vec4 sg; varying float vL; varying vec3 vP;')
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute float k; attribute vec2 w; attribute vec4 sg; varying float vL, vR; varying vec3 vP;',
+      )
       .replace(
         '#include <uv_vertex>',
-        '#include <uv_vertex>\nif(k>5.5) vMapUv.y+=w.y*floor(mod(sg.z+.01,w.x));\nvL=k<.5?0.0:k<1.5?.62+sg.x*1.1:k<2.5?step(.5,sg.y)*1.5:k<3.5?step(.5,-sg.y)*1.5:k<4.5?2.2+sg.x*5.0:0.0;',
+        '#include <uv_vertex>\nif(k>5.5) vMapUv.y+=w.y*floor(mod(sg.z+.01,w.x));\nvR=k>.5&&k<1.5?1.0:0.0; vL=k<.5?0.0:k<1.5?.62+sg.x*1.1:k<2.5?step(.5,sg.y)*1.5:k<3.5?step(.5,-sg.y)*1.5:k<4.5?2.2+sg.x*5.0:0.0;',
       )
       .replace(
         '#include <begin_vertex>',
@@ -3109,7 +3112,7 @@ export function makeAutos(maxAniso = 8) {
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying float vL; varying vec3 vP; uniform sampler2D aux; uniform vec4 hl; uniform vec3 hd; uniform float lift;',
+        '#include <common>\nvarying float vL, vR; varying vec3 vP; uniform sampler2D aux; uniform vec4 hl; uniform vec3 hd; uniform float lift;',
       )
       .replace(
         '#include <color_fragment>',
@@ -3126,9 +3129,14 @@ export function makeAutos(maxAniso = 8) {
           totalEmissiveRadiance+=diffuseColor.rgb*(.05+lift*ax.r+vec3(1.0,.96,.88)*f)+vec3(1.0,.96,.9)*f*step(.1,ax.g)*(1.0-ax.g)*.035; }
         totalEmissiveRadiance+=lit;`,
       )
+      // стоповете минават покрай тоновата корекция, иначе силното червено избелява
+      .replace(
+        '#include <tonemapping_fragment>',
+        '#include <tonemapping_fragment>\nif(vR>.5) gl_FragColor.rgb=vec3(min(1.0,lit.r*1.9),lit.g*.22,lit.b*.18);',
+      )
       .replace('#include <aomap_fragment>', 'if(ax.r<.5&&ax.g<.08) reflectedLight.indirectSpecular*=.36;');
   };
-  mat.customProgramCacheKey = () => 'autos2';
+  mat.customProgramCacheKey = () => 'autos3';
   return {
     geo,
     mat,

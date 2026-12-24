@@ -617,7 +617,7 @@ export class Play {
     }
     if (this.P.loop && this.me.r.s > this.P.loop + 260) this.back(this.P.loop);
     this.pose(dt, this.acc / DT);
-    this.path?.step(this.me.r);
+    this.path?.step(this.me.r, this.view);
     this.spirit?.step(this.mark()[0], this.me.pos);
     if (this.label) {
       // името над колата на рекордьора

@@ -139,7 +139,7 @@ export class Line {
           float d = vs - me; if (len > 0.) d = mod(d + len * .5, len) - len * .5;
           float a = smoothstep(2., 7., d) * (1. - smoothstep(110., 190., d)), q = fract((vs - abs(ve) * 1.5) / 5.), over = (sp - vv) / max(vv, 6.);
           a *= smoothstep(.0, .06, q) * (1. - smoothstep(.62, .68, q)) * (1. - smoothstep(.86, 1., abs(ve)));
-          if (near > .5) a *= .8 * (1. - smoothstep(45., 75., d));
+          if (near > .5) a *= .8 * (1. - smoothstep(near * .75, near * 1.25, d));
           if (a < .01) discard;
           vec3 go = vec3(.16, .80, .34), mind = vec3(1., .72, .10), stop = vec3(1., .16, .10);
           gl_FragColor = vec4(over < .02 ? mix(go, mind, smoothstep(-.10, .02, over)) : mix(mind, stop, smoothstep(.02, .10, over)), a * .92);
@@ -147,7 +147,7 @@ export class Line {
     });
     // същата лента, но само там, където я закрива колата: иначе на права не се вижда точно преди спирачката
     const u = m.clone();
-    u.uniforms = { ...this.U, near: { value: 1 } };
+    u.uniforms = { ...this.U, near: { value: S.cfg.id === 'karierata' ? 28 : 60 } }; // в „Кариерата“ стените са близо, там прозира само до самата кола
     u.depthFunc = THREE.GreaterDepth;
     this.mesh = new THREE.Group();
     for (const q of [m, u]) {
@@ -158,8 +158,10 @@ export class Line {
     }
     S.scene.add(this.mesh);
   }
-  step(m) {
+  step(m, view) {
+    // view: отвътре и от капака колата не я закрива
     this.mesh.visible = !m.done;
+    this.mesh.children[1].visible = view < 2;
     this.U.me.value = m.s;
     this.U.sp.value = Math.max(0, m.sp);
   }

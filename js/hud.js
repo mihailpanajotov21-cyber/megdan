@@ -160,12 +160,18 @@ export class Hud {
     const from = e.arr.hidden ? (e.whl.hidden ? (e.flash.hidden ? 0 : z.flash.x + z.flash.w) : z.wheel.x + z.wheel.r) : z.arrows.x + z.arrows.w,
       room = z.brake.x - from - 12,
       wide = e.spd.parentNode.offsetWidth || 150,
-      up = room < wide * 0.5,
+      up = room < wide * (this.input.opt.pad > 1.05 ? 0.75 : 0.5),
       k = up ? 0.8 : Math.min(1, room / wide),
-      half = (wide * k) / 2;
-    e.spd.parentNode.style.left = Math.min(z.brake.x - 6 - half, Math.max(from + 6 + half, this.input.q.W / 2)) + 'px';
-    e.spd.parentNode.style.scale = k;
-    e.spd.parentNode.style.marginBottom = up ? this.input.q.H - z.arrows.y - 8 + 'px' : ''; // няма място между бутоните: застава над тях
+      half = (wide * k) / 2,
+      box = e.spd.parentNode.style,
+      road = this.input.road;
+    // няма ли място между бутоните, застава вляво над завиването (или до фаровете), а не върху колата
+    box.left =
+      (up
+        ? (road ? z.flash.x + z.flash.w : this.input.q.sl + 2) + 8 + half
+        : Math.min(z.brake.x - 6 - half, Math.max(from + 6 + half, this.input.q.W / 2))) + 'px';
+    box.scale = k;
+    box.marginBottom = up ? this.input.q.H - (road ? z.flash.y + z.flash.h : e.arr.hidden ? z.wheel.y - z.wheel.r : z.arrows.y) - 6 + 'px' : '';
     e.flash.classList.toggle('big', st === 'tilt' && this.input.tiltOn);
   }
 

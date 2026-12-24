@@ -298,7 +298,7 @@ textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: 
 #res li.pts { grid-template-columns: 1.5rem 1fr 2.6rem 2.2rem; font-size: 1.16rem; line-height: 1.2; align-items: baseline; } #res li.pts span:last-child, #res li.pts small { text-align: right; }
 #res .won { font: 800 1.68rem/1 var(--d); display: flex; align-items: center; gap: .4rem; } #res .won .coin { width: 1.5rem; height: 1.5rem; margin: 0; }
 #res .won small { font: 500 1rem/1.1 var(--c); margin-left: auto; text-align: right; }
-.trio { display: grid; grid-template-columns: 1.6fr 1fr 1.1fr; gap: .45rem; } .trio .go, .trio .bt { height: 3.2rem; padding: 0; } .trio .go { font-size: 1.1rem; }
+.trio { display: grid; grid-template-columns: 1fr auto auto; gap: .45rem; } .trio .go, .trio .bt { height: 3.2rem; padding: 0; } .trio .go { font-size: 1.1rem; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition: none !important; } }
 
 /* копчета на пистата: заоблени като всички други */
@@ -308,6 +308,6 @@ textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: 
 #s-name { flex: 0 1 13rem; } #s-name input { width: 100%; }
 .tight #g-name { font-size: 1.62rem; } .tight #garage header .purse b { font-size: 1.35rem; } .tight #g-tag { max-width: 13rem; }
 .bigp #r-hint { left: 43%; max-width: 38%; }
-#res .trio .bt, #res .trio .go { padding: 0 .35rem; }
+#res .trio .bt { padding: 0 .75rem; } #res .trio .go { padding: 0 .3rem; }
 #res .trio .bt span, #res .trio .go span { white-space: nowrap; }
 .tight #h-low .bt { min-height: 38px; }

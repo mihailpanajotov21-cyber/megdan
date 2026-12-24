@@ -101,7 +101,7 @@ async function once(url, road, seen) {
     if (a && (!b || a.time < b.time || (a.time === b.time && a.name && !b.name))) {
       const { tape, ...o } = a;
       await call(url, { method: 'POST', body: JSON.stringify({ ...o, id: s.id }) });
-    } else if (b && (!a || b.time < a.time)) {
+    } else if (b && (!a || b.time < a.time || (b.time === a.time && b.name && !a.name))) {
       const q = await call(`${url}?id=${s.id}&road=${n}&v=${V}`);
       if (q && keep(q, n)) seen?.(s.id);
     }
