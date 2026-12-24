@@ -111,11 +111,10 @@ if (K) for (const [i, q] of G.DAYS.entries()) {
           o.step(R.DT, { go: true, hands: o === me, rubber: o === me ? 0 : rubber(o, me, 0) });
           const e = R.things(o, S, R.DT);
           if (o === me) { if (e) w.pick++; if (me.wall) { if (me.wall.vn > 1.2) w.wall++; me.wall = null; } if (me.dr && me.sp > 11) w.drift += R.DT; }
-          if (!o.done && o.S >= goal) { o.done = t; o.ghost = 1e9; place++; if (o === me) st.place += place / K; }
+          if (!o.done && o.S >= goal) { o.done = t; place++; if (o === me) st.place += place / K; }
         }
         for (const o of S.things) if (o.got > 0) o.got = Math.max(0, o.got - R.DT);
         R.drafts(m, R.DT);
-        for (let a = 0; a <= N; a++) for (let b = a + 1; b <= N; b++) R.collide(m[a], m[b]);
         t += R.DT;
       }
       for (const x of ['drift', 'pick', 'wall']) st[x] += w[x] / K;

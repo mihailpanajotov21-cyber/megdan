@@ -8,42 +8,6 @@ import { makeCabin, cutOf } from './cabin.js';
 // two: мрежата ѝ е във втория файл
 export const CARS = [
   {
-    id: 'vihren',
-    name: 'Вихрен',
-    tag: 'Прощава грешки и държи навсякъде',
-    price: 0,
-    cls: 0,
-    c: '#d9cdc9',
-    e: '#f08a7a',
-    m: 0.28,
-    r: 0.34,
-    c2: '#17181b',
-    rim: '#8d8a88',
-    a: 12.8,
-    g: 1.317,
-    o: 0.62,
-    w: 1.28,
-    snd: { cyl: 6, hi: 8800, tone: 0.55, rasp: 0.5 },
-  },
-  {
-    id: 'krivets',
-    name: 'Кривец',
-    tag: 'Най-остър в завоите, нервен на мокро',
-    price: 0,
-    cls: 0,
-    c: '#8fbdd3',
-    e: '#e8f7ff',
-    m: 0.5,
-    r: 0.3,
-    c2: '#101318',
-    rim: '#3a3d44',
-    a: 12.3,
-    g: 1.337,
-    o: 0.42,
-    w: 1.36,
-    snd: { cyl: 8, hi: 8400, tone: 0.75, rasp: 0.7 },
-  },
-  {
     id: 'petrohan',
     name: 'Петрохан',
     tag: 'Не усеща чакъл, дъжд и бабуни',
@@ -62,29 +26,11 @@ export const CARS = [
     snd: { cyl: 4, hi: 7400, tone: 0.3, rasp: 0.95 },
   },
   {
-    id: 'donka',
-    name: 'Донка',
-    tag: 'Стара състезателка, лека и плъзгава',
-    price: 3000,
-    cls: 1,
-    c: '#d4566b',
-    e: '#ff9aa2',
-    m: 0.12,
-    r: 0.26,
-    c2: '#f4eee2',
-    rim: '#d9c48a',
-    a: 13.2,
-    g: 1.307,
-    o: 0.6,
-    w: 0.86,
-    snd: { cyl: 6, hi: 8000, tone: 0.35, rasp: 0.8 },
-  },
-  {
     id: 'tenekiata',
     name: 'Тенекията',
     tag: 'Сгъната ламарина и нищо излишно',
-    price: 4000,
-    cls: 2,
+    price: 0,
+    cls: 0.68,
     c: '#f0b41c',
     e: '#ffd86a',
     m: 0.1,
@@ -101,8 +47,8 @@ export const CARS = [
     id: 'sharkolia',
     name: 'Шарколия',
     tag: 'Много сила, малко търпение, дълги плъзгания',
-    price: 5000,
-    cls: 3,
+    price: 0,
+    cls: 1.37,
     c: '#5d636c',
     e: '#aeb8c6',
     m: 0.5,
@@ -117,47 +63,84 @@ export const CARS = [
     snd: { cyl: 8, hi: 6600, tone: 0.15, rasp: 0.6 },
   },
   {
-    id: 'glarus',
-    name: 'Гларус',
-    tag: 'Без покрив, обича открит път край морето',
-    price: 6000,
-    cls: 4,
-    c: '#f2f2ef',
-    e: '#dfe9f2',
-    m: 0.04,
-    r: 0.28,
-    c2: '#7f8a96',
-    rim: '#c6cad0',
-    a: 12.9,
-    g: 1.319,
-    o: 0.52,
-    w: 1.24,
-    snd: { cyl: 10, hi: 9000, tone: 0.7, rasp: 0.45 },
+    id: 'brasnach',
+    name: 'Бръснач',
+    tag: 'Реже правите, но на мокро е нервен',
+    price: 3000,
+    cls: 2.05,
+    two: 1,
+    c: '#aeb6bd',
+    e: '#eef4ff',
+    m: 0.92,
+    r: 0.3,
+    c2: '#101113',
+    rim: '#d5d9de',
+    a: 12.95,
+    g: 1.317,
+    o: 0.46,
+    w: 1.28,
+    snd: { cyl: 10, hi: 8800, tone: 0.6, rasp: 0.55 },
   },
   {
-    id: 'trakia',
-    name: 'Тракия',
-    tag: 'Кръстена на магистралата, там е у дома',
-    price: 7000,
-    cls: 5,
-    c: '#4a0b20',
-    e: '#c0375a',
+    id: 'donka',
+    name: 'Донка',
+    tag: 'Стара състезателка, лека и плъзгава',
+    price: 4000,
+    cls: 2.9,
+    c: '#d4566b',
+    e: '#ff9aa2',
+    m: 0.12,
+    r: 0.26,
+    c2: '#f4eee2',
+    rim: '#d9c48a',
+    a: 13.2,
+    g: 1.307,
+    o: 0.6,
+    w: 0.86,
+    snd: { cyl: 6, hi: 8000, tone: 0.35, rasp: 0.8 },
+  },
+  {
+    id: 'vihren',
+    name: 'Вихрен',
+    tag: 'Прощава грешки и държи навсякъде',
+    price: 5000,
+    cls: 3.76,
+    c: '#d9cdc9',
+    e: '#f08a7a',
+    m: 0.28,
+    r: 0.34,
+    c2: '#17181b',
+    rim: '#8d8a88',
+    a: 12.8,
+    g: 1.317,
+    o: 0.62,
+    w: 1.28,
+    snd: { cyl: 6, hi: 8800, tone: 0.55, rasp: 0.5 },
+  },
+  {
+    id: 'krivets',
+    name: 'Кривец',
+    tag: 'Най-остър в завоите, нервен на мокро',
+    price: 6000,
+    cls: 4.61,
+    c: '#8fbdd3',
+    e: '#e8f7ff',
     m: 0.5,
-    r: 0.28,
-    c2: '#1a0a10',
-    rim: '#a37a4c',
-    a: 12.6,
-    g: 1.327,
-    o: 0.5,
-    w: 1.62,
-    snd: { cyl: 12, hi: 8600, tone: 0.85, rasp: 0.35 },
+    r: 0.3,
+    c2: '#101318',
+    rim: '#3a3d44',
+    a: 12.3,
+    g: 1.339,
+    o: 0.46,
+    w: 1.36,
+    snd: { cyl: 8, hi: 8400, tone: 0.75, rasp: 0.7 },
   },
   {
     id: 'tok',
     name: 'Ток',
     tag: 'Тръгва преди да мигнеш, тежи два тона',
-    price: 8000,
-    cls: 6,
+    price: 7000,
+    cls: 5.46,
     c: '#b0552c',
     e: '#ffb58a',
     m: 0.88,
@@ -174,8 +157,8 @@ export const CARS = [
     id: 'smyana',
     name: 'Нощна смяна',
     tag: 'Лепне за асфалта, щом се засили',
-    price: 9000,
-    cls: 7,
+    price: 8000,
+    cls: 6.49,
     c: '#ff5412',
     e: '#ffa26a',
     m: 0,
@@ -190,11 +173,47 @@ export const CARS = [
     snd: { cyl: 6, hi: 9200, tone: 0.6, rasp: 0.25 },
   },
   {
+    id: 'glarus',
+    name: 'Гларус',
+    tag: 'Без покрив, обича открит път край морето',
+    price: 9000,
+    cls: 7.51,
+    c: '#f2f2ef',
+    e: '#dfe9f2',
+    m: 0.04,
+    r: 0.28,
+    c2: '#7f8a96',
+    rim: '#c6cad0',
+    a: 12.9,
+    g: 1.325,
+    o: 0.56,
+    w: 1.24,
+    snd: { cyl: 10, hi: 9000, tone: 0.7, rasp: 0.45 },
+  },
+  {
+    id: 'trakia',
+    name: 'Тракия',
+    tag: 'Кръстена на магистралата, там е у дома',
+    price: 12000,
+    cls: 8.71,
+    c: '#4a0b20',
+    e: '#c0375a',
+    m: 0.5,
+    r: 0.28,
+    c2: '#1a0a10',
+    rim: '#a37a4c',
+    a: 12.6,
+    g: 1.33,
+    o: 0.52,
+    w: 1.62,
+    snd: { cyl: 12, hi: 8600, tone: 0.85, rasp: 0.35 },
+  },
+  {
     id: 'sokol',
     name: 'Сокол',
     tag: 'Пикира в завоя и не изпуска линията',
-    price: 12000,
-    cls: 8.37,
+    price: 15000,
+    cls: 9.9,
     two: 1,
     c: '#f0b400',
     e: '#fff0a0',
@@ -207,25 +226,6 @@ export const CARS = [
     o: 0.5,
     w: 1.32,
     snd: { cyl: 8, hi: 9000, tone: 0.8, rasp: 0.35 },
-  },
-  {
-    id: 'brasnach',
-    name: 'Бръснач',
-    tag: 'Реже правите, но на мокро е нервен',
-    price: 15000,
-    cls: 9.73,
-    two: 1,
-    c: '#aeb6bd',
-    e: '#eef4ff',
-    m: 0.92,
-    r: 0.3,
-    c2: '#101113',
-    rim: '#d5d9de',
-    a: 12.95,
-    g: 1.317,
-    o: 0.46,
-    w: 1.28,
-    snd: { cyl: 10, hi: 8800, tone: 0.6, rasp: 0.55 },
   },
   {
     id: 'zmey',
@@ -555,6 +555,7 @@ function decode(H, c) {
   return N;
 }
 
+const DISC = [93, 91, 90]; // цветът на спирачния диск в моделите
 function geom(H, list, off = [0, 0, 0]) {
   let nv = 0,
     ni = 0;
@@ -782,6 +783,7 @@ export function carMaterial(car, o = {}, same) {
     pm: { value: new THREE.Vector3(car.m, car.r, 1) },
     dap: { value: car.dapple || 0 },
     str: { value: 0 },
+    fade: { value: 1 },
     tin: { value: 0 },
     dec: { value: null },
     dOn: { value: new THREE.Vector2(0, 0) },
@@ -792,6 +794,7 @@ export function carMaterial(car, o = {}, same) {
   const m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', metalness: 1, roughness: 1, clearcoat: 1, clearcoatRoughness: 0.03 }),
     cut = o.cut || [9, 9, 9, 9, 9, 9];
   m.userData.U = U;
+  // fade под 1: през колата се минава, затова става на ситни точки. Спирачният апарат свети малко в своя цвят
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, { cLo: { value: new THREE.Vector3(...cut.slice(0, 3)) }, cHi: { value: new THREE.Vector3(...cut.slice(3)) } });
     s.vertexShader = s.vertexShader
@@ -806,7 +809,7 @@ export function carMaterial(car, o = {}, same) {
       .replace(
         '#include <common>',
         `#include <common>
-        varying vec4 vC, vM; varying vec3 vOP, vON; uniform vec3 p1,pe,p2,pr,p4,p5,p6,p7,pm,dA,dC,cLo,cHi; uniform vec2 dB,dOn; uniform float dap,str,tin; uniform sampler2D dec; float kd;
+        varying vec4 vC, vM; varying vec3 vOP, vON; uniform vec3 p1,pe,p2,pr,p4,p5,p6,p7,pm,dA,dC,cLo,cHi; uniform vec2 dB,dOn; uniform float dap,str,tin,fade; uniform sampler2D dec; float kd;
         float h2(vec2 p){p=fract(p*vec2(.3183,.3678)+.1);p+=dot(p,p+19.19);return fract(p.x*p.y*95.43);}
         float ed(float x){ float f=fwidth(x)+1e-5; return smoothstep(-f,f,x); }
         float box(float x,float a,float b){ return ed(x-a)*ed(b-x); }
@@ -815,6 +818,7 @@ export function carMaterial(car, o = {}, same) {
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
+        if(fade<.99&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>fade) discard;
         kd=floor(vC.a+.5);
         if(kd<.5) diffuseColor.rgb=pow(vC.rgb,vec3(2.2));
         else if(kd<2.5||kd>6.5){
@@ -850,13 +854,14 @@ export function carMaterial(car, o = {}, same) {
       )
       .replace('#include <roughnessmap_fragment>', 'bool isP=(kd>.5&&kd<1.5)||(kd>6.5&&kd<7.5&&tin>.5); float roughnessFactor=inn?.95:isP?pm.y:vM.y;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=inn?0.0:isP?pm.x:vM.x;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(kd>5.5&&kd<6.5) totalEmissiveRadiance+=p6*.42;\n')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=inn?0.0:isP?vM.z*pm.z:vM.z;')
       .replace(
         '#include <aomap_fragment>',
         'float aoV=vM.w*vM.w; reflectedLight.indirectDiffuse*=aoV; clearcoatSpecularIndirect*=smoothstep(0.0,.55,aoV+.02); { float dv=saturate(dot(geometryNormal,geometryViewDir)); reflectedLight.indirectSpecular*=computeSpecularOcclusion(dv,aoV,material.roughness); }',
       );
   };
-  m.customProgramCacheKey = () => 'uber6';
+  m.customProgramCacheKey = () => 'uber8';
   return m;
 }
 
@@ -898,6 +903,61 @@ export function applyTune(mat, car, t) {
   }
 }
 
+// Спирачките да се виждат между спиците: дискът е по-голям и по-светъл, апаратът е по-дълъг и по-висок и не потъва в сянката на джантата
+function brakes(g, name) {
+  if (!/^(wheel|hub)/.test(name)) return g;
+  const P = g.attributes.position.array,
+    N = g.attributes.normal.array,
+    A = g.attributes.cr.array,
+    B = g.attributes.mr.array,
+    n = P.length / 3;
+  let sy = 0,
+    sz = 0,
+    R = 0;
+  for (let i = 0; i < n; i++)
+    if (A[i * 4 + 3] === 6) {
+      const y = P[i * 3 + 1],
+        z = P[i * 3 + 2],
+        r = Math.hypot(y, z);
+      sy += y / r;
+      sz += z / r;
+      R = Math.max(R, r);
+    }
+  const D = R / 1.09,
+    a0 = Math.atan2(sy, sz);
+  for (let i = 0; i < n; i++) {
+    const j = i * 3,
+      q = i * 4,
+      y = P[j + 1],
+      z = P[j + 2],
+      r = Math.hypot(y, z);
+    if (A[q + 3] === 6) {
+      const a = Math.atan2(y, z),
+        d = Math.atan2(Math.sin(a - a0), Math.cos(a - a0)),
+        t = d * 0.7,
+        r1 = D * (0.55 + ((r / D - 0.6) / 0.49) * 0.63),
+        C = Math.cos(t),
+        S = Math.sin(t),
+        ny = N[q + 1],
+        nz = N[q + 2];
+      P[j] *= 1.12;
+      P[j + 1] = Math.sin(a + t) * r1;
+      P[j + 2] = Math.cos(a + t) * r1;
+      N[q + 1] = ny * C + nz * S;
+      N[q + 2] = nz * C - ny * S;
+      B[q + 3] = 255;
+    } else if (!A[q + 3] && A[q] === DISC[0] && A[q + 1] === DISC[1] && A[q + 2] === DISC[2]) {
+      P[j + 1] = y * 1.09;
+      P[j + 2] = z * 1.09;
+      A[q] = 186;
+      A[q + 1] = 188;
+      A[q + 2] = 192;
+      B[q + 3] = Math.max(B[q + 3], 235);
+    }
+  }
+  return g;
+}
+
 const shared = { glass: null };
 function glassMat() {
   if (shared.glass) return shared.glass;
@@ -937,7 +997,7 @@ export function makeCar(H, id, o = {}) {
     if (!c.geo) {
       const N = decode(c.H, c);
       c.geo = {};
-      for (const k in N) if (!(cid.startsWith('driver') && k !== 'body|solid')) c.geo[k] = geom(c.H, N[k]);
+      for (const k in N) if (!(cid.startsWith('driver') && k !== 'body|solid')) c.geo[k] = brakes(geom(c.H, N[k]), k);
     }
     return c.geo;
   };
@@ -950,10 +1010,8 @@ export function makeCar(H, id, o = {}) {
     return x;
   };
   const P = parts(id + sfx);
-  const shell = add(P['body|solid'], mat, body);
-  add(P['body|glass'], glass, body);
-  add(P['body|red'], red, body);
-  add(P['body|white'], white, body);
+  const shell = add(P['body|solid'], mat, body),
+    trim = [add(P['body|glass'], glass, body), add(P['body|red'], red, body), add(P['body|white'], white, body)].filter(Boolean);
   const drv = o.driver !== false ? add(parts('driver' + sfx)['body|solid'], mat, body) : null;
   if (drv) drv.position.set(...D.seat);
   const out = { car, dim: D, root, body, mat, wheels: [] };
@@ -1015,6 +1073,10 @@ export function makeCar(H, id, o = {}) {
   };
   out.brake = k => red.color.setRGB(0.42 + k * 2.6, 0.035 + k * 0.1, 0.03 + k * 0.06);
   out.lamps = k => white.color.setRGB(0.75 + k * 3, 0.8 + k * 3, 0.88 + k * 3);
+  out.fade = f => {
+    mat.userData.U.fade.value = f;
+    for (const x of trim) x.visible = f > 0.8;
+  }; // 1 плътна, 0 невидима
   out.brake(0);
   out.lamps(0);
   out.dispose = () => {

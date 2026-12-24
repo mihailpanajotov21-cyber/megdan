@@ -20,7 +20,7 @@ console.log(''.padEnd(16), ST.map(S => S.cfg.id.slice(0, 6).padStart(7)).join(''
 let bad = 0;
 CARS.forEach((c, i) => {
   if (flat) return console.log(c.name.padEnd(16), ST.map((_, j) => pad((T[i][j] / T[0][j] - 1) * 100)).join(''));
-  const less = T.filter((_, k) => CARS[k].price < c.price), d = less.length ? ST.map((_, j) => (T[i][j] / Math.min(...less.map(q => q[j])) - 1) * 100) : null;
+  const less = T.slice(0, i), d = less.length ? ST.map((_, j) => (T[i][j] / Math.min(...less.map(q => q[j])) - 1) * 100) : null;
   if (d?.some(x => x >= 0)) bad++;
   console.log(`${c.name} ${kmh(c)}`.padEnd(16), d ? d.map(pad).join('') + '  % спрямо най-бързата по-евтина' : T[i].map(pad).join('') + '  сек');
 });

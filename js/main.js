@@ -5,6 +5,7 @@ import { STAGES, makePath } from './track.js';
 import { buildStage } from './stage.js';
 import { Play, VIEWS, NAMES } from './play.js';
 import { readGhost, keepGhost } from './spirit.js';
+import { RECS, HOUSE, top as fastest, beat, sign, sync, house } from './records.js';
 import { Hud, clock, outline } from './hud.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
@@ -30,8 +31,9 @@ import {
   cupScore,
   slideDay,
   slidePay,
+  dayNo,
 } from './goals.js';
-import { tidy } from './tidy.js';
+import { tidy, tidyName } from './tidy.js';
 import { save, store, load, cloudSave, admin, money, can, TRACKS, buyTrack, hasTrack, tuneOf, upOf, adminKey, adminMake, adminTry } from './store.js';
 
 const $ = i => document.getElementById(i);
@@ -54,6 +56,7 @@ const app = $('app'),
 const MODES = [
     ['laps', 'Обиколки'],
     ['race', 'От точка до точка'],
+    ['top', 'Рекорди'],
     ['traffic', 'Между колите'],
     ['drift', 'Плъзгане'],
     ['cup', 'Купи|купи'],
@@ -205,6 +208,7 @@ function home() {
 }
 // Задачата за днес: докосването отваря каквото трябва да се кара
 function dayCard() {
+  dayCard.no = dayNo();
   const b = $('h-day'),
     q = today(),
     done = dayDone(),
@@ -228,6 +232,9 @@ function dayCard() {
     solo();
   };
 }
+setInterval(() => {
+  if (mode === 'home' && dayCard.no !== dayNo()) dayCard();
+}, 15000); // в полунощ задачата се сменя и на отворен екран
 // Менюто е скоростен лост: топката минава по релсите до избраната предавка и екранът се отваря
 const GEARS = { 1: [17, 22], 2: [17, 78], 3: [49.5, 22], 4: [49.5, 78], 5: [82, 22] };
 function knob(n) {
@@ -282,7 +289,7 @@ for (const b of document.querySelectorAll('.back'))
   b.onclick = () => {
     snd.tick();
     if (mode === 'garage' && garage.from !== 'home') garage.from === 'duo' ? friends.back() : solo();
-    else if (mode === 'duo' && friends.room) friends.open();
+    else if (mode === 'duo' && (friends.room || friends.typing)) friends.open();
     else if (mode === 'admin') settings();
     else if (mode === 'settings' && play) go('pause');
     else home();
@@ -367,8 +374,8 @@ function lanes(two) {
   });
   return g;
 }
-function card(s, free) {
-  // free: само се гледа, без цена
+function card(s, free, best) {
+  // free: само се гледа, без цена; best: в „Рекорди“ пише кой е най-бърз
   const P = (paths[s.id] ||= makePath(s)),
     o = outline(P, 240, 120, 10),
     b = el('button', 'trk'),
@@ -391,11 +398,13 @@ function card(s, free) {
     el(
       'em',
       '',
-      s.mode === 'traffic' || s.mode === 'drift'
-        ? (q => (q ? t('Рекорд {0} точки', money(q)) : t('Още няма рекорд')))(r?.[s.mode === 'drift' ? 'pts' + save.opt.time : 'score'])
-        : (q => (r?.time ? t('{0}, рекорд {1}', q, clock(r.time, 1)) : q))(
-            s.mode === 'laps' ? t('{0} обиколки', s.laps) : t('{0} км', dec((((P.end - P.line) * 4) / 1000).toFixed(1))),
-          ),
+      best
+        ? best.join(' ')
+        : s.mode === 'traffic' || s.mode === 'drift'
+          ? (q => (q ? t('Рекорд {0} точки', money(q)) : t('Още няма рекорд')))(r?.[s.mode === 'drift' ? 'pts' + save.opt.time : 'score'])
+          : (q => (r?.time ? t('{0}, рекорд {1}', q, clock(r.time, 1)) : q))(
+              s.mode === 'laps' ? t('{0} обиколки', s.laps) : t('{0} км', dec((((P.end - P.line) * 4) / 1000).toFixed(1))),
+            ),
     ),
   );
   b.append(s.mode === 'traffic' ? lanes(s.two) : g, tx);
@@ -408,9 +417,10 @@ function card(s, free) {
       em.replaceChildren(el('i', 'coin'), money(TRACKS[s.id]));
     }
   }
-  b.setAttribute('aria-pressed', save.opt.stage[s.mode] === s.id);
+  const m = best ? 'top' : s.mode;
+  b.setAttribute('aria-pressed', save.opt.stage[m] === s.id);
   b.onclick = () => {
-    save.opt.stage[s.mode] = s.id;
+    save.opt.stage[m] = s.id;
     store();
     snd.tick();
     solo(true);
@@ -497,6 +507,32 @@ function cupCard(c) {
   };
   return b;
 }
+// Кой е най-бърз на трасето: [време, име]
+const roadOf = id => (paths[id] ||= makePath(stageOf(id))).n;
+function champ(id) {
+  const q = fastest(id, roadOf(id)) || { time: HOUSE[id][2], name: t(HOUSE[id][0]) };
+  return [clock(q.time, 2), q.name || t('Без име')];
+}
+// Сверява рекордите с другите телефони през сървъра
+async function share() {
+  const q = await friends.info();
+  if (q.url)
+    sync(q.url, roadOf, () => {
+      if (mode === 'solo' && save.opt.mode === 'top') solo(true);
+    });
+}
+{
+  const i = $('s-name').querySelector('input');
+  i.onchange = () => {
+    save.opt.name = tidyName(i.value);
+    i.value = save.opt.name;
+    store();
+  };
+  i.onkeydown = e => {
+    e.stopPropagation();
+    if (e.key === 'Enter') i.blur();
+  };
+}
 function solo(keep) {
   const o = save.opt,
     box = $('s-tracks'),
@@ -516,7 +552,13 @@ function solo(keep) {
       return b;
     }),
   );
-  box.replaceChildren(...(o.mode === 'cup' ? CUPS.map(cupCard) : STAGES.filter(s => s.mode === o.mode).map(s => card(s))));
+  box.replaceChildren(
+    ...(o.mode === 'cup'
+      ? CUPS.map(cupCard)
+      : o.mode === 'top'
+        ? RECS.map(s => card(s, false, champ(s.id)))
+        : STAGES.filter(s => s.mode === o.mode).map(s => card(s))),
+  );
   box.classList.toggle('road', o.mode === 'traffic' || o.mode === 'drift');
   if (o.mode === 'traffic') box.append(jobList());
   if (o.mode === 'drift') box.append(slideInfo());
@@ -534,8 +576,15 @@ function solo(keep) {
       ? t('Продължи|купа')
       : t('Карай');
   $('s-go').disabled = !!buy && !can(buy);
-  $('s-riv').hidden = $('s-lvl').hidden = !race;
+  $('s-riv').hidden = $('s-lvl').hidden = !race || !!buy; // заключено трасе: на реда остава място за цената
   $('s-time').hidden = o.mode !== 'drift';
+  $('s-name').hidden = o.mode !== 'top';
+  if (o.mode === 'top' && !keep) {
+    const i = $('s-name').querySelector('input');
+    i.value = o.name || '';
+    i.placeholder = t('Без име');
+    share();
+  }
   $('s-time')
     .querySelector('.seg')
     .replaceChildren(
@@ -568,6 +617,9 @@ function solo(keep) {
   $('s-car').querySelector('.bt span').textContent = t(carOf(save.car).name);
   go('solo');
   if (keep) box.scrollLeft = at;
+  const on = box.querySelector('.trk[aria-pressed=true]'),
+    L = on && on.offsetLeft - box.offsetLeft - 12; // избраното трасе да се вижда
+  if (on && (L < box.scrollLeft || L + on.offsetWidth > box.scrollLeft + box.clientWidth)) box.scrollLeft = L;
 }
 {
   const [a, b] = $('s-riv').querySelectorAll('button'),
@@ -822,7 +874,10 @@ function settings() {
           [false, t('Спрян')],
         ],
         o.ghost !== false,
-        v => put('ghost', v),
+        v => {
+          if (play?.spirit) play.spirit.off = !v;
+          put('ghost', v);
+        },
       ),
     ),
   );
@@ -1091,6 +1146,7 @@ const ROADTIP =
     'Триъгълникът е над колата, която е на пътя ти: заобиколи я или ѝ присветни, за да се дръпне. Колкото по-близо минеш, толкова повече точки. Тежък удар е край.',
   TWOTIP = 'Твоите ленти са двете вдясно. Отвъд двойната линия колите идват срещу теб и не се дръпват, но там точките са двойни.';
 
+const LINETIP = 'По линията се минава най-бързо: зелено е за газ, червено за спирачка. Прозрачната кола е най-бързото каране на трасето.';
 const SLIDETIP =
   'Дръж газта и завий: колата тръгва настрани и се плъзга, докато не пуснеш газта. Задържиш ли другата стрелка, се прехвърля. Близо до ръба точките са повече.';
 
@@ -1161,6 +1217,8 @@ async function start() {
     st = stageOf(c ? c.st[q.i] : o.stage[o.mode]) || STAGES.find(s => s.mode === o.mode) || STAGES[0];
   if (!c && !opened(st.id)) return solo(); // трасето на задачата вече е затворено
   cup = c && { id: c.id, q };
+  const chase = o.mode === 'top',
+    lead = chase && fastest(st.id, roadOf(st.id)); // „Рекорди“: сам срещу най-бързия
   if (
     !(await prepare(
       st,
@@ -1169,17 +1227,18 @@ async function start() {
           car: save.car,
           tune: tuneOf(save.car),
           up: upOf(save.car),
-          rivals: c ? 7 : o.riv,
+          rivals: c ? 7 : chase ? 0 : o.riv,
           lvl: c ? c.lvl : o.lvl,
           view: o.view,
           who: q?.who,
           pace: q?.pace,
           cars: c?.cars,
           time: o.time,
+          trial: chase && (q => ({ ...q, d: q.tape, name: q.house ? t(q.name) : q.name }))(lead || house(S, id => fleet.by[id].dim)),
           ghost: ghost(st, c),
         }),
       c && t('{0}, трасе {1} от {2}', t(c.name), q.i + 1, c.st.length),
-      c?.cars,
+      c?.cars || (lead ? [lead.car, lead.tune?.rim] : []),
     ))
   )
     return;
@@ -1190,7 +1249,20 @@ async function start() {
     hud.drawer(true, play.t + 5);
   } // мисиите се показват за 5 секунди
   else
-    hud.open(play, t(play.slide ? SLIDETIP : st.two ? TWOTIP : st.mode === 'traffic' ? ROADTIP : (touched ? TIPS : KEYTIPS)[save.races - 1] || ''));
+    hud.open(
+      play,
+      t(
+        play.slide
+          ? SLIDETIP
+          : chase
+            ? LINETIP
+            : st.two
+              ? TWOTIP
+              : st.mode === 'traffic'
+                ? ROADTIP
+                : (touched ? TIPS : KEYTIPS)[save.races - 1] || '',
+      ),
+    );
   go('race');
   last = performance.now();
 }
@@ -1243,7 +1315,7 @@ function pause() {
   $('p-again').hidden = !!play?.net;
   $('p-n').textContent = play?.net ? t('Другите карат, играта не спира.') : '';
   $('p-jobs').replaceChildren(...(play?.traffic ? [jobList(play.watch)] : []));
-  $('p-home').firstChild.textContent = play?.traffic || play?.slide ? t('Приключи') : t('Излез');
+  $('p-home').firstChild.textContent = play?.traffic || play?.slide || play?.runs?.length ? t('Приключи') : t('Излез');
   store();
   $('p-on').focus({ preventScroll: true });
 }
@@ -1289,7 +1361,7 @@ $('p-home').onclick = () => {
   if (mode !== 'pause') return;
   snd.tick();
   if (play?.net) friends.open();
-  else if (play?.traffic || (play?.slide && play.t > 0)) {
+  else if (play?.traffic || (play?.slide && play.t > 0) || play?.runs?.length) {
     play.frozen = true;
     result();
   } else home();
@@ -1324,7 +1396,7 @@ function result() {
     C = cup,
     had = play.paid; // had: онлайн резултатът вече е на екрана и само се допълва
   let from = 0; // колко от монетите са от купата
-  if (!r.traffic && !r.net && !r.slide && !r.learn) play.watch.finish(r.place, r.rows.length - 1);
+  if (!r.traffic && !r.net && !r.slide && !r.learn && r.time) play.watch.finish(r.place, r.rows.length - 1);
   if (r.net && !r.time) play.halt();
   play.quiet();
   input.clear();
@@ -1347,6 +1419,58 @@ function result() {
       f.append(d);
     }
     box.append(f);
+  } else if (r.trial) {
+    const g = play.trial,
+      q = r.best,
+      first = !!q && q.time < g.time,
+      who = g.name || t('Без име'),
+      me = save.opt.name,
+      dif = dec(Math.abs(q.time - g.time).toFixed(2));
+    if (first) {
+      beat(id, play.P.n, q.time, me, save.car, tuneOf(save.car), q.tape);
+      if (me) share();
+    }
+    if (play.laps) {
+      if (!old.lap || q.time < old.lap) save.rec[id] = { ...old, lap: q.time };
+    } else if (!old.time || q.time < old.time) {
+      save.rec[id] = { ...old, time: q.time };
+      keepGhost(id, play.P.n, q.time, save.car, tuneOf(save.car), q.tape);
+    }
+    box.append(el('h2', '', first ? t('Рекордът е твой!') : clock(q.time, 2)));
+    box.classList.toggle('win', first);
+    box.append(el('p', 'sub', first ? t('{0}, с {1} сек по-бързо от {2}', clock(q.time, 2), dif, who) : t('{0} сек след рекорда на {1}', dif, who)));
+    if (play.laps) {
+      const l = el('ol');
+      r.runs.forEach((x, i) => {
+        const n = el('li', x === q ? 'me' : '');
+        n.append(el('span', '', i + 1), el('span', '', t('Обиколка {0}', i + 1)), el('span', '', clock(x.time, 2)));
+        l.append(n);
+      });
+      box.append(l);
+    }
+    if (first && !me) {
+      // без име рекордът е „Без име“
+      const f = el('div', 'inline'),
+        i = el('input');
+      Object.assign(i, { type: 'text', maxLength: 10, placeholder: t('Твоето име'), autocomplete: 'off', spellcheck: false });
+      i.setAttribute('aria-label', t('Твоето име'));
+      i.onkeydown = e => {
+        e.stopPropagation();
+        if (e.key === 'Enter') i.blur();
+      };
+      i.onchange = () => {
+        const v = tidyName(i.value);
+        if (!v) return;
+        save.opt.name = i.value = v;
+        store();
+        sign(id, play.P.n, v);
+        share();
+      };
+      f.append(i);
+      box.append(f);
+    }
+    r.coins = 60 + (first ? 300 : 0);
+    rec = t('Най-много {0} км/ч', r.top);
   } else if (r.traffic) {
     const best = r.score > (old.score || 0),
       km = m => dec((m / 1000).toFixed(1));
@@ -1461,7 +1585,7 @@ function result() {
     box.append(l);
     rec = [rec, r.lap ? t('Най-бърза обиколка {0}', clock(r.lap, 2)) : t('Най-много {0} км/ч', r.top)].filter(Boolean).join('. ');
   }
-  const alone = !r.traffic && !r.net && !r.slide && !r.learn && r.rows.length === 1,
+  const alone = !r.traffic && !r.net && !r.slide && !r.learn && !r.trial && r.rows.length === 1,
     coins = (alone ? 60 : r.coins) + from; // сам на пистата не печели от място
   save.coins += coins - (had || 0);
   play.paid = coins;

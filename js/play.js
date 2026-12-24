@@ -1,11 +1,12 @@
 // Едно състезание: решетка, стъпки на физиката, съперници, камера, частици, финал
 import * as THREE from 'three';
-import { Racer, DT, clamp, wrapA, gapS, things, drafts, collide } from './race.js';
+import { Racer, DT, clamp, wrapA, gapS, things, drafts } from './race.js';
 import { drive, rubber } from './ai.js';
 import { makeCar, carOf, CARS, rivalsFor, at } from './cars.js';
 import { STEP } from './track.js';
 import { shade, beam, glow, tag, makeDust, makeSkid } from './fx.js';
 import { Spirit, Tape } from './spirit.js';
+import { Line } from './line.js';
 import { Traffic } from './traffic.js';
 import { Ghost, pack } from './net.js';
 import { eyeOf, hoodOf } from './cabin.js';
@@ -45,6 +46,7 @@ const V3 = THREE.Vector3,
 export class Play {
   // G: { fleet, snd, input, hud, calm, buzz }; o: { car, tune, up, rivals, lvl }
   // o.view: изглед от VIEWS; за купа o.who кои са съперниците, o.cars с какви коли и o.pace колко е бърз всеки
+  // o.trial: „Рекорди“, каране { name, time, car, tune, d }, което се гони
   // онлайн: o.net е връзката, o.grid решетката [{ id място в стаята или bot номер, car, tune, name, cls, me }], o.run състезанието в online.js, o.claim() поемам компютърните съперници, o.rule: eq равни или real истински
   constructor(G, S, o) {
     this.G = G;
@@ -91,6 +93,7 @@ export class Play {
         });
         k.seat = q.id; // мястото на човека в стаята
         k.bot = q.bot; // поредният номер на компютърния съперник
+        k.r.man = q.bot === undefined;
         if (q.me) this.me = k;
         else k.ghost = new Ghost(k.r);
         if (k.seat !== undefined && !q.me) {
@@ -117,6 +120,7 @@ export class Play {
         k.r.pace = o.pace[i];
       });
     this.me = this.add(o.car, n, { name: tr('Ти'), me: true, tune: o.tune, up: o.up, suit: '#c2281d' });
+    this.me.r.man = true;
     if (this.traffic) {
       this.me.r.put(200, -2, 27);
       this.me.r.boost = 0.3;
@@ -127,7 +131,15 @@ export class Play {
     this.watch = new Watch(this); // мисии и задача за деня
     if (this.traffic || this.slide || this.learn) return;
     this.tape = new Tape(); // карането се записва: ако е рекорд, следващия път ще е призрак
-    if (o.ghost) this.spirit = new Spirit(G.fleet, S, o.ghost, o.car);
+    if (o.trial) {
+      // сам, с начертаната линия и колата на рекордьора
+      this.trial = o.trial;
+      this.runs = []; // времената на обиколките със записите им
+      this.path = new Line(S, this.me.r);
+      this.spirit = new Spirit(G.fleet, S, o.trial, o.car, this.laps ? this.line : 0);
+      S.scene.add((this.label = tag(o.trial.name || tr('Без име'))));
+      if (this.laps) this.tape = null; // тук се записва всяка обиколка поотделно
+    } else if (o.ghost) this.spirit = new Spirit(G.fleet, S, o.ghost, o.car);
   }
 
   add(id, slot, o) {
@@ -246,20 +258,6 @@ export class Play {
           if (t.o) t.o.visible = true;
         }
       drafts(this.racers, dt);
-      for (let i = 0; i < this.cars.length; i++)
-        for (let j = i + 1; j < this.cars.length; j++) {
-          const a = this.racers[i],
-            b = this.racers[j],
-            v = collide(a, b);
-          if (v < 0.8) continue;
-          const mine = a === me || b === me;
-          this.spark((a.x + b.x) / 2, a.y + 0.5, (a.z + b.z) / 2, a, mine ? 8 : 4);
-          if (mine) {
-            this.G.buzz(clamp(v * 5, 12, 50));
-            snd.hit(clamp(v / 9, 0.15, 0.9));
-            this.cam.shake = Math.max(this.cam.shake, clamp(v / 14, 0.1, 0.6));
-          }
-        }
     }
     if (this.traffic && !this.crash) {
       // фаровете светят точно докато държиш бутона: кратко натискане е едно примигване. Колата отпред ги вижда само отблизо
@@ -314,6 +312,7 @@ export class Play {
             hud.lap(l, this.laps, q, Math.min(...this.lapT) === q && l > 1);
           }
           if (k.me) this.lapAt = this.t;
+          if (k.me && this.trial) this.lapped(m, l);
           k.lap = l;
         }
       }
@@ -366,10 +365,30 @@ export class Play {
     snd.beep(700, 0.35, 0.14, 'triangle');
   }
 
+  // „Рекорди“: мина стартовата линия. Времето е точно до хилядна, а не до кадър
+  lapped(m, l) {
+    const s = this.line + l * this.P.len,
+      now = m.t - (m.S - s) / Math.max(1, m.sp);
+    if (l > 0) {
+      this.runs.push({ time: now - this.from, tape: this.tape });
+      if (now - this.from < Math.min(this.trial.time, ...this.runs.slice(0, -1).map(q => q.time))) this.G.hud.say(tr('Нов рекорд'), 2.6);
+    }
+    this.from = now;
+    this.tape = l < this.laps ? new Tape(now, s) : null;
+    this.spirit.j = 0;
+  }
+  // Време и изминато, с които се сравнява призракът: от началото на карането, а в „Рекорди“ от началото на обиколката
+  mark() {
+    const m = this.me.r,
+      t = m.done || this.t < 0 ? this.t : m.t + this.acc;
+    return this.trial && this.laps
+      ? [this.from === undefined ? -9 : t - this.from, m.S - this.line - Math.max(0, this.me.lap || 0) * this.P.len]
+      : [t, m.S];
+  }
+
   finish(k, t) {
     const m = k.r;
     m.done = t || 0.01;
-    m.ghost = 1e9;
     m.park = this.count;
     k.place = ++this.count;
     if (this.net) this.net.send('f', k.me ? [t] : [t, k.bot, this.o.run.no, this.o.run.term]);
@@ -408,7 +427,6 @@ export class Play {
       const c = v[1] === undefined ? this.seat(from) : this.bots[v[1]];
       if (!c || c.r.done) return;
       c.r.done = v[0];
-      c.r.ghost = 1e9;
       c.r.park = this.count++;
       if (!this.me.r.done) this.G.hud.say(tr('{0} финишира', c.name), 2);
     }
@@ -431,7 +449,6 @@ export class Play {
   hide(k) {
     // без съобщения стои на място, невидима и без удари
     k.r.out = true;
-    k.r.ghost = 1e9;
     k.r.sp = 0;
     k.ghost = new Ghost(k.r);
     k.c.root.visible = false;
@@ -459,7 +476,6 @@ export class Play {
       if (k.r.done) continue;
       if (on && k.ghost?.p) k.r.sp = k.ghost.p[5]; // докато е мълчал предишният, са стояли на място
       k.ghost = on ? null : new Ghost(k.r);
-      k.r.ghost = 0;
       k.r.ai = undefined;
     }
   }
@@ -601,7 +617,17 @@ export class Play {
     }
     if (this.P.loop && this.me.r.s > this.P.loop + 260) this.back(this.P.loop);
     this.pose(dt, this.acc / DT);
-    this.spirit?.step(this.t, this.me.pos);
+    this.path?.step(this.me.r);
+    this.spirit?.step(this.mark()[0], this.me.pos);
+    if (this.label) {
+      // името над колата на рекордьора
+      const o = this.spirit.c.root,
+        d = o.position.distanceTo(this.camera.position),
+        h = clamp(d * 0.052, 0.42, 4.6);
+      this.label.visible = o.visible && d > 5 && d < 260;
+      this.label.scale.set(h * this.label.k, h, 1);
+      this.label.position.set(o.position.x, o.position.y + 1.55 + h * 0.75, o.position.z);
+    }
     this.S.update(this.t + 10);
     this.chase(dt, now);
     this.S.view(this.camera);
@@ -655,6 +681,19 @@ export class Play {
           b = Math.cos(-h);
         c.sunB.position.x = (-q[0] * b - q[2] * a) * 0.75;
         c.sunB.position.z = (-q[2] * b + q[0] * a) * 0.75;
+      }
+      if (!k.me) {
+        // минаваш ли през нея, или е между теб и камерата, прозира
+        const dx = x - me.pos.x,
+          dz = z - me.pos.z,
+          sn = Math.sin(me.yaw),
+          cs = Math.cos(me.yaw),
+          s = dx * sn + dz * cs,
+          l = Math.abs(dx * cs - dz * sn);
+        const clear = Math.max(clamp((l - 1.9) / 0.9, 0, 1), s > 0 ? clamp((s - 4.6) / 2.4, 0, 1) : clamp((-s - 9.5) / 2.5, 0, 1)),
+          f = (k.fade ??= 1);
+        k.fade = f + (0.26 + 0.74 * clear - f) * Math.min(1, dt * 12);
+        c.fade(k.fade > 0.985 ? 1 : k.fade);
       }
       const far = k.me ? 0 : Math.abs(gapS(m, me.r));
       if (this.t < 0 || far > 130) {
@@ -950,6 +989,18 @@ export class Play {
         })
         .sort((a, b) => a.t - b.t),
       place = rows.findIndex(r => r.me) + 1;
+    if (this.trial) {
+      const runs = this.laps ? this.runs : [{ time: this.me.r.done, tape: this.tape }];
+      return {
+        trial: true,
+        runs,
+        best: runs.reduce((a, b) => (b.time < a.time ? b : a), runs[0]),
+        time: this.me.r.done,
+        rows,
+        place,
+        top: Math.round(this.me.r.maxV * 3.6),
+      };
+    }
     return {
       place,
       rows,
@@ -973,6 +1024,12 @@ export class Play {
     this.traffic?.dispose();
     this.glow?.dispose();
     this.spirit?.dispose();
+    this.path?.dispose();
+    if (this.label) {
+      this.label.removeFromParent();
+      this.label.material.map.dispose();
+      this.label.material.dispose();
+    }
     for (const k of this.cars) {
       k.tag?.material.map.dispose();
       k.tag?.material.dispose();

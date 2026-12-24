@@ -10,7 +10,7 @@ import { t } from './lang.js';
 
 export const DUO = STAGES.filter(s => s.mode === 'laps' || s.mode === 'race');
 export const SEATS = 5;
-const VER = 6; // версия на уговорката между телефоните: с различна не могат да се карат заедно
+const VER = 7; // версия на уговорката между телефоните: с различна не могат да се карат заедно
 const NONET = 'Няма връзка със сървъра. Провери интернета и пробвай пак.';
 const RULES = { eq: 'Равни', real: 'Истински' }; // равни: всички коли са с класа на най-бързата, частите не важат
 const BOTS = ['Без|места', 'Неделни шофьори', 'Таксиджии', 'Рали пилоти']; // кой заема празните места
@@ -70,6 +70,7 @@ export function online(A) {
     A.plaza.show(save.car, tuneOf(save.car));
     const note = msg ? [el('p', '', msg)] : [],
       my = ++asked;
+    typing = false;
     title(t('С приятели'));
     view(...note, el('p', '', t('Момент…')));
     const q = await info();
@@ -183,7 +184,9 @@ export function online(A) {
     }
   }
 
+  let typing = false; // отворен е екранът за код: „Назад“ връща в „С приятели“
   function keypad(code = '') {
+    typing = true;
     const slots = el('div', 'code'),
       keys = el('div', 'abc'),
       put = c => {
@@ -779,5 +782,9 @@ export function online(A) {
     get room() {
       return room;
     },
+    get typing() {
+      return typing;
+    },
+    info,
   };
 }

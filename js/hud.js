@@ -178,7 +178,7 @@ export class Hud {
     this.e.race.classList.remove('fin');
     this.e.race.classList.toggle('road', (this.input.road = !!play.traffic));
     this.e.near.replaceChildren();
-    this.e.race.classList.toggle('slip', !!play.slide);
+    this.e.race.classList.toggle('slip', !!play.slide || !!play.trial);
     this.e.race.classList.toggle('learn', !!play.learn);
     this.e.jobs.hidden = !play.traffic;
     this.drawer(false);
@@ -222,6 +222,7 @@ export class Hud {
   }
   award(a) {
     const T = this.play.t + 5;
+    this.drawer(false); // надписът излиза на мястото на списъка
     if (a.day)
       this.note(
         a.extra ? tr('{0} дни поред: още {1} монети!', a.n, money(a.extra)) : tr('{0} от {1} дни поред', a.n, 7),
@@ -321,19 +322,23 @@ export class Hud {
     } else {
       const o = p.order(),
         k = o.indexOf(p.me);
-      this.set('pos', String(k + 1));
-      this.set('of', '/' + o.length);
+      if (p.trial)
+        this.set('pos', clock(Math.max(0, p.mark()[0]), 1)); // голямото число е времето на тази обиколка
+      else {
+        this.set('pos', String(k + 1));
+        this.set('of', '/' + o.length);
+      }
       this.set(
         'l1',
         p.laps
           ? tr('Обиколка {0} от {1}', clamp((p.me.lap ?? 0) + 1, 1, p.laps), p.laps)
           : tr('Още {0} км', dec(Math.max(0, (p.goal - m.S) / 1000).toFixed(1))),
       );
-      this.set('l2', clock(Math.max(0, p.t)));
+      this.set('l2', p.trial ? tr('Рекорд {0}', clock(p.trial.time, 2)) : clock(Math.max(0, p.t)));
       if ((this.gapT = (this.gapT || 0) - dt) < 0) {
         // разликата с призрака, пет пъти в секунда
         this.gapT = 0.2;
-        const q = p.spirit && !m.done && p.t > 0.5 ? p.spirit.gap(p.t, m.S) : null;
+        const q = p.spirit && !p.spirit.off && !m.done && p.t > 0.5 ? p.spirit.gap(...p.mark()) : null;
         this.set('dl', q === null ? '' : (q > 0 ? '+' : '−') + dec(Math.abs(q).toFixed(2)));
         e.dl.classList.toggle('up', q < 0);
       }

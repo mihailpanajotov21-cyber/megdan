@@ -17,11 +17,10 @@ for (const [nm, p] of Object.entries(PEOPLE)) for (let lvl = 0; lvl < 3; lvl++) 
         for (const q of m) {
           q.step(R.DT, { go: true, hands: q === me, rubber: q === me ? 0 : rubber(q, me, lvl) });
           R.things(q, S, R.DT);
-          if (!q.done && q.S >= goal) { q.done = t; q.ghost = 1e9; place++; if (q === me) pl += place; }
+          if (!q.done && q.S >= goal) { q.done = t; place++; if (q === me) pl += place; }
         }
         for (const q of S.things) if (q.got > 0) q.got = Math.max(0, q.got - R.DT);
         R.drafts(m, R.DT);
-        for (let i = 0; i <= N; i++) for (let j = i + 1; j <= N; j++) R.collide(m[i], m[j]);
         t += R.DT;
       }
       if (place === 1) win++;

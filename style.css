@@ -83,7 +83,7 @@ header .purse { margin-left: auto; }
 /* сам: режим, трасе, съперници */
 .tabs { display: flex; gap: .3rem; }
 .tabs button { height: 2.9rem; padding: 0 1rem; font: 800 1.10rem/1 var(--d); transform: skewX(0deg); background: rgba(243, 233, 234, .10); }
-.tabs button { white-space: nowrap; } .tight .tabs button { padding: 0 .7rem; font-size: .98rem; } .tight .gear { font-size: 1.12rem; } .tight #h-solo { font-size: 1.8rem; }
+.tabs button { white-space: nowrap; } .tight .tabs { gap: .25rem; } .tight .tabs button { padding: 0 .5rem; font-size: .92rem; } .tight .gear { font-size: 1.12rem; } .tight #h-solo { font-size: 1.8rem; }
 .tabs button > span { display: inline-block; transform: skewX(0deg); }
 #s-tracks { flex: 1; min-height: 0; display: flex; gap: .7rem; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 0 1.3rem 0 .4rem; margin: 0 calc(-1.3rem - var(--sr)) 0 -.4rem; }
 #s-tracks::-webkit-scrollbar { display: none; }
@@ -123,7 +123,7 @@ header .purse { margin-left: auto; }
 /* гараж */
 #garage { touch-action: none; padding-right: 0; padding-bottom: 0; flex-direction: column; background: linear-gradient(rgba(61, 12, 27, .55), transparent 34%); }
 #garage header { position: absolute; left: calc(var(--sl) + 1.3rem); top: calc(var(--st) + .6rem); right: calc(var(--sr) + 26rem); align-items: flex-start; text-shadow: 0 0 .8rem rgba(24, 6, 12, .7); }
-#garage header .purse { padding-top: .7rem; }
+#garage header::before { content: ""; position: absolute; z-index: -1; left: -4rem; top: -3rem; width: 48rem; height: 13rem; background: radial-gradient(closest-side, rgba(38, 6, 15, .62), rgba(38, 6, 15, 0)); } #garage header .purse { padding-top: .7rem; } #garage header > div:nth-child(2) { min-width: 0; } #garage header .purse { flex: none; }
 #g-tag { font-size: 1rem; line-height: 1.15; max-width: 17rem; }
 #g-bars { position: absolute; left: calc(var(--sl) + 1.4rem); bottom: calc(var(--sb) + 1rem); width: 17rem; display: grid; gap: .32rem; text-shadow: 0 0 .5rem rgba(24, 6, 12, .9); }
 #g-bars div { display: grid; grid-template-columns: 6.4rem 6.1rem 1fr; align-items: center; gap: .5rem; font-size: .95rem; line-height: 1; }
@@ -175,7 +175,7 @@ aside { position: absolute; right: 0; top: 0; bottom: 0; width: calc(25rem + var
 .rows p { max-width: 40rem; }
 .rows .dim { font-size: .98rem; opacity: .8; }
 .inline { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
-input[type=password], input[type=text] { font: 700 1.5rem/1 var(--x); height: 3rem; width: 15rem; padding: 0 .8rem; border: 0; border-radius: 0; background: var(--marble); color: var(--dusk); user-select: text; -webkit-user-select: text; }
+input[type=password], input[type=text] { font: 700 1.5rem/1 var(--x); height: 3rem; width: 15rem; max-width: 100%; padding: 0 .8rem; border: 0; border-radius: 0; background: var(--marble); color: var(--dusk); user-select: text; -webkit-user-select: text; }
 input:focus-visible { outline: 3px solid var(--blue); }
 textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: .5rem; border: 0; background: rgba(243, 233, 234, .9); color: var(--dusk); user-select: text; -webkit-user-select: text; resize: none; }
 
@@ -249,8 +249,8 @@ textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: 
 #r-arr.l i:first-child, #r-arr.r i:last-child { background: rgba(243, 233, 234, .34); }
 #r-arr i::after { content: ""; position: absolute; top: 50%; left: 50%; border: calc(1.35rem * var(--pad, 1)) solid transparent; border-right: calc(2.1rem * var(--pad, 1)) solid var(--marble); border-left: 0; transform: translate(-60%, -50%); opacity: .92; }
 #r-arr i + i::after { border-left: calc(2.1rem * var(--pad, 1)) solid var(--marble); border-right: 0; transform: translate(-40%, -50%); }
-#r-gas { background: rgba(255, 178, 30, .55); } #r-gas.dn { background: rgba(255, 196, 80, .95); }
-#r-gas::before, #r-brk::before { content: ""; position: absolute; left: 24%; right: 24%; top: 18%; bottom: 36%; background: repeating-linear-gradient(rgba(243, 233, 234, .85) 0 .28rem, transparent .28rem .95rem); }
+#r-gas > span { color: var(--deep); text-shadow: 0 0 .5rem rgba(255, 178, 30, .8); } #r-gas { background: rgba(255, 178, 30, .74); } #r-gas.dn { background: rgba(255, 196, 80, .95); }
+#r-gas.pad::before { background: repeating-linear-gradient(rgba(38, 6, 15, .85) 0 .28rem, transparent .28rem .95rem); } #r-gas::before, #r-brk::before { content: ""; position: absolute; left: 24%; right: 24%; top: 18%; bottom: 36%; background: repeating-linear-gradient(rgba(243, 233, 234, .85) 0 .28rem, transparent .28rem .95rem); }
 #r-brk::before { left: 20%; right: 20%; top: 20%; bottom: 40%; opacity: .75; }
 #r-both { background: linear-gradient(transparent 55%, rgba(24, 6, 12, .55)), repeating-linear-gradient(-58deg, rgba(243, 233, 234, .30) 0 .35rem, rgba(24, 6, 12, .38) .35rem .95rem); }
 #r-both.dn { background: repeating-linear-gradient(-58deg, rgba(243, 233, 234, .8) 0 .35rem, rgba(24, 6, 12, .38) .35rem .95rem); }
@@ -304,3 +304,6 @@ textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: 
 /* копчета на пистата: заоблени като всички други */
 .pad, #r-arr i, #r-joblist .job { border-radius: .45rem; } #r-arr { border-radius: 0; } #r-whl { border-radius: 50%; } #r-hint, #r-kb, #r-boost { border-radius: .45rem; } #r-joblist, #pads > div { border-radius: 0 0 .45rem .45rem; }
 #res li.me { border-radius: .4rem; } .cup { border-radius: .35rem; } #g-rail button { border-radius: 0; }
+
+#s-name { flex: 0 1 13rem; } #s-name input { width: 100%; }
+.tight #g-name { font-size: 1.62rem; } .tight #garage header .purse b { font-size: 1.35rem; } .tight #g-tag { max-width: 13rem; }

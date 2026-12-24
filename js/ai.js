@@ -4,14 +4,14 @@ import { clamp, wrapA, gapS } from './race.js';
 
 // corner: каква част от сцеплението смеят да ползват; top: колко под максималната скорост карат; hold: по-добри гуми от обявените;
 // wait: колко изчакват, ако са избягали; push: колко настъпват, ако са изостанали; wob: колко криволичат;
-// boost: при колко пълен вихър го пускат; gain: колко бързо го пълнят в завоите; guard: колко бързо се местят, за да те спрат, м/с
+// boost: при колко пълен вихър го пускат; gain: колко бързо го пълнят в завоите
 export const LEVELS = [
-  { corner: 0.55, top: -0.07, hold: 1, wait: 0.7, push: 0.5, wob: 1.1, boost: 0.8, gain: 0.02, guard: 0 }, // неделен шофьор
-  { corner: 0.82, top: -0.02, hold: 1, wait: 0.3, push: 0.7, wob: 0.5, boost: 0.5, gain: 0.08, guard: 1.6 }, // таксиджия
-  { corner: 0.97, top: 0.01, hold: 1.28, wait: 0, push: 0.9, wob: 0.2, boost: 0.25, gain: 0.2, guard: 3 }, // рали пилот
-  { corner: 0.84, top: -0.02, hold: 1, wait: 0.3, push: 0.5, wob: 0.4, boost: 0.5, gain: 0.09, guard: 1.8 }, // бронзова купа
-  { corner: 0.95, top: -0.01, hold: 1.05, wait: 0.15, push: 0.5, wob: 0.3, boost: 0.4, gain: 0.12, guard: 2.4 }, // сребърна
-  { corner: 0.97, top: 0, hold: 1.24, wait: 0.05, push: 0.7, wob: 0.2, boost: 0.25, gain: 0.22, guard: 3 }, // златна
+  { corner: 0.55, top: -0.07, hold: 1, wait: 0.7, push: 0.5, wob: 1.1, boost: 0.8, gain: 0.02 }, // неделен шофьор
+  { corner: 0.9, top: -0.02, hold: 1.1, wait: 0.3, push: 0.7, wob: 0.5, boost: 0.5, gain: 0.08 }, // таксиджия
+  { corner: 0.97, top: 0.01, hold: 1.34, wait: 0, push: 0.9, wob: 0.2, boost: 0.25, gain: 0.2 }, // рали пилот
+  { corner: 0.97, top: 0, hold: 1.43, wait: 0.08, push: 0.1, wob: 0.3, boost: 0.4, gain: 0.12 }, // бронзова купа
+  { corner: 0.97, top: 0, hold: 1.42, wait: 0.08, push: 0.1, wob: 0.25, boost: 0.35, gain: 0.16 }, // сребърна
+  { corner: 0.97, top: 0, hold: 1.44, wait: 0.08, push: 0.1, wob: 0.2, boost: 0.25, gain: 0.22 }, // златна
 ];
 
 // Колко пред играча е съперникът: минус е назад. Избягалият кара по-спокойно, изостаналият настъпва.
@@ -55,28 +55,13 @@ export function drive(m, cars, lvl, dt, me) {
   const own = 0.72 - 0.34 * clamp(K * 90, 0, 1);
   want = want * (1 - own) + A.lane * (h - 1.9) * own + Math.sin(A.w * 0.55) * V.wob;
 
-  // кой е наоколо
+  // кой е наоколо. Хората не ги гледа: през тях се минава
   const near = [];
   for (const r of cars)
-    if (r !== m && !r.out) {
+    if (r !== m && !r.out && !r.man) {
       const ds = gapS(r, m);
       if (ds > -30 && ds < 24 + m.sp * 0.4 + Math.max(0, m.sp - r.sp) * 2) near.push([r, ds]);
     }
-
-  // пази се от теб: първият пред теб застава на пътя ти, вторият затваря по-свободната страна
-  if (me && V.guard && !me.done && me.sp > 14) {
-    const g = gapS(m, me);
-    if (g > 5.6 && g < 30) {
-      const front = cars.filter(r => r !== me && !r.done && !r.out && r !== m && gapS(r, me) > 4 && gapS(r, me) < g).length;
-      if (front === 0) want = me.l;
-      else if (front === 1) want = me.l > 0 ? Math.max(-lim, me.l - 4.4) : Math.min(lim, me.l + 4.4);
-      if (front < 2) {
-        A.g = clamp(A.g ?? m.l, m.l - 3, m.l + 3);
-        A.g += clamp(clamp(want, -lim, lim) - A.g, -V.guard * dt, V.guard * dt);
-        want = A.g;
-      } else A.g = undefined;
-    } else A.g = undefined;
-  }
 
   // избира къде да застане: желаното място, а ако там има кола, най-близкото свободно
   const price = t => {
@@ -122,7 +107,6 @@ export function drive(m, cars, lvl, dt, me) {
   if (A.jam > 0.7) {
     A.jam = 0;
     A.free = 2.5;
-    m.ghost = Math.max(m.ghost || 0, 2.5);
   }
   if (A.free > 0) {
     A.free -= dt;

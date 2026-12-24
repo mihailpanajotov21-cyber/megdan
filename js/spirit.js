@@ -7,23 +7,36 @@ import { makeCar, carOf } from './cars.js';
 const KEY = 'megdan2.ghost.',
   HZ = 10; // толкова пъти в секунда се записва къде е колата
 
-// Запис на сегашното каране: място, посока и изминато
+// Запис на сегашното каране: място, посока и изминато. t0 и s0: откога и откъде започва (за една обиколка)
 export class Tape {
-  constructor() {
+  constructor(t0 = 0, s0 = 0) {
     this.d = [];
+    this.t0 = t0;
+    this.s0 = s0;
   }
   add(m) {
-    if (this.d.length < 24000 && m.t * HZ >= this.d.length / 4) this.d.push(m.x, m.z, m.h, m.S);
+    if (this.d.length < 24000 && (m.t - this.t0) * HZ >= this.d.length / 4) this.d.push(m.x, m.z, m.h, m.S - this.s0);
+  }
+}
+export function pack64(d) {
+  const b = new Uint8Array(new Float32Array(d).buffer);
+  let s = '';
+  for (let i = 0; i < b.length; i += 4096) s += String.fromCharCode(...b.subarray(i, i + 4096));
+  return btoa(s);
+}
+export function open64(s) {
+  try {
+    const d = new Float32Array(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer);
+    return d.length >= 40 && d.length % 4 === 0 && d.every(Number.isFinite) ? d : null;
+  } catch {
+    return null;
   }
 }
 
 // road: колко точки има трасето. Ако някой ден то се смени, старият призрак не важи
 export function keepGhost(id, road, time, car, tune, tape) {
   try {
-    const b = new Uint8Array(new Float32Array(tape.d).buffer);
-    let s = '';
-    for (let i = 0; i < b.length; i += 4096) s += String.fromCharCode(...b.subarray(i, i + 4096));
-    localStorage.setItem(KEY + id, JSON.stringify({ road, time, car, tune, d: btoa(s) }));
+    localStorage.setItem(KEY + id, JSON.stringify({ road, time, car, tune, d: pack64(tape.d) }));
   } catch {
     /* браузърът не дава място: остава предишният */
   }
@@ -32,8 +45,8 @@ export function readGhost(id, road) {
   try {
     const q = JSON.parse(localStorage.getItem(KEY + id) || 'null');
     if (!q || q.road !== road || !(q.time > 0) || !carOf(q.car)) return null;
-    const d = new Float32Array(Uint8Array.from(atob(q.d), c => c.charCodeAt(0)).buffer);
-    return d.length >= 40 && d.length % 4 === 0 && d.every(Number.isFinite) ? { ...q, d } : null;
+    const d = open64(q.d);
+    return d ? { ...q, d } : null;
   } catch {
     return null;
   }
@@ -51,12 +64,15 @@ const look = () =>
   });
 
 export class Spirit {
-  constructor(fleet, S, g, mine) {
-    // mine: колата на играча, ако тази на призрака още не е свалена
+  // mine: колата на играча, ако тази на призрака още не е свалена; base: откъде по пътя започва записът, ако е на една обиколка
+  constructor(fleet, S, g, mine, base = 0) {
+    this.base = base;
     const id = fleet.by[g.car] ? g.car : mine;
     this.d = g.d;
-    this.time = g.time;
     this.n = g.d.length / 4;
+    this.time = g.time;
+    this.last = Math.min(g.time, (this.n - 1) / HZ); // много дългото каране е записано само до 10 минути
+    this.off = false; // спрян по време на пауза
     this.j = 0;
     this.c = makeCar(fleet, id, { tune: g.car === id ? g.tune : {}, driver: false, lod: true });
     this.m = look();
@@ -92,7 +108,7 @@ export class Spirit {
     r.z = mix(1);
     r.h = d[a + 2] + wrapA(d[b + 2] - d[a + 2]) * f;
     const P = r.st.P,
-      s = mix(3);
+      s = mix(3) + this.base;
     r.i = P.closed ? clamp(Math.floor((((s % P.len) + P.len) % P.len) / STEP), 0, P.n - 2) : clamp(Math.floor(s / STEP), 0, P.n - 2);
     r.locate();
     const e = wrapA(r.h - r.rh),
@@ -103,9 +119,9 @@ export class Spirit {
     this.c.spin((d[b + 3] - d[a + 3]) * HZ * (this.t === undefined ? 0 : clamp(t - this.t, 0, 0.1)));
     this.t = t;
     const near = Math.hypot(r.x - me.x, r.z - me.z),
-      end = clamp((this.time + 0.6 - t) / 0.6, 0, 1);
+      end = clamp((this.last + 0.6 - t) / 0.6, 0, 1);
     this.m.uniforms.a.value = clamp((near - 1.5) / 7, 0.1, 1) * end;
-    o.visible = t > -4 && end > 0;
+    o.visible = !this.off && t > -4 && end > 0;
   }
   // С колко секунди съм след него (минус: преди него) на това място от пътя
   gap(t, S) {

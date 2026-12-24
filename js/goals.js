@@ -109,9 +109,10 @@ export const today = () => DAYS[dayNo() % DAYS.length];
 export const opened = id => hasTrack(id) || (!dayDone() && today().st === id); // трасето на задачата за деня днес е отворено за всички
 export const dayDone = () => save.day.no === dayNo();
 export const streak = () => (save.day.no >= dayNo() - 1 ? save.day.n : 0); // колко дни поред, докато не се прекъсне
-function dayAward() {
-  const n = (streak() % WEEK) + 1;
-  save.day = { no: dayNo(), n };
+function dayAward(no) {
+  // no: денят, в който е започнато карането, за да не се брои за утрешната задача, ако междувременно мине полунощ
+  const n = ((save.day.no >= no - 1 ? save.day.n : 0) % WEEK) + 1;
+  save.day = { no, n };
   return { day: true, n, coins: DAY_COINS, extra: n === WEEK ? WEEK_COINS : 0 };
 }
 
@@ -120,6 +121,7 @@ export class Watch {
   constructor(play) {
     this.play = play;
     this.r = new Map(); // мисия от едно каране -> докъде е
+    this.day = dayNo();
     this.task = dayDone() ? null : today();
     if (this.task && this.task.st !== play.S.id && !(play.traffic && this.task.st === 'magistralata')) this.task = null;
     this.s = { near: 0, run: 0, combo: 0, drift: 0, pick: 0, wall: 0 };
@@ -195,7 +197,7 @@ export class Watch {
     const q = this.task;
     if (q && { near: S.near >= q.n, dist: T.dist >= q.n * 1000, combo: S.run >= q.n, score: T.score >= q.n }[q.k]) {
       this.task = null;
-      res.push({ ...dayAward(), text: q.say() });
+      res.push({ ...dayAward(this.day), text: q.say() });
     }
     return this.pay(res);
   }
@@ -207,7 +209,7 @@ export class Watch {
     if (!q || this.play.traffic || riv < (q.riv || 0)) return [];
     if (!{ top: place <= 3, win: place === 1, drift: S.drift >= q.n, pick: S.pick >= q.n, wall: !S.wall }[q.k]) return [];
     this.task = null;
-    return this.pay([{ ...dayAward(), text: q.say() }]);
+    return this.pay([{ ...dayAward(this.day), text: q.say() }]);
   }
 }
 
@@ -232,7 +234,7 @@ export const CUPS = [
     lvl: 3,
     prize: 1500,
     st: ['yazovira', 'kaliakra', 'letishte', 'predela'],
-    cars: ['glarus', 'sharkolia', 'tenekiata', 'donka', 'krivets', 'petrohan', 'vihren'],
+    cars: ['tok', 'krivets', 'vihren', 'donka', 'brasnach', 'sharkolia', 'tenekiata'],
   },
   {
     id: 'silver',
@@ -240,7 +242,7 @@ export const CUPS = [
     lvl: 4,
     prize: 3000,
     st: ['okolovrastno', 'karierata', 'predela', 'yazovira'],
-    cars: ['sokol', 'smyana', 'tok', 'trakia', 'glarus', 'sharkolia', 'tenekiata'],
+    cars: ['zmey', 'sokol', 'trakia', 'glarus', 'smyana', 'tok', 'krivets'],
   },
   {
     id: 'gold',
@@ -248,23 +250,18 @@ export const CUPS = [
     lvl: 5,
     prize: 6000,
     st: ['defileto', 'letishte', 'koncheto', 'karierata'],
-    cars: ['musala', 'hala', 'zmey', 'brasnach', 'sokol', 'smyana', 'tok'],
+    cars: ['musala', 'hala', 'zmey', 'sokol', 'trakia', 'glarus', 'smyana'],
   },
 ];
-const RIV = 7;
+const RIV = 7,
+  PACE = [1, 0.985, 0.97, 0.92, 0.86, 0.8, 0.74]; // трима силни, които се гонят трудно, и четирима, които всеки може да мине
 export const cupOf = id => CUPS.find(c => c.id === id) || CUPS[0];
 export const cupPrize = (c, place) => [c.prize, c.prize / 2, c.prize / 4][place - 1] || 0;
 // Започнатата купа: i кое трасе е наред, pts точки (0 си ти, после съперниците), who кои са, pace колко е бърз всеки
 export function cupRun(id, names, fresh) {
   let q = save.cup[id];
   if (q && !(q.i > 0 && q.i < 4 && q.pts?.length === RIV + 1 && q.who?.length === RIV && q.pace?.length === RIV)) q = null;
-  if (!q && fresh)
-    q = {
-      i: 0,
-      pts: Array(RIV + 1).fill(0),
-      who: mix(Array.from(names, (_, i) => i)).slice(0, RIV),
-      pace: mix(Array.from({ length: RIV }, (_, i) => 1 - i * 0.008)),
-    };
+  if (!q && fresh) q = { i: 0, pts: Array(RIV + 1).fill(0), who: mix(Array.from(names, (_, i) => i)).slice(0, RIV), pace: mix([...PACE]) };
   return q;
 }
 // order: подреждането на финала, 0 си ти, 1 до 7 са съперниците. Връща класирането и мястото в него.

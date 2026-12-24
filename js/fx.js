@@ -160,19 +160,16 @@ export function twin() {
 export function tag(name) {
   const c = document.createElement('canvas'),
     x = c.getContext('2d'),
-    F = 'italic 900 60px SofiaX, "Arial Narrow", sans-serif';
+    F = '800 58px SofiaX, "Arial Narrow", sans-serif';
   x.font = F;
   c.width = Math.ceil(x.measureText(name).width) + 44;
   c.height = 84;
-  x.fillStyle = 'rgba(20,26,40,.62)';
+  x.fillStyle = 'rgba(38,6,15,.72)';
   x.beginPath();
-  x.moveTo(12, 0);
-  x.lineTo(c.width, 0);
-  x.lineTo(c.width - 12, 84);
-  x.lineTo(0, 84);
+  x.roundRect ? x.roundRect(0, 0, c.width, 84, 14) : x.rect(0, 0, c.width, 84);
   x.fill();
   x.font = F;
-  x.fillStyle = '#fbf5f1';
+  x.fillStyle = '#f3e9ea';
   x.textAlign = 'center';
   x.textBaseline = 'middle';
   x.fillText(name, c.width / 2, 45);

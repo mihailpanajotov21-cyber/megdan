@@ -11,11 +11,10 @@ export const wrapA = a => {
 };
 
 const G = 9.81;
-const LAT = 29.5; // странично ускорение при сцепление 1, м/с²
-const BRAKE = 19; // спиране при сцепление 1, м/с²
+export const LAT = 29.5; // странично ускорение при сцепление 1, м/с²
+export const BRAKE = 19; // спиране при сцепление 1, м/с²
 const TURN = 5.6; // най-малък радиус на завиване при бавно каране, м
 const DRAG = 0.0002; // съпротивление на въздуха
-const HALFW = 0.97; // половин ширина на колата за удари, м
 // Как усеща човекът (съперниците карат без тези смекчавания)
 const TAP = [0.24, 0.32]; // стрелката тръгва от толкова завиване и стига докрай за толкова секунди
 const SCRUB = 24; // колко скорост губи в плъзгане, ако е влязла твърде бързо в завоя, м/с²
@@ -378,7 +377,6 @@ export class Racer {
       this.stuck = lost && this.spin <= 0 ? this.stuck + dt : 0;
       if (this.stuck > 3) this.rescue();
     } else this.burn = 0;
-    this.ghost = Math.max(0, (this.ghost || 0) - dt);
     this.gears(dt, o.go, gas);
     this.maxV = Math.max(this.maxV, this.sp);
     this.thr = gas && this.shift <= 0 ? gas : 0.12;
@@ -475,7 +473,6 @@ export class Racer {
     this.lap = lap;
     this.S = S;
     this.boost = b;
-    this.ghost = 1.6;
     this.saved = true;
   }
 
@@ -533,49 +530,4 @@ export function drafts(cars, dt) {
     }
     m.draft += ((k > 0.05 ? 0.35 + 0.65 * k : 0) - m.draft) * Math.min(1, dt * 4);
   }
-}
-
-const caps = r => {
-  const L = r.dim.L / 2 - HALFW,
-    S = Math.sin(r.h),
-    C = Math.cos(r.h);
-  return [-1, 0, 1].map(t => [r.x + S * L * t, r.z + C * L * t]);
-};
-
-// Сблъсък между две коли: три кръга на кола. Връща силата на удара.
-export function collide(a, b) {
-  if (a.ghost > 0 || b.ghost > 0 || Math.abs(gapS(a, b)) > 7) return 0;
-  const ca = caps(a),
-    cb = caps(b);
-  let best = 0,
-    nx = 0,
-    nz = 0;
-  for (const p of ca)
-    for (const q of cb) {
-      const dx = q[0] - p[0],
-        dz = q[1] - p[1],
-        d = Math.hypot(dx, dz),
-        o = 2 * HALFW - d;
-      if (o > best && d > 0.01) {
-        best = o;
-        nx = dx / d;
-        nz = dz / d;
-      }
-    }
-  if (best <= 0) return 0;
-  const ma = a.c.w,
-    mb = b.c.w,
-    M = ma + mb;
-  a.x -= (nx * best * mb) / M;
-  a.z -= (nz * best * mb) / M;
-  b.x += (nx * best * ma) / M;
-  b.z += (nz * best * ma) / M;
-  const rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
-  if (rv >= 0) return 0;
-  const j = (-1.25 * rv) / (1 / ma + 1 / mb),
-    sp = c => clamp(c, -34, 34);
-  a.setV(a.vx - nx * sp(j / ma), a.vz - nz * sp(j / ma));
-  b.setV(b.vx + nx * sp(j / mb), b.vz + nz * sp(j / mb));
-  for (const m of [a, b]) ((m.b = clamp(m.b, -0.5, 0.5)), (m.h = m.vd + m.b));
-  return -rv;
 }

@@ -106,6 +106,13 @@ const EN = {
   'Измини {0} км в едно каране между колите': 'Drive {0} km in one Traffic run',
   'Размини се на косъм {0} пъти подред между колите': 'Brush past {0} cars in a row in Traffic',
   'Събери {0} точки в едно каране между колите': 'Score {0} points in one Traffic run',
+  Рекорди: 'Records',
+  'Рекордът е твой!': 'The record is yours!',
+  '{0}, с {1} сек по-бързо от {2}': '{0}, {1} s faster than {2}',
+  '{0} сек след рекорда на {1}': '{0} s behind the record by {1}',
+  'Обиколка {0}': 'Lap {0}',
+  'По линията се минава най-бързо: зелено е за газ, червено за спирачка. Прозрачната кола е най-бързото каране на трасето.':
+    'The line is the fastest way round: green for gas, red for brakes. The see-through car is the fastest run on the track.',
   Призрак: 'Ghost',
   'Прозрачна кола повтаря най-доброто ти каране на трасето.': 'A see-through car repeats your best run on the track.',
   '{0} сек пред призрака': '{0} s ahead of the ghost',

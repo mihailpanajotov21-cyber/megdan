@@ -77,7 +77,7 @@ export function tidy() {
   o.turn = int((o.turn ?? [0.8, 1, 1.3][o.sens] ?? 1) * 10, 5, 15, 10) / 10; // чувствителност на завиването; sens е от старите версии
   delete o.sens;
   o.q = one(o.q, ['auto', 'low', 'high'], 'auto');
-  o.mode = one(o.mode, ['laps', 'race', 'traffic', 'drift', 'cup'], 'laps');
+  o.mode = one(o.mode, ['laps', 'race', 'top', 'traffic', 'drift', 'cup'], 'laps');
   o.time = one(o.time, TIMES, TIMES[0]);
   o.lvl = one(o.lvl, [0, 1, 2], 1);
   o.view = one(o.view, [0, 1, 2, 3, 4], 0);
@@ -94,6 +94,11 @@ export function tidy() {
     const L = STAGES.filter(s => s.mode === m).map(s => s.id);
     o.stage[m] = one(o.stage[m], L, L[0]);
   }
+  o.stage.top = one(
+    o.stage.top,
+    STAGES.filter(s => s.mode === 'laps' || s.mode === 'race').map(s => s.id),
+    'yazovira',
+  );
   o.stage.cup = one(
     o.stage.cup,
     CUPS.map(c => c.id),

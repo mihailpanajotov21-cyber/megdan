@@ -1,5 +1,6 @@
 // Сървър за „С приятели“: събира до пет души в стая с код от четири цифри и препраща съобщенията между тях.
-// Нищо не записва. Стаята изчезва, когато излезе и последният.
+// Стаята изчезва, когато излезе и последният. Пази и най-бързото каране на всяко трасе за „Рекорди“, но само в паметта:
+// след почивка е празен и го научава пак от телефоните, които го помнят.
 //
 // От телефона: {t:'make'} прави стая, {t:'join', code} влиза, {t:'leave'} излиза, {t:'ping'} пита дали има връзка;
 //   #… отива при всички други в стаята, @N… само при човека на място N.
@@ -42,10 +43,57 @@ function enter(ws, code, r) {
   for (const o of others(r, ws)) send(o, { t: 'come', id: ws.seat });
 }
 
+// --- рекорди ---
+// GET /best списък; GET /best?id=…&road=… едно каране със записа му; POST /best ново каране, остава само ако е по-бързо
+const best = new Map(), posts = new Map(); // „трасе:точки по пътя“ -> каране; адрес -> колко е пратил тази минута
+const HZ = 10, FAST = 135, MAX_BODY = 40000; // записи в секунда; повече от толкова м/с не кара никоя кола; байта
+const text = (v, n) => (typeof v === 'string' ? [...v.replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, n).join('') : '');
+function check(o) { // връща чисто каране или нищо
+  if (!o || !/^[a-z]{3,20}$/.test(o.id) || !Number.isInteger(o.road) || o.road < 50 || o.road > 20000 || !Number.isInteger(o.v) || !(o.time > 5 && o.time < 900) || !/^[a-z]{2,20}$/.test(o.car) || typeof o.d !== 'string') return null;
+  const b = Buffer.from(o.d, 'base64'), n = b.length / 16;
+  if (!Number.isInteger(n) || Math.abs(n - o.time * HZ) > 4) return null;
+  let p = null;
+  for (let i = 0; i < n; i++) {
+    const q = [0, 4, 8, 12].map(k => b.readFloatLE(i * 16 + k));
+    if (!q.every(Number.isFinite) || (p && Math.hypot(q[0] - p[0], q[1] - p[1]) > FAST / HZ)) return null; // скача от място на място
+    p = q;
+  }
+  const len = b.readFloatLE((n - 1) * 16 + 12) - b.readFloatLE(12);
+  if (len < o.road * 4 * .5 || len / o.time > FAST) return null;
+  const tune = JSON.stringify(o.tune && typeof o.tune === 'object' ? o.tune : {});
+  return { id: o.id, road: o.road, v: o.v, time: Math.round(o.time * 1000) / 1000, name: text(o.name, 10), car: o.car, tune: tune.length < 400 ? JSON.parse(tune) : {}, d: o.d };
+}
+const HEAD = { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store' };
 const server = http.createServer((q, r) => {
-  r.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
-  r.end('Пети ход: буден съм\n');
+  const u = new URL(q.url, 'http://x'), say = (code, o) => { r.writeHead(code, HEAD); r.end(JSON.stringify(o)); };
+  if (u.pathname !== '/best') {
+    r.writeHead(200, { ...HEAD, 'content-type': 'text/plain; charset=utf-8' });
+    return r.end('Пети ход: буден съм\n');
+  }
+  if (q.method === 'GET') {
+    const id = u.searchParams.get('id');
+    if (id) { const o = best.get(id + ':' + u.searchParams.get('road') + ':' + u.searchParams.get('v')); return say(o ? 200 : 404, o || {}); }
+    return say(200, [...best.values()].map(({ d, tune, ...o }) => o));
+  }
+  if (q.method !== 'POST') return say(405, {});
+  const ip = String(q.headers['cf-connecting-ip'] || q.headers['x-forwarded-for'] || q.socket.remoteAddress).split(',')[0].trim();
+  posts.set(ip, (posts.get(ip) || 0) + 1);
+  if (posts.get(ip) > 40) return say(429, {});
+  let s = '';
+  q.setEncoding('utf8');
+  q.on('data', c => { if ((s += c).length > MAX_BODY) { say(413, {}); q.destroy(); } });
+  q.on('end', () => {
+    let o = null;
+    try { o = check(JSON.parse(s)); } catch { /* не е каране */ }
+    if (!o) return say(400, {});
+    const k = o.id + ':' + o.road + ':' + o.v, old = best.get(k);
+    if (!old && best.size >= 64) return say(507, {});
+    if (!old || o.time < old.time || (o.time === old.time && !old.name)) best.set(k, o); // същото каране, но вече с име
+    const { time, name } = best.get(k);
+    say(200, { time, name });
+  });
 });
+setInterval(() => posts.clear(), 60000);
 const wss = new WebSocketServer({ server, maxPayload: MAX_MSG, verifyClient: ({ origin }) => !ALLOW.length || ALLOW.includes(origin) });
 
 const from = new Map(); // адрес -> колко връзки има
