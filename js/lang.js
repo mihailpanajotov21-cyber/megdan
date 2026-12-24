@@ -58,7 +58,8 @@ const EN = {
   Околовръстното: 'The Ring Road',
   'Нощ и пълна газ.': 'Night and full throttle.',
   Магистралата: 'The Motorway',
-  'Права без край. Над 250 км/ч и между две коли точките са двойни.': 'One endless straight. Double points above 250 km/h and between two cars.',
+  'Вихърът не свършва. Над 200 км/ч и между две коли точките са двойни.':
+    'Your Vortex never runs out. Double points above 200 km/h and between two cars.',
   Насрещно: 'Oncoming',
   'Двете леви ленти идват срещу теб. Монетите са двойни, а насрещно и точките.':
     'The two left lanes come at you. Double coins, and double points on that side.',
@@ -86,10 +87,14 @@ const EN = {
   'Изпълнени мисии: {0}': 'Missions done: {0}',
   Приключи: 'Finish run',
   'Главно меню': 'Main menu',
+  'Ако направиш това, ще загубиш спечелените монети: {0}. Искаш ли да продължиш?':
+    'If you do this, you will lose the coins you earned: {0}. Do you want to continue?',
+  Не: 'No',
+  Да: 'Yes',
   'Между две коли': 'Between two cars',
   'Подминати коли': 'Cars passed',
   'На косъм|ред': 'Near misses',
-  'Над 250 км/ч': 'Above 250 km/h',
+  'Над 200 км/ч': 'Above 200 km/h',
   Общо: 'Total',
   '{0} точки': '{0} points',
   'Всеки ден: точки на „Магистралата“': 'Every day: points on The Motorway',

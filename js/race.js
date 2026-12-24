@@ -368,6 +368,7 @@ export class Racer {
         0,
         1,
       );
+      if (this.st.cfg?.turbo) this.boost = 1; // на „Магистралата“ вихърът не свършва
       const want = I.n && this.boost > (this.burn ? 0.004 : 0.14) && this.spin <= 0;
       if (want && !this.burn) this.fire = true;
       this.burn = want ? 1 : 0;

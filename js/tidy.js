@@ -13,16 +13,31 @@ const one = (v, list, d) => (list.includes(v) ? v : d);
 // Име на играч: до 10 знака, без нови редове и управляващи знаци
 export const tidyName = v => (typeof v === 'string' ? [...v.replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, 10).join('').trim() : '');
 
+// Боите от преди 24.12.2026 и по-ярките, които ги смениха
+const VIVID = {
+  '#d3261c': '#e30613',
+  '#e4702a': '#ff6a00',
+  '#e9b13a': '#ffb400',
+  '#d8d24a': '#f2e500',
+  '#3f8f57': '#00a83c',
+  '#1f6f6b': '#00a096',
+  '#2467d6': '#0a5cff',
+  '#1b2f63': '#0c2f9c',
+  '#5b3a8c': '#6a1fd6',
+  '#c2578f': '#ff2f92',
+  '#5a3a26': '#7a3a10',
+  '#9c1230': '#b4002c',
+};
 // Видът на една кола
 export function tidyTune(t) {
   if (!obj(t)) return {};
   const o = {};
   if (hex(t.paint)) {
-    o.paint = t.paint;
+    o.paint = VIVID[t.paint] || t.paint;
     if (FINS.some(f => f.id === t.fin)) o.fin = t.fin;
   }
   if (carOf(t.rim)) o.rim = t.rim;
-  for (const k of ['rimC', 'cal', 'strC']) if (hex(t[k])) o[k] = t[k];
+  for (const k of ['rimC', 'cal', 'strC']) if (hex(t[k])) o[k] = (k === 'strC' && VIVID[t[k]]) || t[k];
   if (STRIPES.some(s => s.id === t.str)) o.str = t.str;
   if (STICKERS.some(s => s.id === t.stk)) o.stk = t.stk;
   if (t.num !== undefined) o.num = int(t.num, -1, 99, -1);

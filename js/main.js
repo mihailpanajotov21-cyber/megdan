@@ -1357,6 +1357,7 @@ const ends = () => play?.traffic || (play?.slide && play.t > 0) || play?.runs?.l
 function pause() {
   if (mode !== 'race') return;
   go('pause');
+  $('pause').classList.remove('asking');
   input.clear();
   $('p-again').hidden = !!play?.net;
   $('p-n').textContent = play?.net ? t('Другите карат, играта не спира.') : '';
@@ -1400,10 +1401,28 @@ $('p-set').onclick = () => {
   snd.tick();
   settings();
 };
+// „Отначало“ не записва монетите от карането, затова първо пита
+const ask = on => {
+  $('pause').classList.toggle('asking', on);
+  $(on ? 'p-no' : 'p-on').focus({ preventScroll: true });
+};
 $('p-again').onclick = () => {
   if (mode !== 'pause') return;
   snd.tick();
-  play?.learn ? lesson() : start();
+  if (play?.learn) return lesson();
+  const n = play?.slide ? Math.min(play.earned(), SLIDE_CAP - slideDay()) : play?.earned() || 0;
+  if (n < 1) return start();
+  $('p-ask').firstChild.textContent = t('Ако направиш това, ще загубиш спечелените монети: {0}. Искаш ли да продължиш?', money(n));
+  ask(true);
+};
+$('p-no').onclick = () => {
+  snd.tick();
+  ask(false);
+};
+$('p-yes').onclick = () => {
+  if (mode !== 'pause') return;
+  snd.tick();
+  start();
 };
 const cut = () => {
   play.frozen = true;
@@ -1421,7 +1440,7 @@ $('p-menu').onclick = () => {
   if (!play?.net && ends()) cut();
   home();
 }; // спечеленото дотук се записва
-for (const id of ['p-on', 'p-set', 'p-again', 'p-home', 'p-menu'])
+for (const id of ['p-on', 'p-set', 'p-again', 'p-home', 'p-menu', 'p-no', 'p-yes'])
   $(id).addEventListener('pointerup', () => {
     if (input.ptr.size) $(id).onclick();
   }); // с палец върху газта няма click
@@ -1544,7 +1563,7 @@ function result() {
       [t('Изминато'), r.two ? t('{0} км, насрещно {1}', km(r.dist), km(r.anti)) : t('{0} км', km(r.dist)), q.run],
       [t('Подминати коли'), money(r.past), q.past],
       [t('На косъм|ред'), r.best > 1 ? t('{0}, до {1} поред', r.near, r.best) : r.near, q.close],
-      [t('Над 250 км/ч'), t('{0} сек', Math.floor(r.fast)), q.fast],
+      [t('Над 200 км/ч'), t('{0} сек', Math.floor(r.fast)), q.fast],
     ])
       f.append(payRow(a, b, c));
     box.append(f);
@@ -1696,7 +1715,7 @@ function result() {
 // Копчето на телефона (и Escape): в състезанието е пауза, в менютата предишният екран, а от началото излиза от играта
 function back() {
   if (mode === 'race') pause();
-  else if (mode === 'pause') resume();
+  else if (mode === 'pause') $('pause').classList.contains('asking') ? ask(false) : resume();
   else if (mode === 'result') play?.net ? home() : solo();
   else if (mode === 'wait') away();
   else if (mode === 'pads') settings();

@@ -334,7 +334,7 @@ export class Hud {
     if (p.traffic) {
       e.flash.classList.toggle('rdy', !m.done && !!p.traffic.aim(m)); // свети, когато колата отпред ще го види
       this.set('pos', money(p.traffic.score));
-      this.set('of', p.traffic.k > 1 && !m.done ? '×' + p.traffic.k : ''); // над 250 км/ч и насрещно
+      this.set('of', p.traffic.k > 1 && !m.done ? '×' + p.traffic.k : ''); // над 200 км/ч и насрещно
       const left = p.traffic.left;
       e.cb.classList.toggle('on', left > 0);
       if (left > 0) {

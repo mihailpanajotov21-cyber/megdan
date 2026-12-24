@@ -818,7 +818,7 @@ export function carMaterial(car, o = {}, same) {
       .replace(
         '#include <common>',
         `#include <common>
-        varying vec4 vC, vM; varying vec3 vOP, vON; uniform vec3 p1,pe,p2,pr,p4,p5,p6,p7,pm,dA,dC,cLo,cHi; uniform vec2 dB,dOn; uniform float dap,str,tin,fade; uniform sampler2D dec; float kd;
+        varying vec4 vC, vM; varying vec3 vOP, vON; uniform vec3 p1,pe,p2,pr,p4,p5,p6,p7,pm,dA,dC,cLo,cHi; uniform vec2 dB,dOn; uniform float dap,str,tin,fade; uniform sampler2D dec; float kd, vivid=0.0;
         float h2(vec2 p){p=fract(p*vec2(.3183,.3678)+.1);p+=dot(p,p+19.19);return fract(p.x*p.y*95.43);}
         float ed(float x){ float f=fwidth(x)+1e-5; return smoothstep(-f,f,x); }
         float box(float x,float a,float b){ return ed(x-a)*ed(b-x); }
@@ -851,7 +851,8 @@ export function carMaterial(car, o = {}, same) {
             } else if(vON.y>.55&&dOn.x>.5) t=dcl(vec2(-vOP.x,vOP.z-dB.x)/dB.y,0.0);
             base=mix(base,t.rgb,t.a);
           }
-          diffuseColor.rgb=base;
+          { float hi=max(base.r,max(base.g,base.b)), lo=min(base.r,min(base.g,base.b)); vivid=smoothstep(.12,.75,(hi-lo)/max(hi,.02)); } // колко цветна е боята: бялото, сивото и черното остават каквито са
+          float lu=dot(base,vec3(.2126,.7152,.0722)); diffuseColor.rgb=max(vec3(0.0),mix(vec3(lu),base,1.0+.12*vivid));
         }
         else if(kd<3.5) diffuseColor.rgb=pr; else if(kd<4.5) diffuseColor.rgb=p4; else if(kd<5.5) diffuseColor.rgb=p5; else diffuseColor.rgb=p6;
         #ifdef DOUBLE_SIDED
@@ -865,12 +866,17 @@ export function carMaterial(car, o = {}, same) {
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=inn?0.0:isP?pm.x:vM.x;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(kd>5.5&&kd<6.5) totalEmissiveRadiance+=p6*.42;\n')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=inn?0.0:isP?vM.z*pm.z:vM.z;')
+      // тонирането избледнява светлите цветове, затова наситеността им се връща накрая
+      .replace(
+        '#include <tonemapping_fragment>',
+        '#include <tonemapping_fragment>\n{ float lv=dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722)); gl_FragColor.rgb=clamp(mix(vec3(lv),gl_FragColor.rgb,1.0+.34*vivid)*(1.0+.05*vivid),0.0,1.0); }',
+      )
       .replace(
         '#include <aomap_fragment>',
         'float aoV=vM.w*vM.w; reflectedLight.indirectDiffuse*=aoV; clearcoatSpecularIndirect*=smoothstep(0.0,.55,aoV+.02); { float dv=saturate(dot(geometryNormal,geometryViewDir)); reflectedLight.indirectSpecular*=computeSpecularOcclusion(dv,aoV,material.roughness); }',
       );
   };
-  m.customProgramCacheKey = () => 'uber8';
+  m.customProgramCacheKey = () => 'uber9';
   return m;
 }
 

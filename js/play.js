@@ -982,6 +982,12 @@ export class Play {
     cam.fov = c.fov;
   }
 
+  // Колко монети ще се загубят, ако карането се започне отначало
+  earned() {
+    if (this.traffic) return this.traffic.coins().all;
+    if (this.slide) return Math.round(slideCoins(this.slide.score + this.slide.sum) * Math.min(1, Math.max(0, this.t) / FULL));
+    return this.runs?.length ? 60 : 0;
+  }
   // Какво се показва накрая
   result() {
     if (this.learn) return { learn: true, coins: 0 };

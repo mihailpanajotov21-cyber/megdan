@@ -22,7 +22,7 @@ const setDay = (y, m, d, h = 12) => { globalThis.Date = class extends RealDate {
     let ct = 0;
     for (let t = 0; t < 70; t += 1 / 30) {
       const ev = [], dt = 1 / 30;
-      T.k = run > 40 && Math.sin(t * .2 + run) > .4 ? 2 : 1;
+      T.k = run > 40 && Math.sin(t * .2 + run) > .4 ? 2 : 1; T.wrong = T.k > 1;
       if (Math.random() < .007) { T.combo = Math.min(9, T.combo + 1); ct = 4; T.score += 100; ev.push({ k: 'near', big: Math.random() < .2, anti: T.k > 1 }); }
       if (Math.random() < .004) ev.push({ k: 'gate' });
       if (Math.random() < .0015) { ev.push({ k: 'hit' }); T.combo = 0; }
@@ -52,7 +52,7 @@ const setDay = (y, m, d, h = 12) => { globalThis.Date = class extends RealDate {
 // --- задача за деня: поредица, прекъсване, седмица, полунощ
 {
   const track = () => { const q = G.today(); return { S: { id: q.st }, traffic: q.st === 'magistralata' ? { score: 0, combo: 0, k: 1, dist: 0 } : null }; };
-  const doIt = () => { const p = track(), w = new G.Watch(p), q = G.today(); if (p.traffic) { p.traffic.score = 1e6; p.traffic.dist = 1e6; p.traffic.combo = 9; w.s.near = 99; return w.road(.01, { sp: 50, inp: { b: 0 } }, p.traffic, [], {}).filter(a => a.day); } Object.assign(w.s, { drift: 999, pick: 99, wall: 0 }); return w.finish(1, q.riv || 7); };
+  const doIt = () => { const p = track(), w = new G.Watch(p), q = G.today(); if (p.traffic) { p.traffic.score = 9e4; p.traffic.dist = 1e6; p.traffic.combo = 9; w.s.near = 99; return w.road(.01, { sp: 50, inp: { b: 0 } }, p.traffic, [], {}).filter(a => a.day); } Object.assign(w.s, { drift: 999, pick: 99, wall: 0 }); return w.finish(1, q.riv || 7); };
   save.day = { no: 0, n: 0 };
   const seen = new Set();
   let line = '';
