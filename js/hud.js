@@ -1,7 +1,7 @@
 // Екранът по време на каране: място, обиколка, скорост, вихър, карта, бутони
 import { clamp } from './race.js';
 import { money } from './store.js';
-import { jobs, jobText, jobPart, jobPay } from './goals.js';
+import { jobs, jobText, jobPart, jobPay, nextDay } from './goals.js';
 import { t as tr, dec } from './lang.js';
 
 const $ = i => document.getElementById(i);
@@ -156,6 +156,9 @@ export class Hud {
     e.whl.hidden = st !== 'wheel';
     e.flash.hidden = !this.input.road;
     e.race.classList.toggle('bigp', this.input.opt.pad > 1.05); // при големи бутони камерата е до паузата, за да не опира във вихъра
+    // точките от разминаване са под поредицата, а ако фаровете са точно там, застават до нея
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    e.race.classList.toggle('beside', !!this.input.road && this.input.q.st + rem * 11.3 > z.flash.y); // 11,3rem: дотам стига надписът под поредицата
     // скоростта стои между завиването и спирачката, а ако там е тясно, се смалява
     const from = e.arr.hidden ? (e.whl.hidden ? (e.flash.hidden ? 0 : z.flash.x + z.flash.w) : z.wheel.x + z.wheel.r) : z.arrows.x + z.arrows.w,
       room = z.brake.x - from - 12,
@@ -244,6 +247,12 @@ export class Hud {
         T,
         tr('Задачата за деня е готова: +{0}', money(a.coins)),
       );
+    else if (a.big)
+      this.note(
+        a.next ? tr('Следва: {0} точки за още {1}', money(a.next[0]), money(a.next[1])) : tr('Нова награда в {0}', nextDay()),
+        T,
+        tr('{0} точки: +{1} монети', money(a.big), money(a.coins)),
+      );
     else this.note(tr('Следва: {0}', a.next), T, tr('Мисията е готова: +{0}', money(a.coins)));
   }
 
@@ -278,17 +287,21 @@ export class Hud {
   lap(l, of, t, best) {
     if (l < of) this.say(l === of - 1 ? tr('Последна обиколка. {0}', clock(t, 2)) : best ? tr('{0}, най-бърза', clock(t, 2)) : clock(t, 2), 2.2);
   }
-  near(pts, combo, hair) {
+  // gate: мина между две коли и точките и от двете са двойни
+  near(pts, combo, hair, gate) {
     const n = document.createElement('div');
     n.innerHTML = '<b></b><span></span>';
-    n.firstChild.textContent = '+' + pts;
-    n.lastChild.textContent = hair
-      ? combo > 1
-        ? tr('На косъм, {0} поред', combo)
-        : tr('На косъм')
-      : combo > 1
-        ? tr('Наблизо, {0} поред', combo)
-        : tr('Наблизо');
+    n.classList.toggle('gate', !!gate);
+    n.firstChild.textContent = '+' + money(pts);
+    n.lastChild.textContent = gate
+      ? tr('Между две коли')
+      : hair
+        ? combo > 1
+          ? tr('На косъм, {0} поред', combo)
+          : tr('На косъм')
+        : combo > 1
+          ? tr('Наблизо, {0} поред', combo)
+          : tr('Наблизо');
     this.e.near.replaceChildren(n);
     this.got();
   }
@@ -319,6 +332,7 @@ export class Hud {
     if (p.traffic) {
       e.flash.classList.toggle('rdy', !m.done && !!p.traffic.aim(m)); // свети, когато колата отпред ще го види
       this.set('pos', money(p.traffic.score));
+      this.set('of', p.traffic.k > 1 && !m.done ? '×' + p.traffic.k : ''); // над 250 км/ч и насрещно
       const left = p.traffic.left;
       e.cb.classList.toggle('on', left > 0);
       if (left > 0) {
@@ -330,7 +344,7 @@ export class Hud {
     } else if (p.slide) {
       const L = p.slide;
       this.set('pos', money(L.score));
-      this.set('l1', clock(Math.max(0, L.time - Math.max(0, p.t))));
+      this.set('l1', clock(Math.max(0, L.of ? L.time - Math.max(0, p.t) : p.t))); // без край времето върви напред
       this.set('l2', p.best ? tr('Рекорд {0}', money(p.best)) : '');
       e.cb.classList.toggle('on', L.left > 0);
       if (L.left > 0) {
@@ -389,13 +403,11 @@ export class Hud {
           ? p.slide.sum > 20
             ? `+${money(Math.round(p.slide.sum / 10) * 10)}${p.slide.rim ? '  ' + tr('По ръба') : ''}`
             : ''
-          : p.traffic?.k > 1
-            ? tr('Насрещно, точките са двойни')
-            : m.dr
-              ? tr('Плъзгане')
-              : m.draft > 0.5
-                ? tr('Въздушна струя')
-                : '',
+          : m.dr
+            ? tr('Плъзгане')
+            : m.draft > 0.5
+              ? tr('Въздушна струя')
+              : '',
       );
     if (this.txt.hint && p.t > this.hintT) this.note('', 0);
     if (this.dr) {

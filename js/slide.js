@@ -1,5 +1,6 @@
 // „Плъзгане“: точки за дълго каране настрани. Колкото по-бързо и по-настрани, толкова повече; след всеки 4 секунди в една серия точките се умножават с още едно, а по ръба на пътя са с половината повече
-export const TIMES = [120, 60]; // двете дължини, сек
+export const TIMES = [60, 0]; // една минута или без край (0): тогава свършва от паузата
+export const FULL = 60; // от толкова секунди нататък монетите са пълни
 export const SLIDE_CAP = 2000; // най-много монети на ден от това ниво
 const RATE = 7,
   STEP_T = 4,
@@ -10,7 +11,8 @@ export const slideCoins = score => (score > 0 ? Math.round(100 + 3 * Math.sqrt(s
 
 export class Slide {
   constructor(time) {
-    this.time = time;
+    this.of = time;
+    this.time = time || Infinity;
     this.score = 0; // прибраните точки
     this.sum = 0; // точките от сегашната серия
     this.k = 1; // множителят ѝ

@@ -1,4 +1,4 @@
-// Цели извън самото състезание: мисии между колите, задача за деня и купи
+// Цели извън самото състезание: мисии между колите, задача за деня и трофеи
 import { save, store, money, hasTrack } from './store.js';
 import { STAGES } from './track.js';
 import { t, dec } from './lang.js';
@@ -186,7 +186,7 @@ export class Watch {
     c.score = T.score;
     c.fast = m.sp < FAST ? 0 : c.fast + dt;
     c.clean = hit ? 0 : c.clean + d;
-    c.anti += T.k > 1 ? d : 0;
+    c.anti += T.wrong ? d : 0;
     for (const k in c) if (c[k] > (best[k] || 0)) best[k] = Math.round(c[k] * 10) / 10;
     S.near += near.length;
     S.run = Math.max(S.run, T.combo);
@@ -205,7 +205,7 @@ export class Watch {
       else if (j.k === 'big') this.add(j, near.filter(e => e.big).length);
       else if (j.k === 'gate') this.add(j, ev.filter(e => e.k === 'gate').length);
       else if (j.k === 'boost') this.add(j, f.boost ? 1 : 0);
-      else if (j.k === 'anti') this.add(j, T.k > 1 ? d : 0);
+      else if (j.k === 'anti') this.add(j, T.wrong ? d : 0);
       else if (j.k === 'face') this.add(j, near.filter(e => e.anti).length);
       if ((JOBS[j.k].run ? this.get(j) : j.p) >= jobNeed(j)) out.push(j);
     }
@@ -224,6 +224,12 @@ export class Watch {
       this.task = null;
       res.push({ ...dayAward(this.day), text: q.say() });
     }
+    if (this.play.S.id === BIG_ON)
+      for (const [n, coins] of BIG)
+        if (T.score >= n && !bigDone(n)) {
+          save.bigDay[n] = dayNo();
+          res.push({ big: n, coins, next: bigNext() });
+        }
     return this.pay(res);
   }
 
@@ -257,14 +263,23 @@ export function topPay(id) {
   return TOP_COINS;
 }
 
-// ---------------------------------------------------------------- купи
+// Големите награди на „Магистралата“: толкова точки в едно каране, всяка веднъж на ден
+export const BIG = [
+  [100000, 5000],
+  [200000, 15000],
+];
+export const BIG_ON = 'magistralata';
+export const bigDone = n => save.bigDay[n] === dayNo();
+export const bigNext = () => BIG.find(([n]) => !bigDone(n));
+
+// ---------------------------------------------------------------- трофеи (в кода cup)
 export const POINTS = [10, 8, 6, 5, 4, 3, 2, 1];
 // Съперниците карат винаги едни и същи коли, каквато и да е твоята: със суперкола златната е битка, с безплатна е почти невъзможна.
 // lvl: нивото им от LEVELS в ai.js; cars: колите им, по една на съперник за цялата купа
 export const CUPS = [
   {
     id: 'bronze',
-    name: 'Бронзова купа',
+    name: 'Бронзов трофей',
     lvl: 3,
     prize: 1500,
     st: ['yazovira', 'kaliakra', 'letishte', 'predela'],
@@ -272,7 +287,7 @@ export const CUPS = [
   },
   {
     id: 'silver',
-    name: 'Сребърна купа',
+    name: 'Сребърен трофей',
     lvl: 4,
     prize: 3000,
     st: ['okolovrastno', 'karierata', 'predela', 'yazovira'],
@@ -280,7 +295,7 @@ export const CUPS = [
   },
   {
     id: 'gold',
-    name: 'Златна купа',
+    name: 'Златен трофей',
     lvl: 5,
     prize: 6000,
     st: ['defileto', 'letishte', 'koncheto', 'karierata'],

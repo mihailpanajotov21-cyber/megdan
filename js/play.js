@@ -11,7 +11,7 @@ import { Traffic } from './traffic.js';
 import { Ghost, pack } from './net.js';
 import { eyeOf, hoodOf } from './cabin.js';
 import { Watch } from './goals.js';
-import { Slide, slideCoins } from './slide.js';
+import { Slide, slideCoins, TIMES, FULL } from './slide.js';
 import { Lesson } from './lesson.js';
 import { t as tr } from './lang.js';
 import { clock } from './hud.js';
@@ -55,7 +55,7 @@ export class Play {
     this.o = o;
     this.P = S.P;
     this.traffic = S.cfg.mode === 'traffic' ? new Traffic(S) : null;
-    this.slide = S.cfg.mode === 'drift' ? new Slide(o.time || 120) : null;
+    this.slide = S.cfg.mode === 'drift' ? new Slide(o.time ?? TIMES[0]) : null;
     this.learn = o.learn ? new Lesson(o.learn === 'keys') : null;
     this.laps = S.P.closed && !this.learn ? S.cfg.laps : 0;
     this.line = S.P.line * STEP;
@@ -563,8 +563,9 @@ export class Play {
   road(e) {
     const { snd, hud } = this.G,
       m = this.me.r;
-    if (e.k === 'gate') return;
-    if (e.k === 'by') snd.by(clamp(1.15 - e.gap / 4.6, 0.2, 1), e.sg);
+    if (e.k === 'gate') {
+      if (e.pts) hud.near(e.pts, 0, false, true);
+    } else if (e.k === 'by') snd.by(clamp(1.15 - e.gap / 4.6, 0.2, 1), e.sg);
     else if (e.k === 'near') {
       snd.pass();
       hud.near(e.pts, e.combo, e.hair);
@@ -989,28 +990,31 @@ export class Play {
       if (L.sum) L.close('bank', 1);
       return {
         slide: true,
-        of: L.time,
+        of: L.of,
         score: L.score,
         top: L.top,
         long: L.long,
         total: L.total,
-        coins: Math.round(slideCoins(L.score) * Math.min(1, Math.max(0, this.t) / L.time)),
+        coins: Math.round(slideCoins(L.score) * Math.min(1, Math.max(0, this.t) / FULL)),
       };
     }
     if (this.traffic) {
       const T = this.traffic,
         score = Math.round(T.score);
+      const pay = T.coins();
       return {
         traffic: true,
         score,
         dist: T.dist,
         near: T.near,
         best: T.best,
-        time: T.time,
+        past: T.past,
+        fast: T.hot,
         anti: T.anti,
         two: T.two,
         crash: !!this.crash,
-        coins: Math.round(T.pay / 45) * (T.two ? 2 : 1),
+        pay,
+        coins: pay.all,
       };
     }
     if (this.net) {

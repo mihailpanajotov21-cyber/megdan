@@ -18,6 +18,8 @@ const COMBO = 7; // толкова секунди чака следващото 
 const HAIR = 1.25,
   NEAR_OK = 2; // разминаване: до 1,25 м между двете коли е на косъм, до 2 м пак се брои, но за по-малко точки
 
+const FAST = 250 / 3.6; // оттук нататък точките са двойни, м/с
+
 export class Traffic {
   constructor(S, seen = true) {
     // seen: false само за проверките без картина
@@ -31,13 +33,16 @@ export class Traffic {
     this.next = this.two ? [520, 430, 105, 170] : LANES.map((_, i) => 95 + i * 37);
     this.dist = 0;
     this.score = 0;
-    this.pay = 0; // точките, от които се смятат монетите
+    this.run = this.close = 0; // точките без удвояване, от които се смятат монетите: за изминатото и за разминаванията
+    this.past = 0; // подминати коли
+    this.hot = 0; // колко секунди е карал над 250 км/ч
     this.at = 0; // къде съм бил при последното разминаване
     this.near = 0;
     this.best = 0;
     this.time = 0;
     this.anti = 0; // колко е карал в насрещното, м
-    this.k = 1; // насрещно точките са двойни
+    this.k = 1; // колко пъти се умножават точките: насрещно и над 250 км/ч са двойни
+    this.mine = 0; // точките от последното разминаване, ако до секунда минеш и покрай друга от другата страна
     this.rest = 0; // откога не е мръднал настрани (само насреща)
     this.side = 0; // от коя страна е минала последната кола
     this.sideT = 0;
@@ -279,17 +284,21 @@ export class Traffic {
     this.time += dt;
     if (!over) {
       this.dist += Math.max(0, v) * dt;
-      this.k = this.two && me.l > 0.4 ? 2 : 1;
-      if (this.k > 1) this.anti += Math.max(0, v) * dt;
+      const wrong = this.two && me.l > 0.4,
+        quick = me.sp >= FAST;
+      this.k = (wrong ? 2 : 1) * (quick ? 2 : 1);
+      if (wrong) this.anti += Math.max(0, v) * dt;
+      this.wrong = wrong;
       const go = Math.max(0, v) * dt * (v > 28 ? v / 42 : 0.3);
       if (this.two && Math.abs(me.l - (this.seat ??= me.l)) <= 1) this.rest += dt;
       else {
         this.seat = me.l;
         this.rest = 0;
       }
-      const lazy = this.rest > 5 ? 0.3 : 1; // насреща който стои на едно място, печели по-малко
+      const lazy = (this.lazy = this.rest > 5) ? 0.3 : 1; // насреща който стои на едно място, печели по-малко
+      if (quick && !this.lazy) this.hot += dt;
       this.score += go * this.k * lazy;
-      this.pay += go * lazy; // за монетите насрещното не се брои двойно, там двойни са самите монети
+      this.run += go * lazy; // монетите не се удвояват с точките: на „Насрещно“ двойни са самите монети
     }
     if (this.sideT > 0) this.sideT -= dt;
     if (this.comboT > 0 && (this.comboT -= dt) <= 0) this.combo = 0;
@@ -438,10 +447,13 @@ export class Traffic {
         const gap = Math.abs(dl) - side,
           close = v - c.v * c.dir,
           sd = Math.sign(dl) || 1;
+        if (close > 7 && v > 14 && !this.lazy) this.past++;
+        let gate = false,
+          got = 0;
         if (gap < 2.6 && close > 7) {
           // между две коли: другата е минала току-що от другата страна
           if (this.sideT > 0 && this.side === -sd) {
-            ev.push({ k: 'gate' });
+            gate = true;
             this.sideT = 0;
           } else {
             this.side = sd;
@@ -460,12 +472,19 @@ export class Traffic {
           this.best = Math.max(this.best, this.combo);
           const hair = gap < HAIR,
             pts = !moved ? 10 * this.k : (hair ? Math.round((60 + 90 * clamp(1.2 - gap, 0, 1)) / 10) * 10 : 40) * this.combo * this.k; // колкото по-близо, толкова повече точки
+          got = pts;
           this.score += pts;
-          this.pay += pts / this.k;
+          this.close += pts / this.k;
           me.boost = Math.min(1, me.boost + (hair ? 0.13 : 0.08));
           ev.push({ k: 'near', hair, pts, combo: this.combo, sg: -sd, big: !!T.slow, anti: c.dir < 0 });
           if (gap < 0.35 && Math.random() < 0.5) ev.push({ k: 'horn' }); // подплашеният свири
         }
+        if (gate) {
+          // точките и от двете коли са двойни
+          this.score += this.mine + got;
+          ev.push({ k: 'gate', pts: (this.mine + got) * 2 });
+          this.mine = 0;
+        } else if (gap < 2.6 && close > 7) this.mine = got;
       }
       if (c.hit) c.hit = Math.max(0, c.hit - dt);
     }
@@ -473,6 +492,12 @@ export class Traffic {
     return ev;
   }
 
+  // Монетите от карането, по пера. На „Насрещно“ всичко е двойно
+  coins() {
+    const k = this.two ? 2 : 1,
+      q = { run: Math.round(this.run / 45) * k, past: this.past * 2 * k, close: Math.round(this.close / 45) * k, fast: Math.floor(this.hot) * k };
+    return { ...q, all: q.run + q.past + q.close + q.fast };
+  }
   get left() {
     return this.combo > 1 ? clamp(this.comboT / COMBO, 0, 1) : 0;
   } // каква част от времето за поредицата остава

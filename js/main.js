@@ -34,6 +34,9 @@ import {
   topPay,
   dayNo,
   nextDay,
+  BIG,
+  BIG_ON,
+  bigDone,
 } from './goals.js';
 import { tidy } from './tidy.js';
 import { save, store, load, cloudSave, admin, money, can, TRACKS, buyTrack, hasTrack, tuneOf, upOf, adminKey, adminMake, adminTry } from './store.js';
@@ -61,7 +64,7 @@ const MODES = [
     ['top', 'Рекорди'],
     ['traffic', 'Между колите'],
     ['drift', 'Плъзгане'],
-    ['cup', 'Купи|купи'],
+    ['cup', 'Трофеи'],
   ],
   LEVELS = ['Неделен шофьор', 'Таксиджия', 'Рали пилот'],
   PLACES = ['Първо', 'Второ', 'Трето', 'Четвърто', 'Пето', 'Шесто', 'Седмо', 'Осмо'].map(x => x + ' място');
@@ -146,7 +149,15 @@ function size() {
     t.remove();
     return w;
   };
-  input.q = { W, H, u: Math.max(0.78, Math.min(1.5, H / 400, W / 740)), sl: px('--sl'), sr: px('--sr'), sb: Math.max(px('--sb'), rot ? 12 : 0) }; // при завъртяна картина долният ръб е страната на телефона, там Android лови жеста за назад
+  input.q = {
+    W,
+    H,
+    u: Math.max(0.78, Math.min(1.5, H / 400, W / 740)),
+    sl: px('--sl'),
+    sr: px('--sr'),
+    st: px('--st'),
+    sb: Math.max(px('--sb'), rot ? 12 : 0),
+  }; // при завъртяна картина долният ръб е страната на телефона, там Android лови жеста за назад
   if (play) hud.layout();
 }
 addEventListener('resize', () => {
@@ -471,6 +482,20 @@ function jobList(live) {
     d.append(el('span', '', jobText(j)), c);
     box.append(d);
   }
+  if (live && live.play.S.id !== BIG_ON) return box;
+  const w = el('div', 'bigs'),
+    sc = live?.play.traffic.score || 0; // двете големи награди за деня
+  for (const [n, coins] of BIG) {
+    const d = el('div', 'job'),
+      c = el('em'),
+      ok = bigDone(n);
+    c.append(el('i', 'coin'), ok ? '✓' : money(coins));
+    d.classList.toggle('done', ok);
+    if (sc && !ok) d.style.setProperty('--v', Math.min(1, sc / n));
+    d.append(el('span', '', money(n)), c);
+    w.append(d);
+  }
+  box.append(el('b', 'day', t('Всеки ден: точки на „Магистралата“')), w);
   return box;
 }
 // Купа: четирите трасета, наградата и докъде си стигнал
@@ -506,7 +531,11 @@ function cupCard(c) {
     el(
       'em',
       'st',
-      q ? t('Започната: {0} от {1} трасета', q.i, c.st.length) : best ? t('Най-добре: {0}', t(PLACES[best - 1]).toLowerCase()) : t('Още не е карана'),
+      q
+        ? t('Започнат: {0} от {1} трасета', q.i, c.st.length)
+        : best
+          ? t('Най-добре: {0}', t(PLACES[best - 1]).toLowerCase())
+          : t('Още не е започнат'),
     ),
   );
   b.append(m, tx);
@@ -565,7 +594,7 @@ function solo(keep) {
         ? t('Още 1 монета')
         : t('Още {0} монети', money(buy - save.coins))
     : going
-      ? t('Продължи|купа')
+      ? t('Продължи|трофей')
       : t('Карай');
   $('s-go').disabled = !!buy && !can(buy);
   solo.buy = !!buy;
@@ -575,7 +604,7 @@ function solo(keep) {
     .querySelector('.seg')
     .replaceChildren(
       ...TIMES.map(n => {
-        const b = btn('', n === 60 ? t('1 минута') : t('{0} минути', n / 60), () => {
+        const b = btn('', n ? t('1 минута') : t('Безкрайно'), () => {
           o.time = n;
           store();
           snd.tick();
@@ -1324,6 +1353,7 @@ function end() {
   dropGeo(fleet, [save.car, tuneOf(save.car).rim || rimOf(save.car)]);
 }
 
+const ends = () => play?.traffic || (play?.slide && play.t > 0) || play?.runs?.length; // има резултат и по средата
 function pause() {
   if (mode !== 'race') return;
   go('pause');
@@ -1331,7 +1361,9 @@ function pause() {
   $('p-again').hidden = !!play?.net;
   $('p-n').textContent = play?.net ? t('Другите карат, играта не спира.') : '';
   $('p-jobs').replaceChildren(...(play?.traffic ? [jobList(play.watch)] : []));
-  $('p-home').firstChild.textContent = play?.traffic || play?.slide || play?.runs?.length ? t('Приключи') : t('Излез');
+  $('p-home').hidden = !play?.net && !ends();
+  $('p-home').firstChild.textContent = play?.net ? t('Излез') : play?.slide && !play.slide.of ? t('Край|бутон') : t('Приключи');
+  $('p-menu').classList.toggle('wide', $('p-again').hidden !== $('p-home').hidden); // сам на реда е широк
   store();
   $('p-on').focus({ preventScroll: true });
 }
@@ -1373,16 +1405,23 @@ $('p-again').onclick = () => {
   snd.tick();
   play?.learn ? lesson() : start();
 };
+const cut = () => {
+  play.frozen = true;
+  result();
+};
 $('p-home').onclick = () => {
   if (mode !== 'pause') return;
   snd.tick();
   if (play?.net) friends.open();
-  else if (play?.traffic || (play?.slide && play.t > 0) || play?.runs?.length) {
-    play.frozen = true;
-    result();
-  } else home();
+  else cut();
 };
-for (const id of ['p-on', 'p-set', 'p-again', 'p-home'])
+$('p-menu').onclick = () => {
+  if (mode !== 'pause') return;
+  snd.tick();
+  if (!play?.net && ends()) cut();
+  home();
+}; // спечеленото дотук се записва
+for (const id of ['p-on', 'p-set', 'p-again', 'p-home', 'p-menu'])
   $(id).addEventListener('pointerup', () => {
     if (input.ptr.size) $(id).onclick();
   }); // с палец върху газта няма click
@@ -1403,6 +1442,16 @@ $('c').addEventListener('webglcontextrestored', () => {
 });
 
 // --- резултат ---
+const row2 = (a, b) => {
+  const d = el('div');
+  d.append(el('span', '', a), el('span', '', b));
+  return d;
+};
+const payRow = (a, b, c) => {
+  const d = row2(a, b);
+  d.append(el('span', '', c === undefined ? '' : '+' + money(c)));
+  return d;
+};
 function result() {
   const r = play.result(),
     id = play.S.id,
@@ -1488,17 +1537,16 @@ function result() {
       km = m => dec((m / 1000).toFixed(1));
     if (best) save.rec[id] = { ...old, score: r.score };
     box.append(el('h2', '', best ? t('Нов рекорд') : r.crash ? t('Удар!') : t('Край')));
-    const f = el('div', 'facts');
-    for (const [a, b] of [
-      [t('Точки'), money(r.score)],
-      [t('Рекорд'), money(Math.max(r.score, old.score || 0))],
-      [t('Изминато'), r.two ? t('{0} км, насрещно {1}', km(r.dist), km(r.anti)) : t('{0} км', km(r.dist))],
-      [t('Разминавания на косъм'), r.best > 1 ? t('{0}, до {1} поред', r.near, r.best) : r.near],
-    ]) {
-      const d = el('div');
-      d.append(el('span', '', a), el('span', '', b));
-      f.append(d);
-    }
+    const f = el('div', 'facts pay'),
+      q = r.pay; // последната колона: колко монети носи всяко нещо
+    for (const [a, b, c] of [
+      [t('Точки'), best ? money(r.score) : t('{0}, рекорд {1}', money(r.score), money(old.score))],
+      [t('Изминато'), r.two ? t('{0} км, насрещно {1}', km(r.dist), km(r.anti)) : t('{0} км', km(r.dist)), q.run],
+      [t('Подминати коли'), money(r.past), q.past],
+      [t('На косъм|ред'), r.best > 1 ? t('{0}, до {1} поред', r.near, r.best) : r.near, q.close],
+      [t('Над 250 км/ч'), t('{0} сек', Math.floor(r.fast)), q.fast],
+    ])
+      f.append(payRow(a, b, c));
     box.append(f);
     box.classList.toggle('win', best);
   } else if (r.slide) {
@@ -1571,7 +1619,7 @@ function result() {
       const s = cupScore(C.id, C.q, r.rows.map(who)),
         nm = k => r.rows.find(x => who(x) === k).name;
       from = s.coins;
-      box.append(el('h2', '', !s.end ? t(PLACES[r.place - 1]) : s.place === 1 ? t('Купата е твоя!') : t(PLACES[s.place - 1])));
+      box.append(el('h2', '', !s.end ? t(PLACES[r.place - 1]) : s.place === 1 ? t('Трофеят е твой!') : t(PLACES[s.place - 1])));
       box.append(
         el('p', 'sub', s.end ? t('{0}, крайно класиране', t(s.c.name)) : t('{0} след {1} от {2} трасета', t(s.c.name), C.q.i, s.c.st.length)),
       );
@@ -1608,11 +1656,8 @@ function result() {
     plus = done.reduce((s, a) => s + a.coins + (a.extra || 0), 0);
   if (plus) {
     const f = box.querySelector('.facts') || box.appendChild(el('div', 'facts more')),
-      add = (a, b) => {
-        const d = el('div');
-        d.append(el('span', '', a), el('span', '', '+' + money(b)));
-        f.append(d);
-      };
+      add = (a, b) => f.append(r.traffic ? payRow(a, '', b) : row2(a, '+' + money(b)));
+    for (const a of done) if (a.big) add(t('{0} точки', money(a.big)), a.coins);
     if (J.length)
       add(
         t('Изпълнени мисии: {0}', J.length),
@@ -1621,7 +1666,7 @@ function result() {
     if (D) add(D.extra ? t('Задача за деня, 7 дни поред') : t('Задача за деня'), D.coins + D.extra);
   }
   const w = el('p', 'won');
-  w.append(el('i', 'coin'), '+' + money(coins + plus), el('small', '', from ? t('{0} от купата', money(from)) : rec));
+  w.append(el('i', 'coin'), '+' + money(coins + plus), el('small', '', from ? t('{0} от трофея', money(from)) : r.traffic ? t('Общо') : rec));
   const p = el('div', 'trio');
   if (r.learn) {
     if (!r.coins) w.hidden = true;
@@ -1636,7 +1681,7 @@ function result() {
     p.append(
       btn('go white', C && !C.end ? t('Напред') : t('Още веднъж'), () => start()),
       btn('bt', t('Гараж'), () => garage(C ? 'solo' : 'home')),
-      btn('bt', C ? t('Купи|купи') : t('Трасета'), () => solo()),
+      btn('bt', C ? t('Трофеи') : t('Трасета'), () => solo()),
     );
   box.append(w, p);
   purses();
