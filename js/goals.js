@@ -275,7 +275,7 @@ export const bigNext = () => BIG.find(([n]) => !bigDone(n));
 // ---------------------------------------------------------------- трофеи (в кода cup)
 export const POINTS = [10, 8, 6, 5, 4, 3, 2, 1];
 // Съперниците карат винаги едни и същи коли, каквато и да е твоята: със суперкола златната е битка, с безплатна е почти невъзможна.
-// lvl: нивото им от LEVELS в ai.js; cars: колите им, по една на съперник за цялата купа
+// lvl: нивото им от LEVELS в ai.js; cars: колите им, по една на съперник за цялата купа; последният е Grandpa Pencho
 export const CUPS = [
   {
     id: 'bronze',
@@ -291,7 +291,7 @@ export const CUPS = [
     lvl: 4,
     prize: 3000,
     st: ['okolovrastno', 'karierata', 'predela', 'yazovira'],
-    cars: ['zmey', 'sokol', 'trakia', 'glarus', 'smyana', 'tok', 'krivets'],
+    cars: ['zmey', 'sokol', 'trakia', 'glarus', 'smyana', 'tok', 'tenekiata'],
   },
   {
     id: 'gold',
@@ -299,7 +299,7 @@ export const CUPS = [
     lvl: 5,
     prize: 6000,
     st: ['defileto', 'letishte', 'koncheto', 'karierata'],
-    cars: ['musala', 'hala', 'zmey', 'sokol', 'trakia', 'glarus', 'smyana'],
+    cars: ['musala', 'hala', 'zmey', 'sokol', 'trakia', 'glarus', 'tenekiata'],
   },
 ];
 const RIV = 7,
@@ -307,10 +307,17 @@ const RIV = 7,
 export const cupOf = id => CUPS.find(c => c.id === id) || CUPS[0];
 export const cupPrize = (c, place) => [c.prize, c.prize / 2, c.prize / 4][place - 1] || 0;
 // Започнатата купа: i кое трасе е наред, pts точки (0 си ти, после съперниците), who кои са, pace колко е бърз всеки
-export function cupRun(id, names, fresh) {
+export function cupRun(id, fresh) {
   let q = save.cup[id];
   if (q && !(q.i > 0 && q.i < 4 && q.pts?.length === RIV + 1 && q.who?.length === RIV && q.pace?.length === RIV)) q = null;
-  if (!q && fresh) q = { i: 0, pts: Array(RIV + 1).fill(0), who: mix(Array.from(names, (_, i) => i)).slice(0, RIV), pace: mix([...PACE]) };
+  const men = () => [...mix([1, 2, 3, 4, 5, 6, 7]).slice(0, RIV - 1), 0]; // номерата от NAMES, накрая Grandpa Pencho
+  if (!q && fresh) q = { i: 0, pts: Array(RIV + 1).fill(0), who: men(), pace: [...mix(PACE.slice(1)), PACE[0]] };
+  else if (q && (q.who[RIV - 1] !== 0 || q.who.some(i => i > 7))) {
+    // започнат преди новите имена: точките остават, а най-бързият вече е последният
+    q.who = men();
+    const k = q.pace.indexOf(Math.max(...q.pace));
+    [q.pace[k], q.pace[RIV - 1]] = [q.pace[RIV - 1], q.pace[k]];
+  }
   return q;
 }
 // order: подреждането на финала, 0 си ти, 1 до 7 са съперниците. Връща класирането и мястото в него.

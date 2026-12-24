@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Racer, DT, clamp, wrapA, gapS, things, drafts } from './race.js';
 import { drive, rubber } from './ai.js';
-import { makeCar, carOf, CARS, rivalsFor, at } from './cars.js';
+import { makeCar, carOf, CARS, rivalsFor, bossCar, at } from './cars.js';
 import { STEP } from './track.js';
 import { shade, beam, glow, tag, makeDust, makeSkid } from './fx.js';
 import { Spirit, Tape } from './spirit.js';
@@ -18,20 +18,10 @@ import { clock } from './hud.js';
 
 export const VIEWS = ['Отзад близо', 'Отзад отдалече', 'От капака', 'От шофьорското място', 'От небето'];
 export const PRIZE = [500, 350, 250, 180, 130, 100, 80, 60];
-export const NAMES = [
-  'Бате Сашо',
-  'Кольо Гумата',
-  'Леля Мара',
-  'Жоро Таксито',
-  'Дядо Пенчо',
-  'Ваня Ракетата',
-  'Киро Бетона',
-  'Мишо Скелето',
-  'Тошо Дупката',
-  'Стрина Гинка',
-  'Румен Дизела',
-  'Баба Яна',
-];
+// Нулевият е най-бързият и винаги участва. Имената са еднакви на двата езика
+export const NAMES = ['Grandpa Pencho', 'Big Mike', 'Crazy Carl', 'Tyler', 'Ashley', 'Madison', 'Brandon', 'Jessica'];
+// Кои са съперниците: n-1 разбъркани и накрая Grandpa Pencho
+export const crew = n => (n < 1 ? [] : [...shuffle(NAMES.map((_, i) => i).slice(1)).slice(0, n - 1), 0]);
 const SUITS = ['#2467d6', '#e0a92e', '#3f8f57', '#7a4a9c', '#e06a3a', '#fbf5f1', '#2b3550', '#c2578f'];
 const shuffle = a => {
   for (let i = a.length - 1; i > 0; i--) {
@@ -95,6 +85,7 @@ export class Play {
         k.seat = q.id; // мястото на човека в стаята
         k.bot = q.bot; // поредният номер на компютърния съперник
         k.r.man = q.bot === undefined;
+        k.r.boss = !!q.boss;
         if (q.me) this.me = k;
         else k.ghost = new Ghost(k.r);
         if (k.seat !== undefined && !q.me) {
@@ -113,10 +104,10 @@ export class Play {
       return;
     }
     const n = this.traffic || this.slide ? 0 : o.rivals,
-      names = o.who ? o.who.map(i => NAMES[i % NAMES.length]) : shuffle([...NAMES]);
-    (o.cars ? o.cars.map(carOf) : rivalsFor(o.car, n, c => G.fleet.by[c.id])).forEach((c, i) =>
-      this.add(c.id, i, { name: tr(names[i]), suit: SUITS[i % SUITS.length], lod: true, cls: c.cls }),
-    );
+      who = o.who || crew(n);
+    (o.cars ? o.cars.map((id, i) => (who[i] ? carOf(id) : bossCar(o.cars.map(carOf)))) : rivalsFor(o.car, n, c => G.fleet.by[c.id])).forEach((c, i) => {
+      this.add(c.id, i, { name: NAMES[who[i] % NAMES.length], suit: SUITS[i % SUITS.length], lod: true, cls: c.cls }).r.boss = !who[i];
+    });
     if (o.pace)
       this.cars.forEach((k, i) => {
         k.r.pace = o.pace[i];

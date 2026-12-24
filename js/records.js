@@ -13,14 +13,14 @@ const KEY = 'megdan2.top.',
 
 // Докато нямам свое, времето за гонене е на компютъра: [име, кола, секунди]
 export const HOUSE = {
-  yazovira: ['Баба Яна', 'petrohan', 34.17],
-  letishte: ['Кольо Гумата', 'tenekiata', 38.63],
-  karierata: ['Киро Бетона', 'sharkolia', 32.41],
-  predela: ['Дядо Пенчо', 'petrohan', 54.34],
-  koncheto: ['Леля Мара', 'donka', 47.37],
-  kaliakra: ['Ваня Ракетата', 'petrohan', 51.77],
-  defileto: ['Тошо Дупката', 'donka', 66.86],
-  okolovrastno: ['Жоро Таксито', 'tenekiata', 56.97],
+  yazovira: ['Grandpa Pencho', 'tenekiata', 33.88],
+  letishte: ['Grandpa Pencho', 'tenekiata', 38.63],
+  karierata: ['Grandpa Pencho', 'tenekiata', 32.51],
+  predela: ['Grandpa Pencho', 'tenekiata', 53.87],
+  koncheto: ['Grandpa Pencho', 'tenekiata', 48.43],
+  kaliakra: ['Grandpa Pencho', 'tenekiata', 51.49],
+  defileto: ['Grandpa Pencho', 'tenekiata', 67.86],
+  okolovrastno: ['Grandpa Pencho', 'tenekiata', 56.97],
 };
 
 const mine = new Map();
@@ -66,7 +66,7 @@ export function beat(id, road, time, car, tune, tape) {
 
 // Кара трасето с компютъра без картина и връща записа. S: построеното трасе
 export function house(S, dimOf) {
-  const [name, id] = HOUSE[S.id] || ['Баба Яна', 'donka'],
+  const [name, id] = HOUSE[S.id] || ['Grandpa Pencho', 'tenekiata'],
     P = S.P,
     T = { ...S, things: [] },
     m = new Racer(at(carOf(id), carOf(id).cls), dimOf(id), T, 0),

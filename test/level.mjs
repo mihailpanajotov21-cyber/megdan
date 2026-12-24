@@ -8,7 +8,7 @@ for (const [nm, p] of Object.entries(PEOPLE)) for (let lvl = 0; lvl < 3; lvl++) 
     let pl = 0; const S = stage(c), P = S.P, goal = P.closed ? P.line * 4 + c.laps * P.len : P.end * 4;
     for (let k = 0; k < K; k++) {
       const own = MY ? carOf(MY) : CARS[[0, 1, 2][k % 3]], ids = rivalsFor(own.id, N);
-      const m = [...ids, own].map((car, i) => new R.Racer(car, dims[car.id], S, i)), me = m[N];
+      const m = [...ids, own].map((car, i) => new R.Racer(car, dims[car.id], S, i)), me = m[N]; if (N) m[N - 1].boss = true; me.man = true;
       for (const q of S.things) { q.got = 0; q.lap = undefined; q.hit = 0; }
       let n = 0, t = 0, place = 0;
       while (!me.done && t < 400) {

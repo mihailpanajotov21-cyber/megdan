@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { loadFleet, CARS, carOf, rimOf, kmh, dropGeo } from './cars.js';
 import { STAGES, makePath } from './track.js';
 import { buildStage } from './stage.js';
-import { Play, VIEWS, NAMES } from './play.js';
+import { Play, VIEWS } from './play.js';
 import { readGhost, keepGhost } from './spirit.js';
 import { RECS, HOUSE, top as fastest, beat, house } from './records.js';
 import { Hud, clock, outline } from './hud.js';
@@ -552,7 +552,7 @@ function cupCard(c) {
 const roadOf = id => (paths[id] ||= makePath(stageOf(id))).n;
 function champ(id) {
   const q = fastest(id, roadOf(id));
-  return q ? t('Твоят рекорд {0}', clock(q.time, 2)) : clock(HOUSE[id][2], 2) + ' ' + t(HOUSE[id][0]);
+  return q ? t('Твоят рекорд {0}', clock(q.time, 2)) : clock(HOUSE[id][2], 2) + ' ' + HOUSE[id][0];
 }
 function solo(keep) {
   const o = save.opt,
@@ -1255,7 +1255,7 @@ const ghost = (st, c) =>
 async function start() {
   const o = save.opt,
     c = o.mode === 'cup' ? cupOf(o.stage.cup) : null,
-    q = c && cupRun(c.id, NAMES, true),
+    q = c && cupRun(c.id, true),
     st = stageOf(c ? c.st[q.i] : o.stage[o.mode]) || STAGES.find(s => s.mode === o.mode) || STAGES[0];
   if (!c && !opened(st.id)) return solo(); // трасето на задачата вече е затворено
   cup = c && { id: c.id, q };
@@ -1278,7 +1278,7 @@ async function start() {
           time: o.time,
           line: o.line,
           still: o.ghost === false,
-          trial: chase && (lead || (q => ({ ...q, name: t(q.name) }))(house(S, id => fleet.by[id].dim))),
+          trial: chase && (lead || house(S, id => fleet.by[id].dim)),
           best: (time, tape) => topped(st.id, S.P.n, time, tape),
           ghost: ghost(st, c),
         }),

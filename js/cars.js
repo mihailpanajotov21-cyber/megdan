@@ -10,7 +10,7 @@ export const CARS = [
   {
     id: 'petrohan',
     rims: 'sharkolia',
-    name: 'Петрохан',
+    name: 'Grizzly',
     tag: 'Не усеща чакъл, дъжд и бабуни',
     price: 0,
     cls: 0,
@@ -29,7 +29,7 @@ export const CARS = [
   {
     id: 'tenekiata',
     rims: 'smyana',
-    name: 'Тенекията',
+    name: 'Tin Can',
     tag: 'Сгъната ламарина и нищо излишно',
     price: 0,
     cls: 0.68,
@@ -47,7 +47,7 @@ export const CARS = [
   },
   {
     id: 'sharkolia',
-    name: 'Шарколия',
+    name: 'Outlaw',
     tag: 'Много сила, малко търпение, дълги плъзгания',
     price: 0,
     cls: 1.37,
@@ -66,7 +66,7 @@ export const CARS = [
   },
   {
     id: 'brasnach',
-    name: 'Бръснач',
+    name: 'Razor',
     tag: 'Реже правите, но на мокро е нервен',
     price: 3000,
     cls: 2.05,
@@ -85,7 +85,7 @@ export const CARS = [
   },
   {
     id: 'donka',
-    name: 'Донка',
+    name: 'Bubblegum',
     tag: 'Стара състезателка, лека и плъзгава',
     price: 4000,
     cls: 2.9,
@@ -103,7 +103,7 @@ export const CARS = [
   },
   {
     id: 'vihren',
-    name: 'Вихрен',
+    name: 'Rookie',
     tag: 'Прощава грешки и държи навсякъде',
     price: 5000,
     cls: 3.76,
@@ -121,7 +121,7 @@ export const CARS = [
   },
   {
     id: 'krivets',
-    name: 'Кривец',
+    name: 'Frostbite',
     tag: 'Най-остър в завоите, нервен на мокро',
     price: 6000,
     cls: 4.61,
@@ -139,7 +139,7 @@ export const CARS = [
   },
   {
     id: 'tok',
-    name: 'Ток',
+    name: 'Voltage',
     tag: 'Тръгва, преди да мигнеш, тежи два тона',
     price: 7000,
     cls: 5.46,
@@ -157,7 +157,7 @@ export const CARS = [
   },
   {
     id: 'smyana',
-    name: 'Нощна смяна',
+    name: 'Night Shift',
     tag: 'Лепне за асфалта, щом се засили',
     price: 8000,
     cls: 6.49,
@@ -176,7 +176,7 @@ export const CARS = [
   },
   {
     id: 'glarus',
-    name: 'Гларус',
+    name: 'Sunburn',
     tag: 'Без покрив, обича открит път край морето',
     price: 9000,
     cls: 7.51,
@@ -194,8 +194,8 @@ export const CARS = [
   },
   {
     id: 'trakia',
-    name: 'Тракия',
-    tag: 'Кръстена на магистралата, там е у дома',
+    name: 'Highway King',
+    tag: 'Царят на магистралата, там е у дома',
     price: 12000,
     cls: 8.71,
     c: '#4a0b20',
@@ -212,8 +212,8 @@ export const CARS = [
   },
   {
     id: 'sokol',
-    name: 'Сокол',
-    tag: 'Пикира в завоя и не изпуска линията',
+    name: 'Yellowjacket',
+    tag: 'Стрелва се в завоя и не изпуска линията',
     price: 15000,
     cls: 9.9,
     two: 1,
@@ -231,7 +231,7 @@ export const CARS = [
   },
   {
     id: 'zmey',
-    name: 'Змей',
+    name: 'Dragon',
     tag: 'Тежък и силен, стъпва здраво и на мокро',
     price: 18000,
     cls: 11.1,
@@ -250,7 +250,7 @@ export const CARS = [
   },
   {
     id: 'hala',
-    name: 'Хала',
+    name: 'Twister',
     tag: 'Засили ли се, вятърът я притиска',
     price: 21000,
     cls: 12.46,
@@ -270,7 +270,7 @@ export const CARS = [
   },
   {
     id: 'musala',
-    name: 'Мусала',
+    name: 'Lightspeed',
     tag: 'По-бърза няма: 380 на права',
     price: 24000,
     cls: 13.83,
@@ -308,7 +308,11 @@ export const carOf = id => CARS.find(c => c.id === id);
 export const rimOf = id => carOf(id)?.rims || id; // от коя кола са фабричните джанти: през плътните на първите две спирачките не се виждат
 export const kmh = (c, e = 0) => Math.round(c.v * (1 + 0.01 * e) * 3.6); // e: степен на двигателя
 
-// n съперника с коли, близки до твоята. Когато няма толкова близки, по-далечните карат с твоята скорост.
+// Grandpa Pencho: винаги е в състезанието, винаги с тази кола, а тя е колкото най-бързата от другите съперници
+export const BOSS = 'tenekiata';
+export const bossCar = cars => at(carOf(BOSS), Math.max(...cars.map(c => c.cls)));
+
+// n съперника с коли, близки до твоята, последният е Grandpa Pencho. Когато няма толкова близки, по-далечните карат с твоята скорост.
 export function rivalsFor(id, n, ready = () => true) {
   // ready: свалена ли е мрежата ѝ
   const me = carOf(id),
@@ -320,12 +324,14 @@ export function rivalsFor(id, n, ready = () => true) {
       }
       return L;
     };
-  const near = mix(CARS.filter(c => c !== me && ready(c)))
+  const near = mix(CARS.filter(c => c !== me && c.id !== BOSS && ready(c)))
     .sort((a, b) => far(a) - far(b))
     .slice(0, Math.max(n, 4));
-  return mix(near)
-    .slice(0, n)
+  if (n < 1) return [];
+  const L = mix(near)
+    .slice(0, n - 1)
     .map(c => (far(c) > 2 ? at(c, me.cls) : c));
+  return [...L, bossCar(L.length ? L : [me])];
 }
 
 // Къде застават номерът и стикерът: врата [z, y, половин ширина], покрив или капак [z, половин ширина], калник [z, y, половин ширина]

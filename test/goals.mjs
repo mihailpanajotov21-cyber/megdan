@@ -78,13 +78,13 @@ for (const c of G.CUPS) {
   const t = {};
   must(c.st.every(id => STAGES.some(s => s.id === id && s.mode !== 'traffic' && s.mode !== 'drift')) && new Set(c.st).size === 4, 'трасета на ' + c.id);
   for (let k = 0; k < 300; k++) {
-    let q = G.cupRun(c.id, Array(12), true), s;
-    must(q.i === 0 && new Set(q.who).size === 7 && q.who.every(i => i >= 0 && i < 12), 'съперници');
+    let q = G.cupRun(c.id, true), s;
+    must(q.i === 0 && new Set(q.who).size === 7 && q.who.every(i => i >= 0 && i < 8) && q.who[6] === 0, 'съперници');
     for (let i = 0; i < 4; i++) {
       const order = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => Math.random() - .5);
       s = G.cupScore(c.id, q, order);
       must(s.end === (i === 3) && s.table.reduce((a, r) => a + r.p, 0) === 39 * (i + 1), 'точки');
-      if (!s.end) { save.cup = JSON.parse(JSON.stringify(save.cup)); q = G.cupRun(c.id, Array(12), true); must(q.i === i + 1, 'продължаване'); }
+      if (!s.end) { save.cup = JSON.parse(JSON.stringify(save.cup)); q = G.cupRun(c.id, true); must(q.i === i + 1, 'продължаване'); }
     }
     must(!save.cup[c.id] && s.coins === ([1, .5, .25][s.place - 1] || 0) * c.prize, 'награда ' + s.coins + ' за ' + s.place);
     t[s.place] = (t[s.place] || 0) + 1;
@@ -102,6 +102,7 @@ if (K) for (const [i, q] of G.DAYS.entries()) {
     let ok = 0; const st = { drift: 0, pick: 0, wall: 0, place: 0 };
     for (let k = 0; k < K; k++) {
       const own = CARS[k % 3], m = [...rivalsFor(own.id, N), own].map((car, j) => new R.Racer(car, dims[car.id], S, j)), me = m[N], w = { drift: 0, pick: 0, wall: 0 };
+      if (N) m[N - 1].boss = true;
       for (const o of S.things) { o.got = 0; o.lap = undefined; o.hit = 0; }
       let n = 0, t = 0, place = 0;
       while (!me.done && t < 400) {

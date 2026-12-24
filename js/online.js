@@ -1,6 +1,6 @@
 // „С приятели“: стая с код от четири цифри, до петима на пистата. Домакинът избира трасето и пуска старта
 import { Net } from './net.js';
-import { Play, NAMES } from './play.js';
+import { Play, NAMES, crew } from './play.js';
 import { STAGES } from './track.js';
 import { CARS, carOf, rivalsFor } from './cars.js';
 import { save, store, tuneOf, upOf } from './store.js';
@@ -10,7 +10,7 @@ import { t } from './lang.js';
 
 export const DUO = STAGES.filter(s => s.mode === 'laps' || s.mode === 'race');
 export const SEATS = 5;
-const VER = 7; // версия на уговорката между телефоните: с различна не могат да се карат заедно
+const VER = 8; // версия на уговорката между телефоните: с различна не могат да се карат заедно
 const NONET = 'Няма връзка със сървъра. Провери интернета и пробвай пак.';
 const RULES = { eq: 'Равни', real: 'Истински' }; // равни: всички коли са с класа на най-бързата, частите не важат
 const BOTS = ['Без|места', 'Неделни шофьори', 'Таксиджии', 'Рали пилоти']; // кой заема празните места
@@ -622,7 +622,7 @@ export function online(A) {
       car = id => (id === room.you ? save.car : room.men.get(id).car);
     const best = men.map(id => carOf(car(id))).sort((a, b) => b.cls - a.cls)[0],
       cls = S.rule === 'eq' ? best.cls : undefined,
-      who = mix(NAMES.map((_, i) => i));
+      who = crew(SEATS - men.length);
     const bots = S.bots ? rivalsFor(best.id, SEATS - men.length, A.has).map((c, i) => ({ bot: i, car: c.id, cls: cls ?? c.cls, who: who[i] })) : [];
     const v = {
       no: Math.floor(Math.random() * 1e9),
@@ -645,7 +645,7 @@ export function online(A) {
     ));
     room.on = true;
     const grid = list.map(q => {
-      if (q.id === undefined) return { bot: q.bot, car: carOf(q.car) ? q.car : CARS[0].id, cls: +q.cls || 0, name: t(NAMES[q.who] || NAMES[0]) };
+      if (q.id === undefined) return { bot: q.bot, car: carOf(q.car) ? q.car : CARS[0].id, cls: +q.cls || 0, boss: q.who === 0, name: NAMES[q.who] || NAMES[1] };
       const me = q.id === room.you,
         m = me ? hi() : room.men.get(q.id) || { car: CARS[0].id, tune: {} };
       return { id: q.id, me, car: m.car, tune: m.tune, cls: v.cls, name: me ? t('Ти') : nameOf(q.id) };

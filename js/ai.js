@@ -14,6 +14,11 @@ export const LEVELS = [
   { corner: 0.97, top: 0, hold: 1.44, wait: 0.08, push: 0.1, wob: 0.2, boost: 0.25, gain: 0.22 }, // златна
 ];
 
+// Grandpa Pencho е малко по-бърз от останалите в завоите и на правата, а докато друг компютърен съперник е пред него, настъпва още (BOSS_RUN)
+const BOSS_PACE = 1.03,
+  BOSS_TOP = 0.02,
+  BOSS_RUN = 0.08;
+
 // Колко пред играча е съперникът: минус е назад. Избягалият кара по-спокойно, изостаналият настъпва.
 const lead = (m, me, V) => {
   if (!me) return 0;
@@ -21,7 +26,7 @@ const lead = (m, me, V) => {
   return d > 0 ? Math.min(d, 1) * V.wait : Math.max(d, -0.4) * V.push;
 };
 // Добавка към максималната скорост, подава се на Racer.step
-export const rubber = (m, me, lvl) => LEVELS[lvl].top - lead(m, me, LEVELS[lvl]) * 0.15;
+export const rubber = (m, me, lvl) => LEVELS[lvl].top + (m.boss ? BOSS_TOP + BOSS_RUN * (m.late || 0) : 0) - lead(m, me, LEVELS[lvl]) * 0.15;
 
 const SPREAD = [0.9, -0.9, 0, 0.45, -0.45, 0.7, -0.7]; // всеки си има своя страна от пътя, за да не карат в колона
 export function drive(m, cars, lvl, dt, me) {
@@ -35,9 +40,14 @@ export function drive(m, cars, lvl, dt, me) {
     off: m.l,
     lane: SPREAD[cars.indexOf(m) % 7],
     next: 4 + Math.random() * 6,
-    pace: (m.pace || 1 - Math.random() * 0.03) - Math.random() * 0.025,
+    pace: m.boss ? BOSS_PACE : (m.pace || 1 - Math.random() * 0.03) - Math.random() * 0.025,
   }); // m.pace: колко е бърз през цялата купа; на всяко трасе е малко по-добър или по-лош
-  m.skill = V.hold;
+  if (m.boss) {
+    // колко изостава от най-предния компютърен съперник: от 0 до 1
+    m.late = 0;
+    for (const r of cars) if (r !== m && !r.man && !r.done) m.late = Math.max(m.late, clamp((r.S + 12 - m.S) / 60, 0, 1));
+  }
+  m.skill = V.hold * (1 + 0.06 * (m.late || 0));
   m.gain = V.gain;
   A.w += dt;
   if ((A.next -= dt) < 0) {
