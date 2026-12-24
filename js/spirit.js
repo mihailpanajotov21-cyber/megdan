@@ -68,12 +68,8 @@ export class Spirit {
   constructor(fleet, S, g, mine, base = 0) {
     this.base = base;
     const id = fleet.by[g.car] ? g.car : mine;
-    this.d = g.d;
-    this.n = g.d.length / 4;
-    this.time = g.time;
-    this.last = Math.min(g.time, (this.n - 1) / HZ); // много дългото каране е записано само до 10 минути
+    this.load(g.d, g.time);
     this.off = false; // спрян по време на пауза
-    this.j = 0;
     this.c = makeCar(fleet, id, { tune: g.car === id ? g.tune : {}, driver: false, lod: true });
     this.m = look();
     this.z = new THREE.MeshBasicMaterial({ colorWrite: false }); // първо само дълбочината, за да не прозира колата през самата себе си
@@ -92,6 +88,14 @@ export class Spirit {
     this.r = new Racer(carOf(id), fleet.by[id].dim, S, 0);
     this.S = S;
     S.scene.add(this.c.root);
+  }
+  // Нов запис за същата кола
+  load(d, time) {
+    this.d = d;
+    this.n = d.length / 4;
+    this.time = time;
+    this.last = Math.min(time, (this.n - 1) / HZ); // много дългото каране е записано само до 10 минути
+    this.j = 0;
   }
   // Къде е призракът в момента t; me: моята кола, до нея той избледнява
   step(t, me) {

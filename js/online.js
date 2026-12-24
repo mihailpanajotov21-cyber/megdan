@@ -656,7 +656,19 @@ export function online(A) {
     if (
       !(await A.prepare(
         st,
-        S => new Play(A.ctx(), S, { net, grid, run: R, claim, car: save.car, rule: v.rule, lvl: v.lvl, up: upOf(save.car), view: save.opt.view }),
+        S =>
+          new Play(A.ctx(), S, {
+            net,
+            grid,
+            run: R,
+            claim,
+            car: save.car,
+            rule: v.rule,
+            lvl: v.lvl,
+            up: upOf(save.car),
+            view: save.opt.view,
+            line: save.opt.line,
+          }),
         '',
         grid.flatMap(q => [q.car, q.tune?.rim]),
       ))
@@ -790,6 +802,5 @@ export function online(A) {
     get typing() {
       return typing;
     },
-    info,
   };
 }

@@ -160,7 +160,7 @@ export class Line {
   }
   step(m, view) {
     // view: отвътре и от капака колата не я закрива
-    this.mesh.visible = !m.done;
+    this.mesh.visible = !m.done && !this.off;
     this.mesh.children[1].visible = view < 2;
     this.U.me.value = m.s;
     this.U.sp.value = Math.max(0, m.sp);

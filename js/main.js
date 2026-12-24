@@ -5,7 +5,7 @@ import { STAGES, makePath } from './track.js';
 import { buildStage } from './stage.js';
 import { Play, VIEWS, NAMES } from './play.js';
 import { readGhost, keepGhost } from './spirit.js';
-import { RECS, HOUSE, top as fastest, beat, sign, sync, house } from './records.js';
+import { RECS, HOUSE, top as fastest, beat, house } from './records.js';
 import { Hud, clock, outline } from './hud.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
@@ -31,9 +31,11 @@ import {
   cupScore,
   slideDay,
   slidePay,
+  topPay,
   dayNo,
+  nextDay,
 } from './goals.js';
-import { tidy, tidyName } from './tidy.js';
+import { tidy } from './tidy.js';
 import { save, store, load, cloudSave, admin, money, can, TRACKS, buyTrack, hasTrack, tuneOf, upOf, adminKey, adminMake, adminTry } from './store.js';
 
 const $ = i => document.getElementById(i);
@@ -218,7 +220,7 @@ function dayCard() {
   for (let i = 0; i < WEEK; i++) m.append(el('i', i < n ? 'y' : ''));
   const r = el('b', '', done ? t('Задачата за днес е готова') : t('Задача за днес'));
   if (!done) r.append(el('i', 'coin'), money(DAY_COINS));
-  b.replaceChildren(r, el('span', '', done ? t('Утре има нова. Седем дни поред носят още {0}.', money(3000)) : q.say()), m);
+  b.replaceChildren(r, el('span', '', done ? t('Нова в {0}. Седем дни поред носят още {1}.', nextDay(), money(3000)) : q.say()), m);
   m.title = t('{0} от {1} дни поред', n, WEEK);
   $('h-task').classList.toggle('ok', done);
   $('h-task').querySelector('i').textContent = done ? '✓' : '1';
@@ -233,8 +235,11 @@ function dayCard() {
   };
 }
 setInterval(() => {
-  if (mode === 'home' && dayCard.no !== dayNo()) dayCard();
-}, 15000); // в полунощ задачата се сменя и на отворен екран
+  // новият ден започва и на отворен екран
+  if (dayCard.no === dayNo()) return;
+  if (mode === 'home' || mode === 'solo') dayCard();
+  if (mode === 'solo') solo(true);
+}, 15000);
 // Менюто е скоростен лост: топката минава по релсите до избраната предавка и екранът се отваря
 const GEARS = { 1: [17, 22], 2: [17, 78], 3: [49.5, 22], 4: [49.5, 78], 5: [82, 22] };
 function knob(n) {
@@ -400,7 +405,7 @@ function card(s, free, best) {
       'em',
       '',
       best
-        ? best.join(' ')
+        ? best
         : s.mode === 'traffic' || s.mode === 'drift'
           ? (q => (q ? t('Рекорд {0} точки', money(q)) : t('Още няма рекорд')))(r?.[s.mode === 'drift' ? 'pts' + save.opt.time : 'score'])
           : (q => (r?.time ? t('{0}, рекорд {1}', q, clock(r.time, 1)) : q))(
@@ -417,7 +422,7 @@ function card(s, free, best) {
       b.classList.add('lock');
       em.replaceChildren(el('i', 'coin'), money(TRACKS[s.id]));
     }
-  } else if (best) tx.querySelector('em').dataset.top = s.id;
+  }
   const m = best ? 'top' : s.mode;
   b.setAttribute('aria-pressed', save.opt.stage[m] === s.id);
   b.onclick = () => {
@@ -442,7 +447,9 @@ function slideInfo() {
   row(t('Плъзгай се дълго: на всеки 4 секунди точките се умножават с още едно, до ×5.'));
   row(t('По ръба на пътя са с половината повече. Удар в стената взима половината серия.'));
   row(
-    had < SLIDE_CAP ? t('Днес: {0} от {1} монети', money(had), money(SLIDE_CAP)) : t('Днес взе всичките {0} монети. Утре пак.', money(SLIDE_CAP)),
+    had < SLIDE_CAP
+      ? t('Днес: {0} от {1} монети, нови в {2}', money(had), money(SLIDE_CAP), nextDay())
+      : t('Взе всичките {0} монети за днес. Нови в {1}.', money(SLIDE_CAP), nextDay()),
     had / SLIDE_CAP,
   );
   return box;
@@ -512,34 +519,11 @@ function cupCard(c) {
   };
   return b;
 }
-// Кой е най-бърз на трасето: [време, име]
+// „Рекорди“: кого гоня на трасето: моето най-бързо каране, а докато го няма, компютъра
 const roadOf = id => (paths[id] ||= makePath(stageOf(id))).n;
 function champ(id) {
-  const q = fastest(id, roadOf(id)) || { time: HOUSE[id][2], name: t(HOUSE[id][0]) };
-  return [clock(q.time, 2), q.name || t('Без име')];
-}
-// Сверява рекордите с другите телефони през сървъра
-async function share() {
-  const q = await friends.info();
-  if (q.url) sync(q.url, roadOf, champs);
-}
-// Сменя само времето и името по картите: ако се направят наново, лентата прескача и докосването се губи
-function champs() {
-  if (save.opt.mode === 'top') for (const b of $('s-tracks').querySelectorAll('[data-top]')) b.textContent = champ(b.dataset.top).join(' ');
-}
-{
-  const i = $('s-name').querySelector('input');
-  i.onchange = () => {
-    const v = (save.opt.name = i.value = tidyName(i.value));
-    store();
-    for (const s of RECS) sign(s.id, roadOf(s.id), v); // и рекордите ми отпреди да напиша името
-    champs();
-    share();
-  };
-  i.onkeydown = e => {
-    e.stopPropagation();
-    if (e.key === 'Enter') i.blur();
-  };
+  const q = fastest(id, roadOf(id));
+  return q ? t('Твоят рекорд {0}', clock(q.time, 2)) : clock(HOUSE[id][2], 2) + ' ' + t(HOUSE[id][0]);
 }
 function solo(keep) {
   const o = save.opt,
@@ -586,13 +570,6 @@ function solo(keep) {
   $('s-go').disabled = !!buy && !can(buy);
   $('s-riv').hidden = $('s-lvl').hidden = !race || !!buy; // заключено трасе: на реда остава място за цената
   $('s-time').hidden = o.mode !== 'drift';
-  $('s-name').hidden = o.mode !== 'top';
-  if (o.mode === 'top' && !keep) {
-    const i = $('s-name').querySelector('input');
-    i.value = o.name || '';
-    i.placeholder = t('Без име');
-    share();
-  }
   $('s-time')
     .querySelector('.seg')
     .replaceChildren(
@@ -891,6 +868,23 @@ function settings() {
   );
   rows.push(
     row(
+      t('Най-бърза линия'),
+      t('На пътя: зелено за газ, червено за спирачка. В „Рекорди“ е винаги.'),
+      seg(
+        [
+          [true, t('Пусната')],
+          [false, t('Спряна')],
+        ],
+        !!o.line,
+        v => {
+          play?.lineOn(v);
+          put('line', v);
+        },
+      ),
+    ),
+  );
+  rows.push(
+    row(
       t('Звук'),
       '',
       seg(
@@ -1154,7 +1148,7 @@ const ROADTIP =
     'Триъгълникът е над колата, която е на пътя ти: заобиколи я или ѝ присветни, за да се дръпне. Колкото по-близо минеш, толкова повече точки. Тежък удар е край.',
   TWOTIP = 'Твоите ленти са двете вдясно. Отвъд двойната линия колите идват срещу теб и не се дръпват, но там точките са двойни.';
 
-const LINETIP = 'По линията се минава най-бързо: зелено е за газ, червено за спирачка. Прозрачната кола е най-бързото каране на трасето.';
+const LINETIP = 'По линията се минава най-бързо: зелено е за газ, червено за спирачка. Прозрачната кола е времето, което гониш.';
 const SLIDETIP =
   'Дръж газта и завий: колата тръгва настрани и се плъзга, докато не пуснеш газта. Задържиш ли другата стрелка, се прехвърля. Близо до ръба точките са повече.';
 
@@ -1215,6 +1209,14 @@ async function prepare(st, make, sub, need = []) {
   return true;
 }
 
+// Нов рекорд в „Рекорди“: записва се още докато карам. Връща колко монети носи
+function topped(id, road, time, tape) {
+  if (!beat(id, road, time, save.car, tuneOf(save.car), tape)) return 0;
+  const pay = topPay(id);
+  if (pay) snd.coins();
+  store();
+  return pay;
+}
 // Призракът се вижда, когато караш сам за време, не в купите
 const ghost = (st, c) =>
   c || save.opt.ghost === false || (st.mode !== 'laps' && st.mode !== 'race') ? null : readGhost(st.id, (paths[st.id] ||= makePath(st)).n);
@@ -1226,7 +1228,7 @@ async function start() {
   if (!c && !opened(st.id)) return solo(); // трасето на задачата вече е затворено
   cup = c && { id: c.id, q };
   const chase = o.mode === 'top',
-    lead = chase && fastest(st.id, roadOf(st.id)); // „Рекорди“: сам срещу най-бързия
+    lead = chase && fastest(st.id, roadOf(st.id)); // „Рекорди“: сам срещу най-доброто си време
   if (
     !(await prepare(
       st,
@@ -1242,8 +1244,10 @@ async function start() {
           pace: q?.pace,
           cars: c?.cars,
           time: o.time,
+          line: o.line,
           still: o.ghost === false,
-          trial: chase && (q => ({ ...q, d: q.tape, name: q.house ? t(q.name) : q.name }))(lead || house(S, id => fleet.by[id].dim)),
+          trial: chase && (lead || (q => ({ ...q, name: t(q.name) }))(house(S, id => fleet.by[id].dim))),
+          best: (time, tape) => topped(st.id, S.P.n, time, tape),
           ghost: ghost(st, c),
         }),
       c && t('{0}, трасе {1} от {2}', t(c.name), q.i + 1, c.st.length),
@@ -1430,25 +1434,30 @@ function result() {
     box.append(f);
   } else if (r.trial) {
     const q = r.best,
-      now = fastest(id, play.P.n),
-      g = now && now.time < play.trial.time ? now : play.trial; // докато карам, може да е дошъл по-бърз рекорд от друг телефон
-    const first = q.time < g.time,
-      who = g.name || t('Без име'),
-      me = save.opt.name,
-      dif = dec(Math.abs(q.time - g.time).toFixed(2));
-    if (first) {
-      beat(id, play.P.n, q.time, me, save.car, tuneOf(save.car), q.tape);
-      if (me) share();
-    }
+      g = play.o.trial,
+      first = q.time < g.time,
+      dif = dec(Math.abs(q.time - g.time).toFixed(2)); // g: кого гонех в началото
     if (play.laps) {
       if (!old.lap || q.time < old.lap) save.rec[id] = { ...old, lap: q.time };
     } else if (!old.time || q.time < old.time) {
       save.rec[id] = { ...old, time: q.time };
       keepGhost(id, play.P.n, q.time, save.car, tuneOf(save.car), q.tape);
     }
-    box.append(el('h2', '', first ? t('Рекордът е твой!') : clock(q.time, 2)));
+    box.append(el('h2', '', first ? t('Нов рекорд') : clock(q.time, 2)));
     box.classList.toggle('win', first);
-    box.append(el('p', 'sub', first ? t('{0}, с {1} сек по-бързо от {2}', clock(q.time, 2), dif, who) : t('{0} сек след рекорда на {1}', dif, who)));
+    box.append(
+      el(
+        'p',
+        'sub',
+        first
+          ? g.name
+            ? t('{0}, с {1} сек по-бързо от {2}', clock(q.time, 2), dif, g.name)
+            : t('{0}, с {1} сек по-бързо от преди', clock(q.time, 2), dif)
+          : g.name
+            ? t('{0} сек след рекорда на {1}', dif, g.name)
+            : t('{0} сек след рекорда ти', dif),
+      ),
+    );
     if (play.laps) {
       const l = el('ol');
       r.runs.forEach((x, i) => {
@@ -1469,28 +1478,7 @@ function result() {
       }
       box.append(f);
     }
-    if (first && !me) {
-      // без име рекордът е „Без име“
-      const f = el('div', 'inline'),
-        i = el('input');
-      Object.assign(i, { type: 'text', maxLength: 10, placeholder: t('Твоето име'), autocomplete: 'off', spellcheck: false });
-      i.setAttribute('aria-label', t('Твоето име'));
-      i.onkeydown = e => {
-        e.stopPropagation();
-        if (e.key === 'Enter') i.blur();
-      };
-      i.onchange = () => {
-        const v = tidyName(i.value);
-        if (!v) return;
-        save.opt.name = i.value = v;
-        store();
-        sign(id, play.P.n, v);
-        share();
-      };
-      f.append(i);
-      box.append(f);
-    }
-    r.coins = 60 + (first ? 300 : 0);
+    r.coins = 60 + r.won; // наградата за рекорда вече е платена, тук само се показва
     rec = t('Най-много {0} км/ч', r.top);
   } else if (r.traffic) {
     const best = r.score > (old.score || 0),
@@ -1533,7 +1521,7 @@ function result() {
     rec =
       slideDay() < SLIDE_CAP
         ? t('Днес: {0} от {1} монети', money(slideDay()), money(SLIDE_CAP))
-        : t('Днес взе всичките {0} монети. Утре пак.', money(SLIDE_CAP));
+        : t('Взе всичките {0} монети за днес. Нови в {1}.', money(SLIDE_CAP), nextDay());
   } else if (r.net) {
     const won = r.place === 1 && !r.cut,
       first = r.rows[0];
@@ -1608,7 +1596,7 @@ function result() {
   }
   const alone = !r.traffic && !r.net && !r.slide && !r.learn && !r.trial && r.rows.length === 1,
     coins = (alone ? 60 : r.coins) + from; // сам на пистата не печели от място
-  save.coins += coins - (had || 0);
+  save.coins += coins - (had || 0) - (r.won || 0);
   play.paid = coins;
   store();
   // мисиите и задачата за деня вече са платени, тук само се изброяват

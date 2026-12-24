@@ -272,8 +272,8 @@ export class Hud {
   boosted() {
     pop(this.e.boost, 'got');
   }
-  topLap(t) {
-    this.say(tr('Нов рекорд. {0}', clock(t, 2)), 2.6);
+  topLap(t, pay) {
+    this.say(tr('Нов рекорд. {0}', clock(t, 2)) + (pay ? ', +' + pay : ''), 2.8);
   }
   lap(l, of, t, best) {
     if (l < of) this.say(l === of - 1 ? tr('Последна обиколка. {0}', clock(t, 2)) : best ? tr('{0}, най-бърза', clock(t, 2)) : clock(t, 2), 2.2);

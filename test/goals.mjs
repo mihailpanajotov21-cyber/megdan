@@ -57,7 +57,7 @@ const setDay = (y, m, d, h = 12) => { globalThis.Date = class extends RealDate {
   const seen = new Set();
   let line = '';
   for (let d = 1; d <= 30; d++) {
-    setDay(2026, 11, d, d % 2 ? 0 : 23);
+    setDay(2026, 11, d, d % 2 ? 12 : 23);
     seen.add(G.today().say());
     must(!G.dayDone(), 'денят започва готов');
     if (d === 12) continue; // пропуснат ден

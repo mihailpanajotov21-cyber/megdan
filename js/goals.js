@@ -104,7 +104,30 @@ export const DAYS = [
   WIN('okolovrastno'),
 ];
 // Поредният номер на деня по часовника на телефона
-export const dayNo = (d = new Date()) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+// Дневните неща (задачата, лимитът от „Плъзгане“, наградата за рекорд) се обновяват в 10:00 българско време, за всички по света в един и същи миг
+const HOUR = 36e5,
+  RESET = 10;
+function sofia(ms) {
+  // с колко часа е напред България: 3 през лятното време (от последната неделя на март до последната на октомври, в 01:00 по Гринуич), иначе 2
+  const y = new Date(ms).getUTCFullYear(),
+    last = m => {
+      const d = new Date(Date.UTC(y, m + 1, 0, 1));
+      return d.getTime() - d.getUTCDay() * 24 * HOUR;
+    };
+  return ms >= last(2) && ms < last(9) ? 3 : 2;
+}
+export const dayNo = (d = new Date()) => {
+  const ms = +d;
+  return Math.floor((ms + (sofia(ms) - RESET) * HOUR) / (24 * HOUR));
+};
+// Кога е следващото обновяване, по часовника на самия телефон: „10:00“ в България, „09:00“ в Дания
+export function nextDay(d = new Date()) {
+  const n = dayNo(d) + 1,
+    noon = n * 24 * HOUR + RESET * HOUR,
+    q = new Date(noon - sofia(noon - 2 * HOUR) * HOUR),
+    z = v => String(v).padStart(2, '0');
+  return z(q.getHours()) + ':' + z(q.getMinutes());
+}
 export const today = () => DAYS[dayNo() % DAYS.length];
 export const opened = id => hasTrack(id) || (!dayDone() && today().st === id); // трасето на задачата за деня днес е отворено за всички
 export const dayDone = () => save.day.no === dayNo();
@@ -221,6 +244,15 @@ export function slidePay(n) {
     pay = Math.max(0, Math.min(n, SLIDE_CAP - had));
   save.slip = { no: dayNo(), n: had + pay };
   return pay;
+}
+
+// Нов личен рекорд в „Рекорди“ носи монети веднъж на ден за трасе
+export const TOP_COINS = 300;
+export function topPay(id) {
+  if (save.topDay[id] === dayNo()) return 0;
+  save.topDay[id] = dayNo();
+  save.coins += TOP_COINS;
+  return TOP_COINS;
 }
 
 // ---------------------------------------------------------------- купи

@@ -61,6 +61,9 @@ export function tidy() {
   if (Array.isArray(save.tracks)) save.tracks = [...new Set(save.tracks)].filter(id => STAGES.some(s => s.id === id));
   else save.tracks = Object.keys(TRACKS).length ? STAGES.map(s => s.id).filter(id => save.rec[id] || save.adm.length) : null; // а който е влизал в админ, има всичко
   if (!obj(save.day)) save.day = { no: 0, n: 0 };
+  save.topDay = Object.fromEntries(
+    Object.entries(obj(save.topDay) ? save.topDay : {}).filter(([k, v]) => STAGES.some(s => s.id === k) && Number.isInteger(v)),
+  );
   save.slip = { no: int(save.slip?.no, 0, 1e9, 0), n: int(save.slip?.n, 0, SLIDE_CAP, 0) };
   save.cars = [...new Set([...free, ...(Array.isArray(save.cars) ? save.cars : obj(save.cars) ? Object.values(save.cars) : [])])].filter(carOf);
   if (!save.cars.includes(save.car)) save.car = free[0];
@@ -88,6 +91,7 @@ export function tidy() {
   o.riv = int(o.riv, 0, 7, 5);
   o.mute = !!o.mute;
   o.ghost = o.ghost !== false; // призракът
+  o.line = o.line === true; // начертаната линия и извън „Рекорди“
   o.pad = int(o.pad * 10, 6, 12, 10) / 10; // размер на бутоните
   if (!obj(o.stage)) o.stage = {};
   for (const m of ['laps', 'race', 'traffic', 'drift']) {

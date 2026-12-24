@@ -15,6 +15,7 @@ const fresh = () => ({
   jobs: { n: 0, last: '', list: [], top: {} },
   day: { no: 0, n: 0 },
   slip: { no: 0, n: 0 },
+  topDay: {},
   cup: {},
   cups: {},
   adm: [],
