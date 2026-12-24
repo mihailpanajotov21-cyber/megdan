@@ -59,6 +59,7 @@ export function online(A) {
     }
   };
   const nameOf = id => room?.men.get(id)?.name || t('Играч {0}', id + 1);
+  const allowed = id => (DUO.some(s => s.id === id && opened(id)) ? id : (DUO.find(s => opened(s.id)) || DUO[0]).id); // трасе, което мога да пусна
   const isHost = () => room && room.you === room.host;
   const hi = () => ({ name: save.opt.name || '', car: save.car, tune: tuneOf(save.car), v: VER });
 
@@ -245,7 +246,7 @@ export function online(A) {
         host: d.host,
         men: new Map(men.map(i => [i, null])),
         at: new Map(men.map(i => [i, now])),
-        set: { stage: DUO.some(s => s.id === o.duo && opened(s.id)) ? o.duo : DUO[0].id, rule: o.rule, bots: o.bots },
+        set: { stage: allowed(o.duo), rule: o.rule, bots: o.bots },
         run: null,
         on: false,
       };
@@ -496,9 +497,13 @@ export function online(A) {
       room.on = false;
       net.send('set', { ...S, on: false });
     }
+    if (h && allowed(S.stage) !== S.stage) {
+      S.stage = allowed(S.stage);
+      net.send('set', { ...S, on: room.on });
+    } // предишният домакин е избрал трасе, което аз нямам
     title(t('Стая {0}', room.code));
     for (const s of DUO) {
-      const b = A.card(s);
+      const b = A.card(s, !h);
       b.setAttribute('aria-pressed', s.id === S.stage);
       b.disabled = s.id !== S.stage && (!h || !opened(s.id)); // избира домакинът, от трасетата, които е отключил
       b.onclick = () => {

@@ -238,6 +238,11 @@ export class Traffic {
       return;
     }
     if (gap(c.lane) > WAY) return;
+    if (c.off && edge) {
+      c.quick = true;
+      c.push = 14;
+      return;
+    } // вече е на банкета: стои там, докато я подмина, вместо да пресече пред мен
     const side = [c.lane - 1, c.lane + 1]
       .filter(q => this.own(c, q) && gap(q) > gap(c.lane) + 1.5)
       .map(q => ({ q, b: this.blockers(c, q) }))

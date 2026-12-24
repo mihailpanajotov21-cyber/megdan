@@ -335,7 +335,8 @@ function lanes(two) {
   });
   return g;
 }
-function card(s) {
+function card(s, free) {
+  // free: само се гледа, без цена
   const P = (paths[s.id] ||= makePath(s)),
     o = outline(P, 240, 120, 10),
     b = el('button', 'trk'),
@@ -366,7 +367,7 @@ function card(s) {
     ),
   );
   b.append(s.mode === 'traffic' ? lanes(s.two) : g, tx);
-  if (!hasTrack(s.id)) {
+  if (!free && !hasTrack(s.id)) {
     // още не е купено
     const em = tx.querySelector('em');
     if (opened(s.id)) em.textContent = t('Днес е отворено за задачата');
@@ -483,7 +484,7 @@ function solo(keep) {
       return b;
     }),
   );
-  box.replaceChildren(...(o.mode === 'cup' ? CUPS.map(cupCard) : STAGES.filter(s => s.mode === o.mode).map(card)));
+  box.replaceChildren(...(o.mode === 'cup' ? CUPS.map(cupCard) : STAGES.filter(s => s.mode === o.mode).map(s => card(s))));
   box.classList.toggle('road', o.mode === 'traffic' || o.mode === 'drift');
   if (o.mode === 'traffic') box.append(jobList());
   if (o.mode === 'drift') box.append(slideInfo());
@@ -494,7 +495,9 @@ function solo(keep) {
   $('s-go').firstChild.textContent = buy
     ? can(buy)
       ? t('Отключи за {0}', money(buy))
-      : t('Още {0} монети', money(buy - save.coins))
+      : buy - save.coins === 1
+        ? t('Още 1 монета')
+        : t('Още {0} монети', money(buy - save.coins))
     : going
       ? t('Продължи|купа')
       : t('Карай');
@@ -1106,6 +1109,7 @@ async function start() {
     c = o.mode === 'cup' ? cupOf(o.stage.cup) : null,
     q = c && cupRun(c.id, NAMES, true),
     st = stageOf(c ? c.st[q.i] : o.stage[o.mode]) || STAGES.find(s => s.mode === o.mode) || STAGES[0];
+  if (!c && !opened(st.id)) return solo(); // трасето на задачата вече е затворено
   cup = c && { id: c.id, q };
   if (
     !(await prepare(

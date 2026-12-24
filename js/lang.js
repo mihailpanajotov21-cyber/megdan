@@ -106,6 +106,7 @@ const EN = {
   'Събери {0} точки в едно каране между колите': 'Score {0} points in one Traffic run',
   'Отключи за {0}': 'Unlock for {0}',
   'Още {0} монети': '{0} more coins',
+  'Още 1 монета': '1 more coin',
   'Днес е отворено за задачата': 'Open today for the task',
   'Купи|купи': 'Cups',
   'Бронзова купа': 'Bronze Cup',

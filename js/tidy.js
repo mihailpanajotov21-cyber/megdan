@@ -59,7 +59,7 @@ export function tidy() {
   save.learn = save.learn ? 1 : 0;
   // купените трасета; където вече има рекорд, остава отворено
   if (Array.isArray(save.tracks)) save.tracks = [...new Set(save.tracks)].filter(id => STAGES.some(s => s.id === id));
-  else save.tracks = Object.keys(TRACKS).length ? STAGES.map(s => s.id).filter(id => save.rec[id]) : null;
+  else save.tracks = Object.keys(TRACKS).length ? STAGES.map(s => s.id).filter(id => save.rec[id] || save.adm.length) : null; // а който е влизал в админ, има всичко
   if (!obj(save.day)) save.day = { no: 0, n: 0 };
   save.slip = { no: int(save.slip?.no, 0, 1e9, 0), n: int(save.slip?.n, 0, SLIDE_CAP, 0) };
   save.cars = [...new Set([...free, ...(Array.isArray(save.cars) ? save.cars : obj(save.cars) ? Object.values(save.cars) : [])])].filter(carOf);
