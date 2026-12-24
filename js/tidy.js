@@ -9,6 +9,9 @@ const int = (v, a, b, d) => (v === null || v === '' || !Number.isFinite(+v) ? d 
 const hex = v => (/^#[0-9a-f]{6}$/i.test(v) ? v : undefined);
 const one = (v, list, d) => (list.includes(v) ? v : d);
 
+// Име на играч: до 10 знака, без нови редове и управляващи знаци
+export const tidyName = v => (typeof v === 'string' ? [...v.replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, 10).join('').trim() : '');
+
 // Видът на една кола
 export function tidyTune(t) {
   if (!obj(t)) return {};
@@ -54,6 +57,8 @@ export function tidy() {
   o.lvl = one(o.lvl, [0, 1, 2], 1);
   o.view = one(o.view, [0, 1, 2, 3, 4], 0);
   o.rule = one(o.rule, ['eq', 'real'], 'eq');
+  o.bots = one(o.bots, [0, 1, 2, 3], 0);
+  o.name = tidyName(o.name);
   o.lang = one(o.lang, ['', 'bg', 'en'], '');
   o.riv = int(o.riv, 0, 7, 5);
   o.mute = !!o.mute;
@@ -68,5 +73,5 @@ export function tidy() {
     CUPS.map(c => c.id),
     CUPS[0].id,
   );
-  if (o.duo && !STAGES.some(s => s.id === o.duo && s.mode !== 'traffic')) delete o.duo;
+  if (o.duo && !STAGES.some(s => s.id === o.duo && (s.mode === 'laps' || s.mode === 'race'))) delete o.duo;
 }

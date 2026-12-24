@@ -1,9 +1,10 @@
-// Връзка между двата телефона през малък сървър, който само препраща
+// Връзка между телефоните в стаята през малък сървър, който само препраща
 import { clamp, wrapA } from './race.js';
 import { STEP } from './track.js';
 
 export class Net {
-  // on(събитие, данни): state, room, pair, none, busy, full, bye, lost, msg
+  // on(събитие, данни): state, room, come, gone, none, busy, full, lost, msg [какво, данни, от кое място]
+  // peer: мястото на домакина, по неговия часовник карат всички
   constructor(url, on) {
     this.url = url;
     this.on = on;
@@ -86,13 +87,18 @@ export class Net {
   }
   send(k, v) {
     if (this.ws?.readyState === 1) this.ws.send('#' + JSON.stringify([k, v]));
-  } // до другия играч
+  } // до всички в стаята
+  to(id, k, v) {
+    if (this.ws?.readyState === 1) this.ws.send('@' + id + JSON.stringify([k, v]));
+  } // само до един
 
   got(s) {
     if (s[0] === '#') {
-      const [k, v] = JSON.parse(s.slice(1));
-      if (k === 'tq') return this.send('ta', [v, performance.now()]); // сверяване на часовниците
+      const from = +s[1],
+        [k, v] = JSON.parse(s.slice(2));
+      if (k === 'tq') return this.to(from, 'ta', [v, performance.now()]); // сверяване на часовниците
       if (k === 'ta') {
+        if (from !== this.peer) return;
         // по-бързият отговор е по-точен; а ако старата разлика вече е невъзможна, единият телефон е спал и часовникът му е стоял
         const now = performance.now(),
           rtt = now - v[0],
@@ -103,22 +109,25 @@ export class Net {
         }
         return;
       }
-      return this.on('msg', [k, v]);
+      return this.on('msg', [k, v, from]);
     }
     const m = JSON.parse(s);
     if (m.t === 'pong') return;
-    if (m.t === 'pair') {
-      this.you = m.you;
-      this.code = m.code;
-      this.best = 1e9;
-    }
     this.on(m.t, m);
   }
 
+  // Чий е часовникът: домакинът се сменя, когато излезе
+  follow(id, me) {
+    if (this.peer === id) return;
+    this.peer = id;
+    this.best = id === me ? 0 : 1e9;
+    if (id === me) this.off = 0;
+  }
   // Няколко бързи въпроса „колко е часът при теб“, остава най-точният
   async sync(n = 9) {
+    if (this.best === 0) return true;
     for (let i = 0; i < n; i++) {
-      this.send('tq', performance.now());
+      this.to(this.peer, 'tq', performance.now());
       await new Promise(r => setTimeout(r, 110));
     }
     await new Promise(r => setTimeout(r, 350));

@@ -4,7 +4,7 @@ import { Racer, DT, clamp, wrapA, gapS, things, drafts, collide } from './race.j
 import { drive, rubber } from './ai.js';
 import { makeCar, carOf, CARS, rivalsFor, at } from './cars.js';
 import { STEP } from './track.js';
-import { shade, beam, glow, makeDust, makeSkid } from './fx.js';
+import { shade, beam, glow, tag, makeDust, makeSkid } from './fx.js';
 import { Traffic } from './traffic.js';
 import { Ghost, pack } from './net.js';
 import { eyeOf, hoodOf } from './cabin.js';
@@ -42,7 +42,7 @@ const V3 = THREE.Vector3,
 export class Play {
   // G: { fleet, snd, input, hud, calm, buzz }; o: { car, tune, up, rivals, lvl }
   // o.view: изглед от VIEWS; за купа o.who кои са съперниците, o.cars с какви коли и o.pace колко е бърз всеки
-  // онлайн: o.net е връзката, o.rival { car, tune } е другият играч, o.slot е мястото ми на решетката, o.rule: eq равни или real истински
+  // онлайн: o.net е връзката, o.grid решетката [{ id място в стаята или bot номер, car, tune, name, cls, me }], o.host дали аз съм домакинът, o.rule: eq равни или real истински
   constructor(G, S, o) {
     this.G = G;
     this.S = S;
@@ -73,16 +73,32 @@ export class Play {
 
     this.net = o.net || null;
     if (this.net) {
-      // равни: двете коли са с класа на по-бързата и без купени части; истински: всяка със своето
-      const seat = [o.slot, 1 - o.slot],
-        cls = o.rule === 'real' ? undefined : Math.max(carOf(o.car).cls, (carOf(o.rival.car) || CARS[0]).cls);
-      this.foe = this.add(o.rival.car, seat[1], { name: tr('Другият'), tune: o.rival.tune, suit: '#2467d6', cls });
-      this.foe.ghost = new Ghost(this.foe.r);
-      this.me = this.add(o.car, seat[0], { name: tr('Ти'), me: true, tune: o.tune, suit: '#d3261c', cls, up: o.rule === 'real' ? o.up : undefined });
+      // всички телефони редят колите еднакво: grid е решетката, която е раздал домакинът
+      o.grid.forEach((q, i) => {
+        const k = this.add(q.car, i, {
+          name: q.name,
+          me: q.me,
+          tune: q.tune,
+          up: q.me && o.rule === 'real' ? o.up : undefined,
+          cls: q.cls,
+          suit: SUITS[i],
+          lod: !q.me && o.grid.length > 3,
+        });
+        k.seat = q.id; // мястото на човека в стаята
+        k.bot = q.bot; // поредният номер на компютърния съперник
+        if (q.me) this.me = k;
+        else if (k.seat !== undefined || !o.host) k.ghost = new Ghost(k.r);
+        if (k.seat !== undefined && !q.me) {
+          k.tag = tag(q.name);
+          S.scene.add(k.tag);
+        }
+      });
+      this.host = o.host; // компютърните съперници ги кара телефонът на домакина
+      this.bots = this.cars.filter(k => k.bot !== undefined).sort((a, b) => a.bot - b.bot);
       this.racers = this.cars.map(k => k.r);
       this.voices = [];
       this.t = -9;
-      this.zero = 0; // моментът на „Давай!“ по моя часовник, идва от хоста
+      this.zero = 0; // моментът на „Давай!“ по моя часовник, идва от домакина
       return;
     }
     const n = this.traffic ? 0 : o.rivals,
@@ -142,9 +158,25 @@ export class Play {
     return k;
   }
 
+  // Човекът, който е най-близо до компютърния съперник: според него кара той
+  closest(m) {
+    let b = this.me.r,
+      d = 1e9;
+    for (const k of this.cars) {
+      const q = Math.abs(k.r.S - m.S);
+      if (k.bot === undefined && !k.r.out && !k.r.done && q < d) {
+        b = k.r;
+        d = q;
+      }
+    }
+    return b;
+  }
+
   // Подреждане: първо финиширалите по време, после по изминат път
   order() {
-    return [...this.cars].sort((a, b) => (a.r.done && b.r.done ? a.r.done - b.r.done : a.r.done ? -1 : b.r.done ? 1 : b.r.S - a.r.S));
+    return this.cars
+      .filter(k => !k.r.out)
+      .sort((a, b) => (a.r.done && b.r.done ? a.r.done - b.r.done : a.r.done ? -1 : b.r.done ? 1 : b.r.S - a.r.S));
   }
 
   spark(x, y, z, m, n) {
@@ -162,7 +194,8 @@ export class Play {
       k.pz = k.r.z;
       k.ph = k.r.h;
     }
-    if (this.n++ % 4 === 0 && go) for (const k of this.cars) if (!k.me && !k.ghost) drive(k.r, this.racers, lvl, dt * 4, me);
+    if (this.n++ % 4 === 0 && go)
+      for (const k of this.cars) if (!k.me && !k.ghost) drive(k.r, this.racers, lvl, dt * 4, (k.who = this.net ? this.closest(k.r) : me));
     if (this.auto) {
       if (go && this.n % 4 === 1) drive(me, this.racers, 2, dt * 4);
     } else {
@@ -182,7 +215,7 @@ export class Play {
         continue;
       }
       r.rev = !go ? (k.me ? r.inp.g * 0.9 : 0.5 + 0.5 * Math.sin(this.t * 6 + r.bit)) : 0;
-      r.step(dt, { go: go || !!this.traffic, hands: k.me, rubber: k.me || !go ? 0 : rubber(r, me, lvl) });
+      r.step(dt, { go: go || !!this.traffic, hands: k.me, rubber: k.me || !go ? 0 : rubber(r, k.who || me, lvl) });
       if (k.me && r.saved) {
         r.saved = false;
         hud.say(tr('Обратно на пътя'), 1.1);
@@ -281,10 +314,10 @@ export class Play {
     m.ghost = 1e9;
     m.park = this.count;
     k.place = ++this.count;
+    if (this.net) this.net.send('f', k.me ? [t] : [t, k.bot]);
     if (!k.me) return;
     if (this.net) {
-      // резултатът излиза веднага; ако другият още кара, времето му се дописва, когато финишира
-      this.net.send('f', t);
+      // резултатът излиза веднага, а времената на другите се дописват, когато финишират
       this.G.hud.finish(0, tr('Финал!'));
       this.G.snd.beep(700, 0.35, 0.14, 'triangle');
       this.over = 1.8;
@@ -296,9 +329,13 @@ export class Play {
     if (k.place === 1) this.G.snd.beep(1175, 0.5, 0.12, 'triangle', 0.22);
   }
 
-  // Съобщение от другия телефон
-  hear(k, v) {
-    if (k === 's') this.foe.ghost.take(v);
+  seat(id) {
+    return this.cars.find(k => k.seat === id);
+  }
+  // Съобщение от друг телефон; from е мястото на човека в стаята
+  hear(k, v, from) {
+    if (k === 's') this.seat(from)?.ghost?.take(v);
+    else if (k === 'b') v.forEach((p, i) => this.bots[i]?.ghost?.take(p));
     else if (k === 'v') {
       const t = this.S.things[v];
       if (t?.o) {
@@ -306,9 +343,12 @@ export class Play {
         t.o.visible = false;
       }
     } else if (k === 'f') {
-      this.foe.r.done = v;
-      this.foe.r.ghost = 1e9;
-      if (!this.me.r.done) this.G.hud.say(tr('Другият финишира'), 2);
+      const c = v[1] === undefined ? this.seat(from) : this.bots[v[1]];
+      if (!c || c.r.done) return;
+      c.r.done = v[0];
+      c.r.ghost = 1e9;
+      c.r.park = this.count++;
+      if (!this.me.r.done) this.G.hud.say(tr('{0} финишира', c.name), 2);
     }
   }
   // Край без финал: колата си кара сама зад резултата, но няма време
@@ -319,14 +359,44 @@ export class Play {
       m.quit = true;
     }
   }
-  // Другия го няма. why: какво е станало; cut: прекъсната връзка, тогава няма победител
-  left(why, cut) {
-    if (this.gone) return;
+  // Някой го няма. why: какво е станало; cut: прекъсната връзка
+  left(id, why, cut) {
+    const k = this.seat(id);
+    if (!k || k.r.out) return;
+    this.hide(k);
+    this.empty(why, cut);
+  }
+  hide(k) {
+    // без съобщения стои на място, невидима и без удари
+    k.r.out = true;
+    k.r.ghost = 1e9;
+    k.r.sp = 0;
+    k.ghost = new Ghost(k.r);
+    k.c.root.visible = false;
+    if (k.tag) k.tag.visible = false;
+  }
+  // Останал ли е изобщо някой, с когото да се карам
+  empty(why, cut) {
+    if (!this.me.r.done && why) this.G.hud.say(why.replace(/\.$/, ''), 2.5);
+    if (this.gone || this.cars.some(k => !k.me && (!k.r.out || k.r.done))) return;
     this.gone = why;
     this.cut = cut;
-    if (this.me.r.done) return;
-    this.G.hud.say(why.replace(/\.$/, ''), 2.5);
-    if (!this.foe.r.done) this.over = 2.6; // ако той вече е финиширал, ти си караш докрай
+    if (!this.me.r.done) this.over = 2.6;
+  }
+  // Моята връзка прекъсна: другите вече не се виждат
+  alone(why) {
+    for (const k of this.cars) if (!k.me && !k.r.done && !k.r.out) this.hide(k);
+    this.empty(why, true);
+  }
+  // Домакинът излезе и сега аз съм домакин: поемам компютърните съперници оттам, където са
+  adopt() {
+    this.host = true;
+    for (const k of this.bots)
+      if (!k.r.done) {
+        k.ghost = null;
+        k.r.ghost = 0;
+        k.r.ai = undefined;
+      }
   }
 
   // Взета вихрушка
@@ -434,12 +504,22 @@ export class Play {
       dt = clamp(t - this.t, 0, 0.4);
       this.t = t;
       if (t > -0.5 && t - (this.sent ?? -9) > 0.05) {
+        const at = Math.max(0, t - this.acc);
         this.sent = t;
-        this.net.send('s', pack(this.me.r, Math.max(0, t - this.acc)));
+        this.net.send('s', pack(this.me.r, at));
+        if (this.host && this.bots.length && (this.odd = !this.odd))
+          this.net.send(
+            'b',
+            this.bots.map(k => pack(k.r, at)),
+          );
       }
       this.acc = Math.min(this.acc + dt, 0.4);
-      const G = this.foe.ghost;
-      if (t > 4 && !this.gone && !this.foe.r.done && !this.me.r.done && (!G.p || G.age > 2)) this.G.hud.say(tr('Връзката с другия се губи'), 0.4);
+      if (t > 4 && !this.gone && !this.me.r.done)
+        for (const k of this.cars)
+          if (k.seat !== undefined && k.ghost && !k.r.done && !k.r.out && (!k.ghost.p || k.ghost.age > 2)) {
+            this.G.hud.say(tr('Връзката с {0} се губи', k.name), 0.4);
+            break;
+          }
     } else {
       this.t += dt;
       this.acc = Math.min(this.acc + dt, 0.1);
@@ -572,6 +652,15 @@ export class Play {
         k.mark[i] = mark ? p : null;
       });
     }
+    for (const k of this.cars)
+      if (k.tag?.parent && !k.r.out) {
+        // името стои над колата и остава четливо отдалече
+        const d = k.pos.distanceTo(this.camera.position),
+          h = clamp(d * 0.052, 0.42, 4.6);
+        k.tag.visible = d > 5 && d < 190;
+        k.tag.scale.set(h * k.tag.k, h, 1);
+        k.tag.position.set(k.pos.x, k.pos.y + 1.55 + h * 0.75, k.pos.z);
+      }
     this.skid.flush();
     this.dust.tick(dt);
     if (this.traffic) {
@@ -749,11 +838,12 @@ export class Play {
       };
     }
     if (this.net) {
+      // първо финиширалите по време, после каращите по изминат път, накрая излезлите
       const end = k => (k.r.quit ? 0 : k.r.done),
-        T = k => end(k) || (k.me ? 9e5 : 1e6),
-        rows = this.cars
-          .map(k => ({ k, name: k.name, car: k.r.c.name, me: k.me, t: T(k), done: !!end(k) }))
-          .sort((a, b) => a.t - b.t || (this.o.slot ? 1 : -1)),
+        sort = k => end(k) || (k.r.out ? 3e6 : k.me && this.gone ? 9e5 : 2e6 - k.r.S);
+      const rows = this.cars
+          .map(k => ({ k, name: k.name, car: k.r.c.name, me: k.me, t: end(k), done: !!end(k), out: !!k.r.out }))
+          .sort((a, b) => sort(a.k) - sort(b.k)),
         place = rows.findIndex(r => r.me) + 1;
       return {
         net: true,
@@ -798,6 +888,8 @@ export class Play {
     this.traffic?.dispose();
     this.glow?.dispose();
     for (const k of this.cars) {
+      k.tag?.material.map.dispose();
+      k.tag?.material.dispose();
       k.c.dispose();
       k.beam?.geometry.dispose();
       k.beam?.material.dispose();

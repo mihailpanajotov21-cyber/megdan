@@ -58,7 +58,7 @@ export function drive(m, cars, lvl, dt, me) {
   // кой е наоколо
   const near = [];
   for (const r of cars)
-    if (r !== m) {
+    if (r !== m && !r.out) {
       const ds = gapS(r, m);
       if (ds > -30 && ds < 24 + m.sp * 0.4 + Math.max(0, m.sp - r.sp) * 2) near.push([r, ds]);
     }
@@ -67,7 +67,7 @@ export function drive(m, cars, lvl, dt, me) {
   if (me && V.guard && !me.done && me.sp > 14) {
     const g = gapS(m, me);
     if (g > 5.6 && g < 30) {
-      const front = cars.filter(r => r !== me && !r.done && r !== m && gapS(r, me) > 4 && gapS(r, me) < g).length;
+      const front = cars.filter(r => r !== me && !r.done && !r.out && r !== m && gapS(r, me) > 4 && gapS(r, me) < g).length;
       if (front === 0) want = me.l;
       else if (front === 1) want = me.l > 0 ? Math.max(-lim, me.l - 4.4) : Math.min(lim, me.l + 4.4);
       if (front < 2) {

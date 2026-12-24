@@ -172,10 +172,12 @@ input[type=password], input[type=text] { font: 700 1.5rem/1 var(--x); height: 3r
 input:focus-visible { outline: 3px solid var(--blue); }
 textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: .5rem; border: 0; background: rgba(251, 245, 241, .9); color: var(--dusk); user-select: text; -webkit-user-select: text; resize: none; }
 
-/* двама онлайн */
+/* с приятели */
 .code { display: flex; gap: .5rem; } .code b { width: 3.6rem; height: 4.2rem; background: rgba(251, 245, 241, .12); font: italic 900 3.4rem/4.2rem var(--x); text-align: center; } .code .cur { box-shadow: inset 0 -.25rem var(--marble); }
 .code.big b { width: 5.6rem; height: 6.2rem; background: var(--marble); color: var(--dusk); font: italic 900 5.4rem/6rem var(--x); }
-.abc { display: grid; grid-template-columns: repeat(10, 1fr); gap: .35rem; max-width: 46rem; } .abc button { height: 3.6rem; background: rgba(251, 245, 241, .14); font: 700 2rem/1 var(--x); } .abc button:active { background: var(--marble); color: var(--dusk); } .abc .del { grid-column: span 2; font-size: 1.3rem; }
+.men { display: grid; grid-template-columns: repeat(5, 1fr); gap: .45rem; } .man { background: rgba(251, 245, 241, .12); padding: .5rem .7rem .55rem; text-align: left; min-width: 0; } .man b, .man span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .man b { font: italic 900 1.35rem/1.15 var(--x); } .man span { font-size: .92rem; opacity: .85; } .man.me { background: var(--marble); color: var(--dusk); } .man.off { background: none; box-shadow: inset 0 0 0 1px rgba(251, 245, 241, .28); } .man.off b { opacity: .7; }
+.low { justify-content: space-between; } .low .fld { flex: 0 1 auto; } .low > p { flex: 1; }
+.abc { display: grid; grid-template-columns: repeat(5, 1fr); gap: .35rem; max-width: 46rem; } .abc button { height: 3.6rem; background: rgba(251, 245, 241, .14); font: 700 2rem/1 var(--x); } .abc button:active { background: var(--marble); color: var(--dusk); } .abc .del { grid-column: span 2; font-size: 1.3rem; }
 .strip { display: flex; gap: .6rem; margin-right: calc(-1.9rem - var(--sr)); flex: 1; min-height: 0; overflow-x: auto; scrollbar-width: none; } .strip::-webkit-scrollbar { display: none; } .strip .trk { flex: 0 0 13.5rem; }
 #duo .rows { max-width: none; } #duo .rows > .go { align-self: flex-start; } .vs { flex: 1; font: 700 1.45rem/1.1 var(--x); } .link { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
 

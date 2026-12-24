@@ -7,11 +7,11 @@ import { Play, VIEWS, NAMES } from './play.js';
 import { Hud, clock, outline } from './hud.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
-import { Net } from './net.js';
+import { online } from './online.js';
 import { Plaza, GarageUI, unlock } from './garage.js';
-import { t, dec, isEn, auto, bind, setLang, latin, cyrillic } from './lang.js';
+import { t, dec, isEn, auto, bind, setLang } from './lang.js';
 import { jobs, jobText, jobPay, jobPart, today, dayDone, streak, WEEK, DAY_COINS, CUPS, cupOf, cupRun, cupScore } from './goals.js';
-import { tidy, tidyTune } from './tidy.js';
+import { tidy } from './tidy.js';
 import { save, store, load, cloudSave, admin, money, tuneOf, upOf, adminKey, adminMake, adminTry } from './store.js';
 
 const $ = i => document.getElementById(i);
@@ -171,7 +171,7 @@ addEventListener(
 // --- начало ---
 function home() {
   end();
-  hangUp();
+  friends.hangUp();
   if (newer) return reload();
   look();
   purses();
@@ -223,12 +223,13 @@ $('h-settings').onclick = () => {
 $('h-duo').onclick = () => {
   full();
   snd.tick();
-  duo();
+  friends.open();
 };
 for (const b of document.querySelectorAll('.back'))
   b.onclick = () => {
     snd.tick();
-    if (mode === 'garage' && garage.from !== 'home') (garage.from === 'duo' ? duo : solo)();
+    if (mode === 'garage' && garage.from !== 'home') garage.from === 'duo' ? friends.back() : solo();
+    else if (mode === 'duo' && friends.room) friends.open();
     else if (mode === 'admin') settings();
     else if (mode === 'settings' && play) go('pause');
     else home();
@@ -515,7 +516,7 @@ async function garage(from) {
     $('w-t').textContent = t('Гараж');
     $('w-s').textContent = t('Зареждам колите');
     $('w-b').style.transform = 'scaleX(0)';
-    away = from === 'duo' ? duo : from === 'solo' ? solo : home;
+    away = from === 'duo' ? () => friends.back() : from === 'solo' ? solo : home;
     go('wait');
     const n = go.n;
     await allCars(f => {
@@ -895,345 +896,44 @@ async function adminUi(msg = '') {
 }
 const info = () => `${Math.round(R.info.render.triangles / 1000)}к, ${R.info.render.calls} р, x${dpr.toFixed(2)}`;
 
-// --- двама онлайн ---
-let net = null,
-  duel = null; // duel: { host, foe: { car, tune }, stage, foeReady, meAgain, foeAgain }
-const DUO = STAGES.filter(s => s.mode !== 'traffic');
-async function serverInfo() {
-  const q = new URLSearchParams(location.search).get('server');
-  if (q) return { url: q };
-  if (!serverInfo.v)
-    try {
-      const r = await fetch('server.json', { cache: 'no-store', signal: AbortSignal.timeout?.(8000) });
-      serverInfo.v = r.ok ? await r.json() : {};
-    } catch {
-      return { off: true };
-    } // без мрежа: следващия път пита пак
-  return serverInfo.v;
-}
-const NONET = 'Няма връзка със сървъра. Провери интернета и пробвай пак.';
-const duoView = (...n) => {
-  $('duo-rows').replaceChildren(...n);
-  if (mode !== 'duo') go('duo');
-};
-const hangUp = () => {
-  const n = net;
-  net = duel = null;
-  if (n) {
-    n.raw({ t: 'leave' });
-    n.close();
-  }
-};
-const VER = 4,
-  old = () => (duel?.foe?.v || 0) < VER; // версия, за да се разбере, ако другият е със стара: тя не познава суперколите
-const myCar = () => ({ car: duel?.foe && old() && carOf(save.car).two ? 'smyana' : save.car, tune: tuneOf(save.car), v: VER });
-const RULES = { eq: 'Равни', real: 'Истински' }; // равни: двете коли са с класа на по-бързата, частите не важат
-
-async function duo(msg = '') {
-  end();
-  hangUp();
-  plaza.show(save.car, tuneOf(save.car));
-  const note = msg ? [el('p', '', msg)] : [],
-    my = (duo.n = (duo.n || 0) + 1);
-  duoView(...note, el('p', '', t('Момент…')));
-  const info = await serverInfo();
-  if (my !== duo.n || mode !== 'duo') return; // междувременно е отишъл другаде
-  if (info.off)
-    return duoView(
-      el('p', '', t(NONET)),
-      btn('go white', t('Пробвай пак'), () => {
-        snd.tick();
-        duo();
-      }),
-    );
-  if (!info.url) {
-    const tx = el(
-        'p',
-        '',
-        info.app
-          ? t('Двама се карат в приложението: оттук страницата не може да се свърже с другия телефон.')
-          : t('Единият прави стая, другият въвежда код от четири букви и карате един срещу друг. Още го правя, ще работи в приложението.'),
-      ),
-      l = el('a', 'go blue link');
-    if (info.app) {
-      l.href = info.app;
-      l.target = '_blank';
-      l.rel = 'noopener';
-      l.append(el('span', '', t('Отвори приложението')));
-    }
-    return duoView(...note, tx, info.app ? l : btn('go red', t('Сам'), () => solo()));
-  }
-  const w = el('div', 'inline');
-  w.append(
-    btn('go blue', t('Направи стая'), () => {
-      full();
-      snd.tick();
-      room();
-    }),
-    btn('go white', t('Влез с код'), () => {
-      full();
-      snd.tick();
-      keypad();
-    }),
-  );
-  duoView(
-    ...note,
-    el('p', '', t('Единият прави стая и казва кода на другия. На пистата сте само двамата. Който прави стаята, избира дали колите да са равни.')),
-    w,
-    row(
-      t('Твоята кола'),
-      '',
-      btn('bt', t(carOf(save.car).name), () => {
-        snd.tick();
-        garage('duo');
-      }),
-    ),
-  );
-}
-
-async function dial(then) {
-  // свързване със сървъра, после then()
-  const tx = el('p', '', t('Свързвам се…')),
-    my = (duo.n = (duo.n || 0) + 1);
-  duoView(
-    tx,
-    btn('bt', t('Откажи'), () => duo()),
-  );
-  const info = await serverInfo();
-  if (my !== duo.n || mode !== 'duo') return;
-  if (!info.url || navigator.onLine === false) return duo(t(NONET));
-  const n = (net = new Net(info.url, (e, d) => {
-    if (net === n) signal(e, d, tx);
-  }));
-  if (!(await n.connect())) {
-    if (net === n) duo(t(NONET));
-    return;
-  }
-  if (net === n) then();
-}
-const room = () => dial(() => net.raw({ t: 'make' }));
-function keypad(code = '') {
-  const C = 'БВГДЖЗКЛМНПРСТФХЦЧШ',
-    V = 'АЕИОУ',
-    show = isEn() ? latin : x => x,
-    slots = el('div', 'code'),
-    keys = el('div', 'abc'),
-    put = c => {
-      code = c;
-      snd.tick();
-      if (code.length === 4) dial(() => net.raw({ t: 'join', code }));
-      else keypad(code);
-    };
-  for (let i = 0; i < 4; i++) slots.append(el('b', i === code.length ? 'cur' : '', show(code[i] || '')));
-  for (const c of code.length % 2 ? V : C) {
-    const b = el('button', '', show(c));
-    b.onclick = () => put(code + c);
-    keys.append(b);
-  }
-  const del = el('button', 'del', t('Изтрий'));
-  del.onclick = () => {
-    snd.tick();
-    code ? keypad(code.slice(0, -1)) : duo();
-  };
-  keys.append(del);
-  duoView(slots, keys);
-}
-
-function signal(e, d, tx) {
-  if (e === 'state') {
-    tx.textContent = t('Сървърът се буди. След почивка първото свързване чака около минута. Минаха {0} сек.', d);
-    return;
-  }
-  if (e === 'room') {
-    const c = el('div', 'code big'),
-      code = isEn() ? latin(d.code) : d.code; // другият може да е на другия език
-    for (const x of code) c.append(el('b', '', x));
-    const link = `${location.origin}${location.pathname}?s=${encodeURIComponent(d.code)}`,
-      sh = btn('go blue', t('Прати кода'), async () => {
-        const text = t('Ела да се караме в Мегдан. Код: {0}', code);
-        try {
-          if (navigator.share) await navigator.share({ text, url: link });
-          else {
-            await navigator.clipboard.writeText(`${text} ${link}`);
-            sh.firstChild.textContent = t('Копирано');
-          }
-        } catch {
-          /* отказано */
-        }
-      });
-    return duoView(
-      el('p', '', t('Кажи този код на другия:')),
-      c,
-      el('p', 'dim', isEn() ? t('На телефон с български кодът е {0}', d.code) : t('На телефон с английски кодът е {0}', latin(d.code))),
-      el('p', '', t('Чакам го да влезе…')),
-      sh,
-    );
-  }
-  if (e === 'none') return duo(t('Няма стая с такъв код. Провери буквите.'));
-  if (e === 'busy') return duo(t('В тази стая вече сте двама.'));
-  if (e === 'full') return duo(t('Сървърът е пълен. Пробвай след малко.'));
-  if (e === 'pair') {
-    duel = { host: d.you === 0, foe: null, stage: save.opt.duo || 'yazovira', rule: (d.you === 0 && save.opt.rule) || 'eq' };
-    net.send('car', myCar());
-    net.sync();
-    if (duel.host) {
-      net.send('pick', duel.stage);
-      net.send('rule', duel.rule);
-    }
-    snd.coins();
-    return lobby();
-  }
-  if (e === 'bye' || e === 'lost') {
-    const cut = e === 'lost' || !!d.lost,
-      why = e === 'lost' ? t('Връзката прекъсна.') : cut ? t('Другият изгуби връзка.') : t('Другият излезе.');
-    if (!play?.net || mode === 'wait') return duo(why);
-    play.left(why, cut);
-    if (mode === 'result') result();
-    else if (mode !== 'race') {
-      hud.layout();
-      go('race');
-    }
-    return;
-  }
-  if (e !== 'msg' || !duel) return;
-  const [k, v] = d;
-  if (k === 'car') {
-    duel.foe = { ...v, tune: tidyTune(v?.tune) };
-    if (old() && carOf(save.car).two) net.send('car', myCar());
-    if (mode === 'duo') lobby();
-  } else if ((k === 'pick' || k === 'race') && !DUO.some(s => s.id === v))
-    return; // трасе, което тази версия не познава
-  else if (k === 'pick') {
-    duel.stage = v;
-    if (mode === 'duo') lobby();
-  } else if (k === 'rule') {
-    duel.rule = v === 'real' ? 'real' : 'eq';
-    if (mode === 'duo') lobby();
-  } else if (k === 'race') {
-    duel.stage = v;
-    startDuel();
-  } else if (k === 'ready') {
-    duel.foeReady = true;
-    fire();
-  } else if (k === 'go') {
-    // докато тече броенето, часовниците се сверяват още веднъж
-    const p = play,
-      set = () => {
-        if (p && play === p && net) p.zero = net.toMine(v);
-      };
-    set();
-    net.sync(8).then(set);
-  } else if (k === 'again') {
-    duel.foeAgain = true;
-    rematch();
-  } else if (k === 'lobby') lobby();
-  else {
-    play?.hear(k, v);
-    if (k === 'f' && mode === 'result' && play?.net) result();
-  } // финишира, докато гледам резултата
-}
-
-function lobby() {
-  if (!duel) return duo();
-  end();
-  Object.assign(duel, { foeReady: false, meReady: false, meAgain: false, foeAgain: false });
-  const h = duel.host,
-    foe = duel.foe ? t(carOf(duel.foe.car)?.name || '…') : '…',
-    box = el('div', 'strip');
-  for (const s of DUO) {
-    const b = card(s);
-    b.setAttribute('aria-pressed', s.id === duel.stage);
-    b.disabled = !h && s.id !== duel.stage;
-    b.onclick = () => {
-      if (!h) return;
-      duel.stage = s.id;
-      save.opt.duo = s.id;
-      store();
-      snd.tick();
-      net.send('pick', s.id);
-      lobby();
-    };
-    box.append(b);
-  }
-  const f = el('div', 'inline');
-  f.append(el('p', 'vs', t('Ти: {0}. Другият: {1}.', t(carOf(save.car).name), foe)));
-  if (duel.foe && old()) f.append(el('p', '', t('Другият е със стара версия. Нека затвори играта и пак да я отвори.')));
-  if (h) {
-    const b = btn('go red', t('Карай'), () => {
-        full();
-        net.send('rule', duel.rule);
-        net.send('race', duel.stage);
-        startDuel();
-      }),
-      w = el('div', 'fld rule');
-    w.append(
-      el('span', '', duel.rule === 'eq' ? t('Коли: никой няма предимство') : t('Коли: по-скъпата е по-бърза')),
-      seg(
-        Object.entries(RULES).map(([k, n]) => [k, t(n)]),
-        duel.rule,
-        v => {
-          duel.rule = save.opt.rule = v;
-          store();
-          net.send('rule', v);
-          lobby();
-        },
-      ),
-    );
-    b.disabled = !duel.foe || old();
-    f.append(w, b);
-  } else
-    f.append(
-      el(
-        'p',
-        '',
-        duel.rule === 'eq' ? t('Другият избира трасето и пуска. Колите са равни.') : t('Другият избира трасето и пуска. По-скъпата кола е по-бърза.'),
-      ),
-    );
-  const at = $('duo-rows').querySelector('.strip')?.scrollLeft;
-  duoView(box, f);
-  const on = box.querySelector('[aria-pressed=true]');
-  box.scrollLeft = at ?? 0;
-  if (!h || at === undefined) box.scrollLeft = on.offsetLeft - box.offsetLeft - 12; // избраното трасе да се вижда
-}
-
-async function startDuel() {
-  Object.assign(duel, { foeReady: false, meReady: false, meAgain: false, foeAgain: false });
-  const D = duel,
-    st = stageOf(D.stage);
-  cup = null;
-  if (
-    !(await prepare(
-      st,
-      S => new Play(ctx(), S, { net, slot: D.host ? 0 : 1, rival: D.foe, rule: D.rule, up: upOf(save.car), view: save.opt.view, ...myCar() }),
-    ))
-  )
-    return;
-  $('w-t').textContent = t(st.name);
-  $('w-s').textContent = t('Чакам другия да зареди.');
-  $('w-b').style.transform = 'scaleX(1)';
-  await net?.sync(6);
-  if (duel !== D || !play) return;
-  D.meReady = true;
-  net.send('ready');
-  fire();
-}
-function fire() {
-  // и двамата са заредили: хостът казва кога е „Давай!“
-  if (!duel?.meReady || !duel.foeReady || !play || mode !== 'wait') return;
-  if (duel.host) {
-    play.zero = performance.now() + 4400;
-    net.send('go', play.zero);
-  }
-  hud.open(play, save.races > 3 ? '' : t((touched ? TIPS : KEYTIPS)[0]));
-  input.clear();
-  go('race');
-  last = performance.now();
-}
-function rematch() {
-  if (!duel?.meAgain || !duel.foeAgain) return;
-  if (duel.host) net.send('race', duel.stage);
-  if (duel.host) startDuel();
-}
+// --- с приятели ---
+const friends = online({
+  $,
+  el,
+  btn,
+  seg,
+  row,
+  snd,
+  hud,
+  card,
+  stageOf,
+  full,
+  end,
+  garage,
+  solo,
+  home,
+  ctx: () => ctx(),
+  result: () => result(),
+  prepare: (...a) => prepare(...a),
+  go: m => go(m),
+  has: c => !!fleet.by[c.id],
+  begin() {
+    // „Давай!“ е насрочено, излиза се от екрана за изчакване
+    hud.open(play, save.races > 3 ? '' : t((touched ? TIPS : KEYTIPS)[0]));
+    input.clear();
+    go('race');
+    last = performance.now();
+  },
+  get mode() {
+    return mode;
+  },
+  get play() {
+    return play;
+  },
+  get plaza() {
+    return plaza;
+  },
+});
 
 // --- състезание ---
 const TIPS = [
@@ -1264,7 +964,8 @@ const ctx = () => ({
 });
 
 // Строи трасето и колите зад екрана за изчакване; make(S) връща състезанието
-async function prepare(st, make, sub) {
+// need: колите и джантите на другите, за да се чака вторият файл само когато трябва
+async function prepare(st, make, sub, need = []) {
   const o = save.opt;
   if (o.steer === 'tilt' && !input.tiltOn) input.askTilt();
   end();
@@ -1274,17 +975,12 @@ async function prepare(st, make, sub) {
     $('w-b').style.transform = `scaleX(${f})`;
   };
   bar(0);
-  away = duel ? duo : solo;
+  away = friends.room ? () => friends.open() : solo;
   go('wait');
   const n = go.n,
     stale = () => n !== go.n;
   await new Promise(r => setTimeout(r, 60));
-  // вторият файл се чака само ако в него е моята кола, джантите ѝ, колата на другия или на съперник за купата
-  if (
-    [save.car, tuneOf(save.car).rim, duel?.foe?.car, duel?.foe?.tune.rim, ...(o.mode === 'cup' && !duel ? cupOf(o.stage.cup).cars : [])].some(
-      id => carOf(id)?.two,
-    )
-  )
+  if ([save.car, tuneOf(save.car).rim, ...need].some(id => carOf(id)?.two))
     await allCars(f => {
       if (!stale()) bar(f * 0.5);
     });
@@ -1330,6 +1026,7 @@ async function start() {
           cars: c?.cars,
         }),
       c && t('{0}, трасе {1} от {2}', t(c.name), q.i + 1, c.st.length),
+      c?.cars,
     ))
   )
     return;
@@ -1364,7 +1061,7 @@ function pause() {
   go('pause');
   input.clear();
   $('p-again').hidden = !!play?.net;
-  $('p-n').textContent = play?.net ? t('Другият кара, играта не спира.') : '';
+  $('p-n').textContent = play?.net ? t('Другите карат, играта не спира.') : '';
   $('p-jobs').replaceChildren(...(play?.traffic ? [jobList(play.watch)] : []));
   $('p-home').firstChild.textContent = play?.traffic ? t('Приключи') : t('Излез');
   store();
@@ -1411,7 +1108,7 @@ $('p-again').onclick = () => {
 };
 $('p-home').onclick = () => {
   snd.tick();
-  if (play?.net) duo();
+  if (play?.net) friends.open();
   else if (play?.traffic) {
     play.frozen = true;
     result();
@@ -1470,8 +1167,9 @@ function result() {
     box.classList.toggle('win', best);
   } else if (r.net) {
     const won = r.place === 1 && !r.cut,
-      [x, y] = r.rows;
-    box.append(el('h2', '', won ? t('Победа') : r.cut ? t('Няма победител') : t('Загуба')));
+      first = r.rows[0];
+    friends.finished();
+    box.append(el('h2', '', won ? t('Победа') : r.cut ? t('Няма победител') : t(PLACES[r.place - 1])));
     box.classList.toggle('win', won);
     const l = el('ol');
     r.rows.forEach((q, i) => {
@@ -1479,14 +1177,18 @@ function result() {
         m = el('span', '', q.name + ' ');
       m.append(el('small', '', t(q.car)));
       n.append(
-        el('span', '', r.cut ? '' : i + 1),
+        el('span', '', r.cut || (q.out && !q.done) ? '' : i + 1),
         m,
-        el('span', '', q.done ? clock(q.t, 2) : q.me ? '' : r.gone ? (play.cut ? '' : t('излезе')) : t('още кара')),
+        el(
+          'span',
+          '',
+          q.done ? (i && first.done ? '+' + dec((q.t - first.t).toFixed(2)) : clock(q.t, 2)) : q.me ? '' : q.out ? t('излезе') : t('още кара'),
+        ),
       );
       l.append(n);
     });
     box.append(l);
-    rec = r.gone || (x.done && y.done ? t('Разлика {0} сек', dec((y.t - x.t).toFixed(2))) : '');
+    rec = r.gone || (r.lap ? t('Най-бърза обиколка {0}', clock(r.lap, 2)) : t('Най-много {0} км/ч', r.top));
   } else {
     const alone = r.rows.length === 1,
       who = x => (x.me ? 0 : play.cars.indexOf(x.k) + 1);
@@ -1554,25 +1256,7 @@ function result() {
   w.append(el('i', 'coin'), '+' + money(coins + plus), el('small', '', from ? t('{0} от купата', money(from)) : rec));
   const p = el('div', 'trio');
   if (r.net) {
-    const again = btn('go white', t('Реванш'), () => {
-        duel.meAgain = true;
-        again.disabled = true;
-        again.firstChild.textContent = t('Чакам го');
-        net.send('again');
-        rematch();
-      }),
-      other = btn('bt', t('Трасета'), () => {
-        net.send('lobby');
-        lobby();
-      });
-    if (duel?.meAgain) again.firstChild.textContent = t('Чакам го');
-    again.disabled = !!r.gone || !!duel?.meAgain;
-    other.disabled = !!r.gone || !r.rows.every(q => q.done); // докато другият кара, трасето не се сменя
-    p.append(
-      again,
-      other,
-      btn('bt', t('Излез'), () => home()),
-    );
+    p.append(...friends.buttons());
   } else
     p.append(
       btn('go white', C && !C.end ? t('Напред') : t('Още веднъж'), () => start()),
@@ -1780,7 +1464,7 @@ function loop(now) {
       /* вградена страница */
     }
   } // при презареждане да не търси старата стая
-  if (inv && (await serverInfo()).url) dial(() => net.raw({ t: 'join', code: cyrillic(inv.slice(0, 4)) }));
+  if (inv) friends.invited(inv);
   if (await cloudSave()) {
     tidy();
     snd.setMute(save.opt.mute);
@@ -1816,16 +1500,7 @@ window.app = {
   get gui() {
     return gui;
   },
-  get net() {
-    return net;
-  },
-  get duel() {
-    return duel;
-  },
-  duo,
-  room,
-  dial,
-  lobby,
+  friends,
   result,
   get dpr() {
     return dpr;

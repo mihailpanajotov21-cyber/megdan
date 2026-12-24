@@ -1,30 +1,44 @@
-// Сървър за „Двама онлайн“: събира двама души в стая с код от четири букви и препраща съобщенията между тях.
-// Нищо не записва. Стаята изчезва, когато единият излезе.
+// Сървър за „С приятели“: събира до пет души в стая с код от четири цифри и препраща съобщенията между тях.
+// Нищо не записва. Стаята изчезва, когато излезе и последният.
+//
+// От телефона: {t:'make'} прави стая, {t:'join', code} влиза, {t:'leave'} излиза, {t:'ping'} пита дали има връзка;
+//   #… отива при всички други в стаята, @N… само при човека на място N.
+// Към телефона: {t:'room', code, you, host, men} влязъл си; {t:'come', id} дойде още някой; {t:'gone', id, lost, host} някой го няма;
+//   none няма такава стая, busy пълна е, full сървърът е пълен; #N… съобщение от човека на място N.
+// Който е влязъл пръв, е домакин. Излезе ли, домакин става този с най-малкото място.
 import http from 'node:http';
 import { WebSocketServer } from 'ws';
 
 const PORT = process.env.PORT || 8787;
 const ALLOW = (process.env.ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean); // празно: всички адреси
-const MAX_ROOMS = 400, MAX_MSG = 4096, MAX_RATE = 80; // съобщения в секунда от един човек
+const SEATS = 5, MAX_ROOMS = 400, MAX_MSG = 4096, MAX_RATE = 80; // съобщения в секунда от един човек
+const rooms = new Map(); // код -> { men: [човек или null], host: място }
 
-const C = 'БВГДЖЗКЛМНПРСТФХЦЧШ', V = 'АЕИОУ', BAD = /^(КУР|ШИБ|ПУТ|ПИКА|ЦИЦ|СЕР|ФАШ)/;
-const pick = s => s[Math.floor(Math.random() * s.length)];
-const rooms = new Map(); // код -> [хост, гост]
-
-function newCode() { // съгласна, гласна, съгласна, гласна: лесно се казва на глас
-  for (let i = 0; i < 200; i++) {
-    const k = pick(C) + pick(V) + pick(C) + pick(V);
-    if (!rooms.has(k) && !BAD.test(k)) return k;
+function newCode() {
+  for (let i = 0; i < 300; i++) {
+    const k = String(1000 + Math.floor(Math.random() * 9000));
+    if (!rooms.has(k)) return k;
   }
   return null;
 }
-const send = (ws, o) => { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); };
+const send = (ws, o) => { if (ws?.readyState === 1) ws.send(typeof o === 'string' ? o : JSON.stringify(o)); };
+const others = (r, ws) => r.men.filter(o => o && o !== ws);
 
 function leave(ws, lost) { // lost: връзката му е прекъснала, не е излязъл сам
-  const r = rooms.get(ws.code);
+  const r = rooms.get(ws.code), id = ws.seat;
   if (!r) return;
-  rooms.delete(ws.code);
-  for (const o of r) if (o) { o.code = null; if (o !== ws) send(o, { t: 'bye', lost: lost ? 1 : 0 }); }
+  r.men[id] = null;
+  if (r.host === id) r.host = r.men.findIndex(Boolean);
+  if (r.host < 0) rooms.delete(ws.code);
+  ws.code = null;
+  for (const o of others(r, ws)) send(o, { t: 'gone', id, lost: lost ? 1 : 0, host: r.host });
+}
+function enter(ws, code, r) {
+  ws.code = code;
+  ws.seat = r.men.indexOf(null);
+  r.men[ws.seat] = ws;
+  send(ws, { t: 'room', code, you: ws.seat, host: r.host, men: r.men.flatMap((o, i) => (o ? [i] : [])) });
+  for (const o of others(r, ws)) send(o, { t: 'come', id: ws.seat });
 }
 
 const server = http.createServer((q, r) => {
@@ -44,36 +58,30 @@ wss.on('connection', ws => {
   ws.on('message', (data, bin) => {
     ws.alive = true;
     if (bin || ++ws.n > MAX_RATE) return;
-    const s = data.toString();
-    if (s[0] === '#') { // всичко, което започва с #, отива направо при другия
-      const r = rooms.get(ws.code), o = r && r[r[0] === ws ? 1 : 0];
-      if (o?.readyState === 1) o.send(s);
-      return;
-    }
+    const s = data.toString(), r = rooms.get(ws.code);
+    if (s[0] === '#') { if (r) for (const o of others(r, ws)) send(o, '#' + ws.seat + s.slice(1)); return; }
+    if (s[0] === '@') { const o = r?.men[+s[1]]; if (o && o !== ws) send(o, '#' + ws.seat + s.slice(2)); return; }
     let m;
     try { m = JSON.parse(s); } catch { return; }
-    if (m.t === 'ping') return send(ws, { t: 'pong' });
-    if (m.t === 'make') {
+    if (m?.t === 'ping') return send(ws, { t: 'pong' });
+    if (m?.t === 'make') {
       leave(ws);
       const k = rooms.size < MAX_ROOMS ? newCode() : null;
       if (!k) return send(ws, { t: 'full' });
-      rooms.set(k, [ws, null]);
-      ws.code = k;
-      return send(ws, { t: 'room', code: k });
+      const q = { men: Array(SEATS).fill(null), host: 0 };
+      rooms.set(k, q);
+      return enter(ws, k, q);
     }
-    if (m.t === 'join') {
-      if (++ws.tries > 30) return ws.close();
-      const k = String(m.code || '').toUpperCase().slice(0, 4), r = rooms.get(k);
-      if (!r || r[0] === ws) return send(ws, { t: 'none' });
-      if (r[1]) return send(ws, { t: 'busy' });
+    if (m?.t === 'join') {
+      if (++ws.tries > 30) return ws.close(); // който налучква кодове
+      const k = String(m.code || '').slice(0, 4), q = rooms.get(k);
+      if (!q || q === r) return send(ws, { t: 'none' });
+      if (!q.men.includes(null)) return send(ws, { t: 'busy' });
       leave(ws);
-      r[1] = ws;
-      ws.code = k;
       ws.tries = 0;
-      send(r[0], { t: 'pair', you: 0, code: k });
-      return send(ws, { t: 'pair', you: 1, code: k });
+      return enter(ws, k, q);
     }
-    if (m.t === 'leave') leave(ws);
+    if (m?.t === 'leave') leave(ws);
   });
 });
 

@@ -27,6 +27,8 @@ const fresh = () => ({
     lvl: 1,
     view: 0,
     rule: 'eq',
+    bots: 0,
+    name: '',
     lang: '',
     pad: 1,
   },

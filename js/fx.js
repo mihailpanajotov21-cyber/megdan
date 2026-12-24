@@ -156,6 +156,34 @@ export function twin() {
 }
 
 // Частици: 0 прах и дим, 1 искри
+// Табелка с името над колата на друг играч
+export function tag(name) {
+  const c = document.createElement('canvas'),
+    x = c.getContext('2d'),
+    F = 'italic 900 60px SofiaX, "Arial Narrow", sans-serif';
+  x.font = F;
+  c.width = Math.ceil(x.measureText(name).width) + 44;
+  c.height = 84;
+  x.fillStyle = 'rgba(20,26,40,.62)';
+  x.beginPath();
+  x.moveTo(12, 0);
+  x.lineTo(c.width, 0);
+  x.lineTo(c.width - 12, 84);
+  x.lineTo(0, 84);
+  x.fill();
+  x.font = F;
+  x.fillStyle = '#fbf5f1';
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.fillText(name, c.width / 2, 45);
+  const m = new THREE.CanvasTexture(c);
+  m.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: m, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+  s.k = c.width / c.height;
+  s.renderOrder = 6;
+  return s;
+}
+
 export function makeDust(scene, lum = 1, n = 420) {
   // lum: колко е светло, нощем прахта и димът не светят
   const p = new Float32Array(n * 3),

@@ -349,7 +349,7 @@ export class Hud {
       x.fill();
     };
     for (const k of p.cars)
-      if (!k.me) {
+      if (!k.me && !k.r.out) {
         dot(k.r, '#1b2436', 4);
         dot(k.r, '#8fb2f2', 2.9);
       }
