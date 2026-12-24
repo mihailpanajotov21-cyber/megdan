@@ -417,7 +417,7 @@ function card(s, free, best) {
       b.classList.add('lock');
       em.replaceChildren(el('i', 'coin'), money(TRACKS[s.id]));
     }
-  }
+  } else if (best) tx.querySelector('em').dataset.top = s.id;
   const m = best ? 'top' : s.mode;
   b.setAttribute('aria-pressed', save.opt.stage[m] === s.id);
   b.onclick = () => {
@@ -521,10 +521,11 @@ function champ(id) {
 // Сверява рекордите с другите телефони през сървъра
 async function share() {
   const q = await friends.info();
-  if (q.url)
-    sync(q.url, roadOf, () => {
-      if (mode === 'solo' && save.opt.mode === 'top') solo(true);
-    });
+  if (q.url) sync(q.url, roadOf, champs);
+}
+// Сменя само времето и името по картите: ако се направят наново, лентата прескача и докосването се губи
+function champs() {
+  if (save.opt.mode === 'top') for (const b of $('s-tracks').querySelectorAll('[data-top]')) b.textContent = champ(b.dataset.top).join(' ');
 }
 {
   const i = $('s-name').querySelector('input');
@@ -532,9 +533,7 @@ async function share() {
     const v = (save.opt.name = i.value = tidyName(i.value));
     store();
     for (const s of RECS) sign(s.id, roadOf(s.id), v); // и рекордите ми отпреди да напиша името
-    setTimeout(() => {
-      if (mode === 'solo' && save.opt.mode === 'top') solo(true);
-    }, 400); // не веднага: картите се правят наново, а пръстът може вече да е върху някоя
+    champs();
     share();
   };
   i.onkeydown = e => {

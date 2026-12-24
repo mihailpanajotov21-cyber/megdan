@@ -3102,7 +3102,7 @@ export function makeAutos(maxAniso = 8) {
       )
       .replace(
         '#include <uv_vertex>',
-        '#include <uv_vertex>\nif(k>5.5) vMapUv.y+=w.y*floor(mod(sg.z+.01,w.x));\nvR=k>.5&&k<1.5?1.0:0.0; vL=k<.5?0.0:k<1.5?.62+sg.x*1.1:k<2.5?step(.5,sg.y)*1.5:k<3.5?step(.5,-sg.y)*1.5:k<4.5?2.2+sg.x*5.0:0.0;',
+        '#include <uv_vertex>\nif(k>5.5) vMapUv.y+=w.y*floor(mod(sg.z+.01,w.x));\nvR=k>.5&&k<1.5?1.0+sg.x:0.0; vL=k<.5?0.0:k<1.5?.62+sg.x*1.1:k<2.5?step(.5,sg.y)*1.5:k<3.5?step(.5,-sg.y)*1.5:k<4.5?2.2+sg.x*5.0:0.0;',
       )
       .replace(
         '#include <begin_vertex>',
@@ -3132,11 +3132,11 @@ export function makeAutos(maxAniso = 8) {
       // стоповете минават покрай тоновата корекция, иначе силното червено избелява
       .replace(
         '#include <tonemapping_fragment>',
-        '#include <tonemapping_fragment>\nif(vR>.5) gl_FragColor.rgb=vec3(min(1.0,lit.r*1.9),lit.g*.22,lit.b*.18);',
+        '#include <tonemapping_fragment>\nif(vR>.5) gl_FragColor.rgb=vec3(min(1.0,lit.r/vL*(.28+1.6*(vR-1.0))),lit.g*.2,lit.b*.16);',
       )
       .replace('#include <aomap_fragment>', 'if(ax.r<.5&&ax.g<.08) reflectedLight.indirectSpecular*=.36;');
   };
-  mat.customProgramCacheKey = () => 'autos3';
+  mat.customProgramCacheKey = () => 'autos4';
   return {
     geo,
     mat,

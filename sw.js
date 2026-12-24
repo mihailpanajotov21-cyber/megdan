@@ -1,11 +1,11 @@
 // Пази играта в телефона, за да тръгва и без интернет. VERSION и FILES се попълват при подготовка на страницата.
 // FILES: файл и отпечатък. При нова версия се теглят само променените файлове, останалите се взимат от старата.
-const VERSION = 'megdan-cfd06c70a1';
+const VERSION = 'megdan-b0e1f5290b';
 const FILES = {
-  "./": "17e8ce2bd7db847480eef88a6323bb6d7b2bb0cf",
+  "./": "95fed2948e030ab4c3426c770c5f13376a3c1927",
   "admin.json": "",
   "fonts.css": "072812bea781ed76883d1351d3aa69998db304e2",
-  "index.html": "17e8ce2bd7db847480eef88a6323bb6d7b2bb0cf",
+  "index.html": "95fed2948e030ab4c3426c770c5f13376a3c1927",
   "logo.svg": "19b8228c0099e0d387e0d1145d8bfdc1ec3ea18f",
   "manifest.webmanifest": "5f41befb73579845689b15c362126c81d51eb47a",
   "server.json": "",
@@ -26,20 +26,20 @@ const FILES = {
   "icons/icon-mask-512.png": "beed2f06eb1b1eb120e95ff7c1f1220930c60b92",
   "js/ai.js": "5361faba7035dd1df906d29620d9ef4716f7fde0",
   "js/audio.js": "43ad016d00b356185fb539dc56bc6058edbfeb0a",
-  "js/autos.js": "cb62904ae0d5a4c3af2dd12618e0b583547d3378",
+  "js/autos.js": "eb929ca4e86c6cb027320dc530cc114487466b85",
   "js/cabin.js": "3bbb2bce5306180be5c83ffed596a6546d57a6ac",
   "js/cars.js": "2233adda164abeb9ad01e4436c744b24b028ddbe",
   "js/dress.js": "d31f06b410e502a4d336839880289e917afafb89",
   "js/fx.js": "6a84399ba46d1ab97334dc82bdf93905727a106e",
   "js/garage.js": "fc4db23c8023ec128ad597d1c063df2735c8c6e2",
   "js/goals.js": "24319ed93a4b4edaea7d698ad5d9ff510cbb56a0",
-  "js/hud.js": "5b804e2359c6e146a1d0b1491999ee00a244b9ea",
+  "js/hud.js": "e89ab6c40a41a8bd5c74fca31ca4936de3759efb",
   "js/input.js": "0511f995631990d1babd5f77604eb4a9a454a062",
   "js/lang.js": "b36ff15b9b03eeb45e72c05aa4a8c26ef9e103a0",
   "js/lesson.js": "80efcce2b9d00b9ddd2fa676f2135f4c971a02ca",
   "js/line.js": "a4f9e36aae92141e6e3d3749e11d49e0c5a6d95d",
   "js/looks.js": "69a8d4f296b31df84bb648926f5f0e64e286e05f",
-  "js/main.js": "fed79ea4f4e8e6a0ac614ba42446585fa5227736",
+  "js/main.js": "a354692e5357fbbae3e7e5e1551003b1160a4f15",
   "js/mats.js": "954bf60147b0197775b0331953f53df249eda652",
   "js/net.js": "0ba464648c523b5d6dea93daa9c00231afd22528",
   "js/online.js": "4bbe0a660d7aac82d8bba99b74f5c2c7cb68dce3",

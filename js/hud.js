@@ -171,7 +171,14 @@ export class Hud {
         ? (road ? z.flash.x + z.flash.w : this.input.q.sl + 2) + 8 + half
         : Math.min(z.brake.x - 6 - half, Math.max(from + 6 + half, this.input.q.W / 2))) + 'px';
     box.scale = k;
-    box.marginBottom = up ? this.input.q.H - (road ? z.flash.y + z.flash.h : e.arr.hidden ? z.wheel.y - z.wheel.r : z.arrows.y) - 6 + 'px' : '';
+    const dx = z.flash.x + z.flash.w + 8 - z.wheel.x,
+      arc = z.wheel.y - Math.sqrt(Math.max(0, z.wheel.r ** 2 - dx * dx)); // до фаровете слиза, колкото позволява воланът
+    box.marginBottom = up
+      ? this.input.q.H -
+        (road ? (e.whl.hidden ? z.flash.y + z.flash.h : Math.min(arc, z.brake.y) + 16) : e.arr.hidden ? z.wheel.y - z.wheel.r : z.arrows.y) -
+        6 +
+        'px'
+      : '';
     e.flash.classList.toggle('big', st === 'tilt' && this.input.tiltOn);
   }
 
