@@ -208,7 +208,7 @@ export function online(A) {
   }
   async function share() {
     snd.tick();
-    const text = t('Ела да се караме в Мегдан. Стая {0}', room.code),
+    const text = t('Ела да се караме в „Пети ход“. Стая {0}', room.code),
       url = `${location.origin}${location.pathname}?s=${room.code}`,
       b = $('duo-link').firstChild;
     try {
@@ -594,7 +594,8 @@ export function online(A) {
     view(box, men, low);
     const on = box.querySelector('[aria-pressed=true]');
     box.scrollLeft = at ?? 0;
-    if (!h || at === undefined) box.scrollLeft = on.offsetLeft - box.offsetLeft - 12; // избраното трасе да се вижда
+    const L = on.offsetLeft - box.offsetLeft - 12;
+    if (!h || at === undefined || L < box.scrollLeft || L + on.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollLeft = L; // избраното трасе да се вижда
   }
 
   // --- състезание ---

@@ -106,14 +106,14 @@ export class Plaza {
   frame(dt, W, H, where, calm, now, mode) {
     const c = this.cam,
       as = W / H,
-      d = mode === 'home' ? 6.9 : 7.6;
+      d = mode === 'home' ? 8.4 : 7.6;
     this.roll(dt, calm ? 0 : mode === 'home' ? 0.1 : 0.22);
     this.pop = Math.max(0, (this.pop || 0) - dt * 2.6);
     c.fov = clamp(46 - as * 6, 30, 40);
     c.aspect = as;
     c.position.set(Math.sin(this.ang) * d, 1.55 + (this.lift || 0), Math.cos(this.ang) * d);
     c.lookAt(0, 0.56, 0);
-    c.setViewOffset(W, H, -where, H * (mode === 'home' ? 0.02 : 0.05), W, H);
+    c.setViewOffset(W, H, -where, H * 0.03, W, H);
     c.updateProjectionMatrix();
     if (this.car) {
       const e = 1 - this.pop * this.pop * 0.06;

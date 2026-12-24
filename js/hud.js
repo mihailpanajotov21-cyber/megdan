@@ -56,6 +56,7 @@ export class Hud {
         'of',
         'l1',
         'l2',
+        'dl',
         'spd',
         'gear',
         'msg',
@@ -329,6 +330,13 @@ export class Hud {
           : tr('Още {0} км', dec(Math.max(0, (p.goal - m.S) / 1000).toFixed(1))),
       );
       this.set('l2', clock(Math.max(0, p.t)));
+      if ((this.gapT = (this.gapT || 0) - dt) < 0) {
+        // разликата с призрака, пет пъти в секунда
+        this.gapT = 0.2;
+        const q = p.spirit && !m.done && p.t > 0.5 ? p.spirit.gap(p.t, m.S) : null;
+        this.set('dl', q === null ? '' : (q > 0 ? '+' : '−') + dec(Math.abs(q).toFixed(2)));
+        e.dl.classList.toggle('up', q < 0);
+      }
     }
     const f = m.boost.toFixed(3);
     if (this.f !== f) {
@@ -402,10 +410,14 @@ export class Hud {
     };
     for (const k of p.cars)
       if (!k.me && !k.r.out) {
-        dot(k.r, '#1b2436', 4);
+        dot(k.r, '#26060f', 4);
         dot(k.r, '#8fb2f2', 2.9);
       }
-    dot(p.me.r, '#fbf5f1', 5.2);
-    dot(p.me.r, '#d3261c', 3.8);
+    if (p.spirit?.c.root.visible) {
+      dot(p.spirit.r, '#26060f', 3.6);
+      dot(p.spirit.r, '#ffe2a6', 2.5);
+    }
+    dot(p.me.r, '#f3e9ea', 5.2);
+    dot(p.me.r, '#ffb21e', 3.8);
   }
 }

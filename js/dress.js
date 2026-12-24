@@ -407,7 +407,7 @@ export function dress({ S, scene, inst, spot, yaw, R, q, wl, h, L, P, id, cfg, f
     crowd(P.line * STEP - 34, P.line * STEP + 60, 190 * q);
     boards(
       [
-        'Мегдан',
+        'Пети ход',
         'Вулканизатор Донка',
         'Шкембе до зори',
         'Лимонада Гларус',

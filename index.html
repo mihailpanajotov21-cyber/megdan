@@ -2,9 +2,9 @@
 <html lang="bg">
 <head>
 <meta charset="utf-8">
-<title>Мегдан</title>
-<meta name="description" content="„Мегдан“ е аркадна 3D състезателна игра за телефон, държан хоризонтално. Сам срещу 1 до 7 коли на компютъра: обиколки на три писти, пет трасета от точка до точка и каране между колите по магистрала, и с насрещни. Три купи, мисии и задача за всеки ден. Петнайсет оригинални коли, гараж с боя, джанти, ленти, номер и стикери, монети от състезанията. На български и английски (Megdan, racing game in Bulgarian and English). Нещо като arcade racing, drift, traffic racer.">
-<meta property="og:title" content="Мегдан">
+<title>Пети ход</title>
+<meta name="description" content="„Пети ход“ е аркадна 3D състезателна игра за телефон, държан хоризонтално. Сам срещу 1 до 7 коли на компютъра: обиколки на три писти, пет трасета от точка до точка и каране между колите по магистрала, и с насрещни. Три купи, мисии и задача за всеки ден. Петнайсет оригинални коли, гараж с боя, джанти, ленти, номер и стикери, монети от състезанията. На български и английски (Megdan, racing game in Bulgarian and English). Нещо като arcade racing, drift, traffic racer.">
+<meta property="og:title" content="Пети ход">
 <meta property="og:image" content="https://mihailpanajotov21-cyber.github.io/megdan/thumb.jpg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -13,8 +13,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="version" content="24.12.2026, 06:04" data-at="2026-12-24T04:04:00Z">
-<meta name="theme-color" content="#1b2436">
+<meta name="version" content="24.12.2026, 09:26" data-at="2026-12-24T07:26:00Z">
+<meta name="theme-color" content="#3d0c1b">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -23,26 +23,31 @@
   <canvas id="c" aria-label="Игра"></canvas>
 
   <section id="load" role="status">
-    <h1>Мегдан</h1>
+    <h1><img src="logo.svg" alt="Пети ход"></h1>
     <p id="ld-t">Зареждам колите</p>
     <i class="bar"><i id="ld"></i></i>
   </section>
 
   <section id="home">
-    <h1>Мегдан</h1>
-    <nav>
-      <button class="go red" id="h-solo"><span>Сам</span></button>
-      <button class="go blue" id="h-duo"><span>С приятели</span></button>
-      <div class="pair">
-        <button class="bt" id="h-garage"><span>Гараж</span></button>
-        <button class="bt" id="h-settings"><span>Настройки</span></button>
-      </div>
-      <button class="bt" id="h-learn" hidden><span>Как се играе, за минута</span></button>
-      <button class="bt" id="h-install" hidden><span>Инсталирай на телефона</span></button>
-    </nav>
+    <div id="gate">
+      <nav aria-label="Меню">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M17 22V78M49.5 22V78M82 22V50H17"/></svg>
+        <button class="gear up" id="h-task" style="left:17%"><span>Задача</span><i>1</i></button>
+        <button class="gear dn" id="h-settings" style="left:17%"><span>Настройки</span><i>2</i></button>
+        <button class="gear up" id="h-garage" style="left:49.5%"><span>Гараж</span><i>3</i></button>
+        <button class="gear dn" id="h-duo" style="left:49.5%"><span>С приятели</span><i>4</i></button>
+        <button class="gear up" id="h-solo" style="left:82%"><span>Сам</span><i>5</i></button>
+        <b id="knob" aria-hidden="true">5</b>
+        <div id="h-low">
+          <button class="bt" id="h-learn" hidden><span>Как се играе</span></button>
+          <button class="bt" id="h-install" hidden><span>Инсталирай</span></button>
+          <button class="bt" id="h-lang"><span></span></button>
+        </div>
+      </nav>
+    </div>
     <button id="h-day"></button>
     <div class="purse"></div>
-    <button class="bt" id="h-lang"><span></span></button>
+    <h1><img src="logo.svg" alt="Пети ход"></h1>
   </section>
 
   <section id="solo" class="sheet">
@@ -93,7 +98,7 @@
   <section id="race">
     <div id="r-race">
       <div id="r-pads"></div>
-      <div id="r-place"><p><b id="r-pos">1</b><span id="r-of"></span></p><p id="r-l1"></p><p id="r-l2"></p><div id="r-cb"><b id="r-cbn"></b><i><i id="r-cbt"></i></i></div></div>
+      <div id="r-place"><p><b id="r-pos">1</b><span id="r-of"></span></p><p id="r-l1"></p><p id="r-l2"></p><p id="r-dl"></p><div id="r-cb"><b id="r-cbn"></b><i><i id="r-cbt"></i></i></div></div>
       <canvas id="r-map" aria-hidden="true"></canvas>
       <button id="r-pause" aria-label="Пауза"></button>
       <button id="r-view" aria-label="Смени изгледа"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 5h17v14H2zM21 10.5l9-5v13l-9-5z"/></svg></button>
@@ -130,7 +135,7 @@
   let l = '', up = false;
   try { l = JSON.parse(localStorage.getItem('megdan2') || '{}').opt?.lang; up = sessionStorage.getItem('up'); } catch { /* няма памет */ }
   const en = (l || (/^bg\b/i.test(navigator.languages?.[0] || navigator.language || 'bg') ? 'bg' : 'en')) === 'en', p = document.getElementById('ld-t');
-  if (en) { document.documentElement.lang = 'en'; document.title = document.querySelector('#load h1').textContent = 'Megdan'; p.textContent = 'Loading the cars'; }
+  if (en) { document.documentElement.lang = 'en'; document.title = 'Peti Hod'; p.textContent = 'Loading the cars'; }
   if (up) p.textContent = en ? 'Updating the game' : 'Обновявам играта';
 }</script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>

@@ -1,7 +1,9 @@
 // Двата езика на играта. В кода стои българският текст, тук е английският му вариант.
 // {0}, {1} са стойностите. След | е пояснение за еднакви думи с различен превод, то не се показва.
 const EN = {
-  Мегдан: 'Megdan',
+  'Пети ход': 'Peti Hod',
+  Задача: 'Task',
+  Меню: 'Menu',
   // начало и общи
   'Зареждам колите': 'Loading the cars',
   'Играта не се зареди. Провери връзката и презареди страницата.': 'The game did not load. Check your connection and reload the page.',
@@ -104,6 +106,10 @@ const EN = {
   'Измини {0} км в едно каране между колите': 'Drive {0} km in one Traffic run',
   'Размини се на косъм {0} пъти подред между колите': 'Brush past {0} cars in a row in Traffic',
   'Събери {0} точки в едно каране между колите': 'Score {0} points in one Traffic run',
+  Призрак: 'Ghost',
+  'Прозрачна кола повтаря най-доброто ти каране на трасето.': 'A see-through car repeats your best run on the track.',
+  '{0} сек пред призрака': '{0} s ahead of the ghost',
+  '{0} сек след призрака': '{0} s behind the ghost',
   'Отключи за {0}': 'Unlock for {0}',
   'Още {0} монети': '{0} more coins',
   'Още 1 монета': '1 more coin',
@@ -400,8 +406,8 @@ const EN = {
   'Влязъл си': 'Signed in',
   Влез: 'Sign in',
   // админ
-  'Всичко е отключено: колите, боята, джантите, лентите, стикерите и частите. Остава твое и след изхода.':
-    'Everything is unlocked: cars, paint, rims, stripes, stickers and parts. It stays yours after you sign out.',
+  'Всичко е отключено: колите, трасетата, боята, джантите, лентите, стикерите и частите. Остава твое и след изхода.':
+    'Everything is unlocked: cars, tracks, paint, rims, stripes, stickers and parts. It stays yours after you sign out.',
   'Всичко е отключено и се запазва само.': 'Everything is unlocked and saves itself.',
   'Степен {0} от 3. Сменя се с докосване.': 'Level {0} of 3. Tap to change it.',
   'Добави 10 000': 'Add 10,000',
@@ -455,7 +461,7 @@ const EN = {
     'The server is waking up. After a break the first connection takes about a minute. {0} s so far.',
   'Кодът от приятеля ти:': 'The code from your friend:',
   'Прати линк': 'Send link',
-  'Ела да се караме в Мегдан. Стая {0}': 'Come race me in Megdan. Room {0}',
+  'Ела да се караме в „Пети ход“. Стая {0}': 'Come race me in Peti Hod. Room {0}',
   'Стая {0}': 'Room {0}',
   'Няма стая с такъв код. Провери цифрите.': 'No room with that code. Check the digits.',
   'Стаята е пълна, вече сте петима.': 'The room is full, there are five of you already.',
@@ -538,7 +544,7 @@ export function bind(root) {
 export function setLang(v) {
   en = v === 'en';
   document.documentElement.lang = v;
-  document.title = t('Мегдан');
+  document.title = t('Пети ход');
   for (const [n, k, s] of fixed)
     if (k) n.setAttribute(k, t(s));
     else n.nodeValue = t(s);

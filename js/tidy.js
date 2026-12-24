@@ -87,6 +87,7 @@ export function tidy() {
   o.lang = one(o.lang, ['', 'bg', 'en'], '');
   o.riv = int(o.riv, 0, 7, 5);
   o.mute = !!o.mute;
+  o.ghost = o.ghost !== false; // призракът
   o.pad = int(o.pad * 10, 6, 12, 10) / 10; // размер на бутоните
   if (!obj(o.stage)) o.stage = {};
   for (const m of ['laps', 'race', 'traffic', 'drift']) {

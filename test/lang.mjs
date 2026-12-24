@@ -14,7 +14,7 @@ const lits = s => { // низовете извън коментарите
   }
   return o;
 };
-const skip = new Set(['Български', 'Мегдан Megdan 29', ' място', 'време']), raw = [];
+const skip = new Set(['Български', 'Пети ход Peti Hod 29', ' място', 'време']), raw = [];
 for (const f of readdirSync(J)) {
   if (!f.endsWith('.js') || f === 'lang.js' || f === 'dress.js' || f === 'autos.js') continue; // билбордовете, табелите и надписите по колите остават на български
   const s = readFileSync(new URL(f, J), 'utf8');

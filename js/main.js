@@ -1,9 +1,10 @@
-// Мегдан: екрани, меню, цикъл на играта
+// Пети ход: екрани, меню, цикъл на играта
 import * as THREE from 'three';
 import { loadFleet, CARS, carOf, kmh, dropGeo } from './cars.js';
 import { STAGES, makePath } from './track.js';
 import { buildStage } from './stage.js';
 import { Play, VIEWS, NAMES } from './play.js';
+import { readGhost, keepGhost } from './spirit.js';
 import { Hud, clock, outline } from './hud.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
@@ -197,6 +198,7 @@ function home() {
   purses();
   dayCard();
   $('h-learn').hidden = !!save.learn || save.races > 5;
+  knob(5);
   plaza.show(save.car, tuneOf(save.car));
   plaza.face(-0.75);
   go('home');
@@ -214,9 +216,9 @@ function dayCard() {
   if (!done) r.append(el('i', 'coin'), money(DAY_COINS));
   b.replaceChildren(r, el('span', '', done ? t('Утре има нова. Седем дни поред носят още 3000.') : q.say()), m);
   m.title = t('{0} от {1} дни поред', n, WEEK);
-  b.onclick = () => {
-    full();
-    snd.tick();
+  $('h-task').classList.toggle('ok', done);
+  $('h-task').querySelector('i').textContent = done ? '✓' : '1';
+  dayCard.go = () => {
     if (!done) {
       save.opt.mode = s.mode;
       if (s.mode !== 'traffic') save.opt.stage[s.mode] = s.id;
@@ -226,26 +228,56 @@ function dayCard() {
     solo();
   };
 }
-$('h-solo').onclick = () => {
+// Менюто е скоростен лост: топката минава по релсите до избраната предавка и екранът се отваря
+const GEARS = { 1: [17, 22], 2: [17, 78], 3: [49.5, 22], 4: [49.5, 78], 5: [82, 22] };
+function knob(n) {
+  const k = $('knob'),
+    [x, y] = GEARS[n];
+  k.getAnimations().forEach(a => a.cancel());
+  k.textContent = n;
+  k.style.left = x + '%';
+  k.style.top = y + '%';
+}
+function shift(n, then) {
+  const k = $('knob'),
+    [x, y] = GEARS[n],
+    [x0, y0] = GEARS[5],
+    v = go.n;
   full();
   snd.tick();
-  solo();
-};
-$('h-garage').onclick = () => {
-  full();
-  snd.tick();
-  garage('home');
-};
-$('h-settings').onclick = () => {
-  full();
-  snd.tick();
-  settings();
-};
-$('h-duo').onclick = () => {
-  full();
-  snd.tick();
-  friends.open();
-};
+  if (shift.on) return;
+  if (n === 5 || matchMedia('(prefers-reduced-motion: reduce)').matches) return then();
+  shift.on = true;
+  const P = [
+      [x0, y0],
+      [x0, 50],
+      [x, 50],
+      [x, y],
+    ].map(([a, b]) => ({ left: a + '%', top: b + '%' })),
+    L = [28, Math.abs(x - x0) * 1.6, 28],
+    S = L[0] + L[1] + L[2]; // колко е дълга всяка част от пътя
+  P[1].offset = L[0] / S;
+  P[2].offset = (L[0] + L[1]) / S;
+  const a = k.animate(P, { duration: 200 + S, easing: 'cubic-bezier(.5, .1, .3, 1)', fill: 'forwards' }),
+    end = () => {
+      if (!shift.on) return;
+      shift.on = false;
+      if (go.n === v) then();
+    };
+  setTimeout(
+    () => {
+      if (shift.on) k.textContent = n;
+    },
+    150 + S * 0.6,
+  );
+  a.onfinish = end;
+  setTimeout(end, 700); // ако браузърът е спрял движението
+}
+$('h-solo').onclick = () => shift(5, () => solo());
+$('h-garage').onclick = () => shift(3, () => garage('home'));
+$('h-settings').onclick = () => shift(2, () => settings());
+$('h-duo').onclick = () => shift(4, () => friends.open());
+$('h-task').onclick = $('h-day').onclick = () => shift(1, () => dayCard.go());
 for (const b of document.querySelectorAll('.back'))
   b.onclick = () => {
     snd.tick();
@@ -782,6 +814,20 @@ function settings() {
     );
   rows.push(
     row(
+      t('Призрак'),
+      t('Прозрачна кола повтаря най-доброто ти каране на трасето.'),
+      seg(
+        [
+          [true, t('Пуснат')],
+          [false, t('Спрян')],
+        ],
+        o.ghost !== false,
+        v => put('ghost', v),
+      ),
+    ),
+  );
+  rows.push(
+    row(
       t('Звук'),
       '',
       seg(
@@ -913,7 +959,7 @@ async function adminUi(msg = '') {
       settings();
     });
     const list = [
-      el('p', '', t('Всичко е отключено: колите, боята, джантите, лентите, стикерите и частите. Остава твое и след изхода.')),
+      el('p', '', t('Всичко е отключено: колите, трасетата, боята, джантите, лентите, стикерите и частите. Остава твое и след изхода.')),
       row(t('Монети'), '', coins),
       row(t('Скорост|кадри'), t('Кадри в секунда и колко тежи картината, по време на каране.'), fps),
     ];
@@ -1104,6 +1150,9 @@ async function prepare(st, make, sub, need = []) {
   return true;
 }
 
+// Призракът се вижда, когато караш сам за време, не в купите
+const ghost = (st, c) =>
+  c || save.opt.ghost === false || (st.mode !== 'laps' && st.mode !== 'race') ? null : readGhost(st.id, (paths[st.id] ||= makePath(st)).n);
 async function start() {
   const o = save.opt,
     c = o.mode === 'cup' ? cupOf(o.stage.cup) : null,
@@ -1126,6 +1175,7 @@ async function start() {
           pace: q?.pace,
           cars: c?.cars,
           time: o.time,
+          ghost: ghost(st, c),
         }),
       c && t('{0}, трасе {1} от {2}', t(c.name), q.i + 1, c.st.length),
       c?.cars,
@@ -1369,6 +1419,14 @@ function result() {
       rec = t('Нов рекорд');
       save.rec[id] = { ...old, time: r.time };
     }
+    const g = play.spirit || readGhost(id, play.P.n);
+    if (r.time && (!g || r.time < g.time)) keepGhost(id, play.P.n, r.time, save.car, tuneOf(save.car), play.tape);
+    if (play.spirit) {
+      const d = r.time - g.time;
+      rec = [rec, d < 0 ? t('{0} сек пред призрака', dec((-d).toFixed(2))) : t('{0} сек след призрака', dec(d.toFixed(2)))]
+        .filter(Boolean)
+        .join('. ');
+    }
     if (r.lap && (!old.lap || r.lap < old.lap)) save.rec[id] = { ...(save.rec[id] || old), lap: r.lap };
     const l = el('ol');
     if (C) {
@@ -1553,7 +1611,7 @@ function draw(dt, now) {
     R.render(play.S.scene, c);
   } else {
     const rem = parseFloat(document.documentElement.style.fontSize),
-      where = mode === 'garage' ? -12.5 * rem : mode === 'home' ? W * 0.2 : 0;
+      where = mode === 'garage' ? -12.5 * rem : mode === 'home' ? W * 0.265 : 0;
     plaza.frame(dt, W, H, where, calm, now, mode === 'garage' ? 'garage' : 'home');
   }
 }
@@ -1594,8 +1652,8 @@ function loop(now) {
       };
     [fleet] = await Promise.all([
       loadFleet('data/cars.txt', f => bar(two ? f * 0.64 : f)),
-      ...['italic 900 40px SofiaX', '700 40px SofiaX', '500 16px SofiaC'].map(f =>
-        Promise.race([document.fonts.load(f, 'Мегдан Megdan 29'), new Promise(r => setTimeout(r, 6000))]).catch(() => {}),
+      ...['800 40px Tektur', '800 40px SofiaX', '700 40px SofiaX', '500 16px SofiaC', 'italic 900 40px SofiaX'].map(f =>
+        Promise.race([document.fonts.load(f, 'Пети ход Peti Hod 29'), new Promise(r => setTimeout(r, 6000))]).catch(() => {}),
       ), // и без шрифтове се играе
     ]);
     if (two) await allCars(f => bar(0.64 + f * 0.36));

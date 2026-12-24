@@ -5,6 +5,7 @@ import { drive, rubber } from './ai.js';
 import { makeCar, carOf, CARS, rivalsFor, at } from './cars.js';
 import { STEP } from './track.js';
 import { shade, beam, glow, tag, makeDust, makeSkid } from './fx.js';
+import { Spirit, Tape } from './spirit.js';
 import { Traffic } from './traffic.js';
 import { Ghost, pack } from './net.js';
 import { eyeOf, hoodOf } from './cabin.js';
@@ -124,6 +125,9 @@ export class Play {
     this.racers = this.cars.map(k => k.r);
     this.voices = [];
     this.watch = new Watch(this); // мисии и задача за деня
+    if (this.traffic || this.slide || this.learn) return;
+    this.tape = new Tape(); // карането се записва: ако е рекорд, следващия път ще е призрак
+    if (o.ghost) this.spirit = new Spirit(G.fleet, S, o.ghost, o.car);
   }
 
   add(id, slot, o) {
@@ -213,6 +217,7 @@ export class Play {
       me.inp.k = i.k;
     }
 
+    if (go && this.tape && !me.done) this.tape.add(me);
     for (const k of this.cars) {
       const r = k.r;
       if (k.ghost) {
@@ -363,7 +368,7 @@ export class Play {
 
   finish(k, t) {
     const m = k.r;
-    m.done = t;
+    m.done = t || 0.01;
     m.ghost = 1e9;
     m.park = this.count;
     k.place = ++this.count;
@@ -596,6 +601,7 @@ export class Play {
     }
     if (this.P.loop && this.me.r.s > this.P.loop + 260) this.back(this.P.loop);
     this.pose(dt, this.acc / DT);
+    this.spirit?.step(this.t, this.me.pos);
     this.S.update(this.t + 10);
     this.chase(dt, now);
     this.S.view(this.camera);
@@ -966,6 +972,7 @@ export class Play {
     this.quiet();
     this.traffic?.dispose();
     this.glow?.dispose();
+    this.spirit?.dispose();
     for (const k of this.cars) {
       k.tag?.material.map.dispose();
       k.tag?.material.dispose();
