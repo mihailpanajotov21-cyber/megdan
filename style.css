@@ -220,7 +220,7 @@ textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: 
 #r-near { margin-top: .3rem; height: 2.9rem; } /* под поредицата, настрани от пътя */
 #r-near div { animation: near .9s ease-out forwards; }
 #r-near b { display: block; font: 800 1.75rem/1 var(--x); color: #ffd98a; } #r-near .gate { animation-duration: 1.3s; } #r-near .gate b { color: #74f297; } #r-near div { text-shadow: 0 .05rem .4rem rgba(24, 6, 12, .9); }
-#r-near span { font: 600 1.08rem/1.1 var(--x); white-space: nowrap; } .beside #r-near { position: absolute; left: 9.4rem; bottom: -.5rem; margin: 0; }
+#r-near span { font: 600 1.08rem/1.1 var(--x); white-space: nowrap; } .beside #r-near { position: absolute; left: var(--by, 9.4rem); bottom: -.5rem; margin: 0; } .high #r-cb { position: absolute; left: 9.4rem; top: 2.1rem; margin: 0; } .high #r-near { bottom: auto; top: 4.9rem; }
 @keyframes near { from { opacity: 0; } 14% { opacity: 1; } 75% { opacity: 1; } to { opacity: 0; } }
 #r-hint { left: 50%; transform: translateX(-50%) skewX(0deg); top: calc(var(--st) + .6rem); width: 25rem; max-width: 46%; text-align: center; padding: .45rem 1rem .55rem; background: var(--glass); font-size: 1.12rem; line-height: 1.25; }
 #r-hint { white-space: pre-line; } #r-hint b { display: block; font: 700 1.35rem/1.1 var(--x); } #r-hint.gold b { color: #ffd98a; }

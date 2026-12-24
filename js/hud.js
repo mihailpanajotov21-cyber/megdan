@@ -159,6 +159,8 @@ export class Hud {
     // точките от разминаване са под поредицата, а ако фаровете са точно там, застават до нея
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     e.race.classList.toggle('beside', !!this.input.road && this.input.q.st + rem * 11.3 > z.flash.y); // 11,3rem: дотам стига надписът под поредицата
+    e.race.classList.toggle('high', !!this.input.road && this.input.q.st + rem * 8.1 > z.flash.y); // а при волан и най-големи бутони мястото не стига и за поредицата
+    e.near.style.setProperty('--by', Math.max(9.4 * rem, z.flash.x + z.flash.w + 8 - this.input.q.sl - 1.2 * rem) + 'px');
     // скоростта стои между завиването и спирачката, а ако там е тясно, се смалява
     const from = e.arr.hidden ? (e.whl.hidden ? (e.flash.hidden ? 0 : z.flash.x + z.flash.w) : z.wheel.x + z.wheel.r) : z.arrows.x + z.arrows.w,
       room = z.brake.x - from - 12,
