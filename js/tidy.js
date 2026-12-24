@@ -38,6 +38,7 @@ export function tidy() {
   for (const k of ['tune', 'own', 'up', 'rec', 'cup', 'cups']) if (!obj(save[k])) save[k] = {};
   if (!obj(save.jobs)) save.jobs = { n: 0, last: '', list: [], top: {} };
   if (!Array.isArray(save.adm)) save.adm = [];
+  save.learn = save.learn ? 1 : 0;
   if (!obj(save.day)) save.day = { no: 0, n: 0 };
   save.slip = { no: int(save.slip?.no, 0, 1e9, 0), n: int(save.slip?.n, 0, SLIDE_CAP, 0) };
   save.cars = [...new Set([...free, ...(Array.isArray(save.cars) ? save.cars : obj(save.cars) ? Object.values(save.cars) : [])])].filter(carOf);

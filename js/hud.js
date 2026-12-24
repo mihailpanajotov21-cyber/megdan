@@ -163,11 +163,13 @@ export class Hud {
     this.set('msg', '');
     this.set('big', '');
     this.until = 0;
+    this.teach();
     this.note(hint || '', 7);
     this.e.race.classList.remove('fin');
     this.e.race.classList.toggle('road', (this.input.road = !!play.traffic));
     this.e.near.replaceChildren();
     this.e.race.classList.toggle('slip', !!play.slide);
+    this.e.race.classList.toggle('learn', !!play.learn);
     this.e.jobs.hidden = !play.traffic;
     this.drawer(false);
     this.e.cb.classList.remove('on');
@@ -217,6 +219,15 @@ export class Hud {
         tr('Задачата за деня е готова: +{0}', money(a.coins)),
       );
     else this.note(tr('Следва: {0}', a.next), T, tr('Мисията е готова: +{0}', money(a.coins)));
+  }
+
+  // Обучението: какво да се натисне сега; светят нужните бутони
+  teach(text = '', i, n, look = []) {
+    this.note(text, 1e9, text ? tr('Стъпка {0} от {1}', i, n) : '');
+    for (const k of ['gas', 'brk', 'both', 'arr', 'whl', 'boost']) this.e[k].classList.toggle('look', look.includes(k));
+  }
+  taught(part) {
+    this.e.hint.style.setProperty('--v', part.toFixed(2));
   }
 
   say(t, d = 1.1) {

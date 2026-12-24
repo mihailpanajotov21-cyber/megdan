@@ -430,12 +430,9 @@ const lin = h => {
   return [c.r, c.g, c.b].map(x => Math.round(255 * Math.pow(x, 1 / 2.2)));
 };
 
-// Зад фаровете на Донка калникът е тънък и на места се вижда вътрешната му стена като черни точки.
-// Върховете от вътрешната стена, които стърчат навън, се качват върху боята.
-function pits(ic, p, q, at) {
-  const { X, Y, Z, u, v, ao } = p,
-    to = new Map();
-  const nor = i => {
+const normals =
+  ({ u, v }, q) =>
+  i => {
     let x = u[i] / q,
       y = v[i] / q;
     const z = 1 - Math.abs(x) - Math.abs(y);
@@ -447,6 +444,38 @@ function pits(ic, p, q, at) {
     const l = Math.hypot(x, y, z);
     return [x / l, y / l, z / l];
   };
+// При Нощна смяна през фугите до фаровете прозира тъмната вътрешна стена: там тя взима цвета и светлината на боята над нея
+function sink(p, q, at) {
+  const { u, v, ao } = p,
+    nor = normals(p, q),
+    out = [];
+  const inn = i => {
+    const [x, y, z] = at(i);
+    return Math.abs(x) > 0.2 && Math.abs(x) < 0.9 && y > 0.2 && y < 0.72 && z > 1.4 && z < 2.5;
+  };
+  for (let i = 0; i < p.n; i++) if (ao[i] > 200 && inn(i)) out.push([at(i), nor(i), i]);
+  for (let i = 0; i < p.n; i++) {
+    if (ao[i] > 200 || !inn(i)) continue;
+    const a = at(i),
+      n = nor(i);
+    let d = 0.06,
+      b = -1;
+    for (const [e, m, j] of out) {
+      const g = Math.hypot(e[0] - a[0], e[1] - a[1], e[2] - a[2]);
+      if (g < d && m[0] * n[0] + m[1] * n[1] + m[2] * n[2] < 0) {
+        d = g;
+        b = j;
+      }
+    }
+    if (b >= 0) for (const t of [u, v, ao]) t[i] = t[b];
+  }
+}
+// Зад фаровете на Донка калникът е тънък и на места се вижда вътрешната му стена като черни точки.
+// Върховете от вътрешната стена, които стърчат навън, се качват върху боята.
+function pits(ic, p, q, at) {
+  const { X, Y, Z, ao, u, v } = p,
+    to = new Map(),
+    nor = normals(p, q);
   for (let i = 0; i < ic.length; i += 3) {
     const [x, y, z] = at(ic[i]);
     if (Math.abs(x) < 0.55 || y < 0.33 || y > 0.78 || z < 1.38 || z > 1.85) continue;
@@ -510,6 +539,8 @@ function decode(H, c) {
     }
     if (c.id === 'donka' && m.m.startsWith('paint'))
       pits(ic, { X, Y, Z, u, v, ao }, q, i => [(X[i] + m.c[0]) * H.step, (Y[i] + m.c[1]) * H.step, (Z[i] + m.c[2]) * H.step]);
+    if (c.id === 'smyana' && m.m.startsWith('paint'))
+      sink({ X, Y, Z, u, v, ao, n }, q, i => [(X[i] + m.c[0]) * H.step, (Y[i] + m.c[1]) * H.step, (Z[i] + m.c[2]) * H.step]);
     const kind =
       m.m === 'glass' || m.m === 'lens'
         ? 'glass'

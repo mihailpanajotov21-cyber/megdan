@@ -9,6 +9,7 @@ import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { online } from './online.js';
 import { TIMES, SLIDE_CAP } from './slide.js';
+import { LEARN_COINS } from './lesson.js';
 import { Plaza, GarageUI, unlock } from './garage.js';
 import { t, dec, isEn, auto, bind, setLang } from './lang.js';
 import {
@@ -194,6 +195,7 @@ function home() {
   look();
   purses();
   dayCard();
+  $('h-learn').hidden = !!save.learn || save.races > 5;
   plaza.show(save.car, tuneOf(save.car));
   plaza.face(-0.75);
   go('home');
@@ -666,6 +668,10 @@ addEventListener('beforeinstallprompt', e => {
   putInstall(e);
 });
 addEventListener('appinstalled', () => putInstall(null));
+$('h-learn').onclick = () => {
+  snd.tick();
+  lesson();
+};
 $('h-install').onclick = () => {
   snd.tick();
   doInstall();
@@ -803,6 +809,17 @@ function settings() {
       ),
     ),
   );
+  if (!live)
+    rows.push(
+      row(
+        t('Обучение'),
+        t('Газ, завиване, спиране, плъзгане и вихър, за около минута.'),
+        btn('bt', t('Пусни'), () => {
+          snd.tick();
+          lesson();
+        }),
+      ),
+    );
   if (!live)
     rows.push(
       row(
@@ -1095,6 +1112,32 @@ async function start() {
   go('race');
   last = performance.now();
 }
+// Краткото обучение
+async function lesson() {
+  cup = null;
+  full();
+  if (
+    !(await prepare(
+      stageOf('letishte'),
+      S =>
+        new Play(ctx(), S, {
+          car: save.car,
+          tune: tuneOf(save.car),
+          up: upOf(save.car),
+          rivals: 0,
+          lvl: 0,
+          view: save.opt.view,
+          learn: touched ? 'touch' : 'keys',
+        }),
+      t('Как се играе'),
+    ))
+  )
+    return;
+  input.clear();
+  hud.open(play);
+  go('race');
+  last = performance.now();
+}
 let away = home; // накъде води „Откажи“ от екрана за изчакване
 let busy = null; // докато материалите се компилират, трасето не бива да се изхвърля
 function end() {
@@ -1159,7 +1202,7 @@ $('p-set').onclick = () => {
 };
 $('p-again').onclick = () => {
   snd.tick();
-  start();
+  play?.learn ? lesson() : start();
 };
 $('p-home').onclick = () => {
   snd.tick();
@@ -1195,14 +1238,30 @@ function result() {
     C = cup,
     had = play.paid; // had: онлайн резултатът вече е на екрана и само се допълва
   let from = 0; // колко от монетите са от купата
-  if (!r.traffic && !r.net && !r.slide) play.watch.finish(r.place, r.rows.length - 1);
+  if (!r.traffic && !r.net && !r.slide && !r.learn) play.watch.finish(r.place, r.rows.length - 1);
   if (r.net && !r.time) play.halt();
   play.quiet();
   input.clear();
   box.replaceChildren();
   box.className = '';
   let rec = '';
-  if (r.traffic) {
+  if (r.learn) {
+    r.coins = save.learn ? 0 : LEARN_COINS;
+    save.learn = 1;
+    box.append(el('h2', '', t('Вече можеш')));
+    const f = el('div', 'facts tips');
+    for (const [a, b] of [
+      [t('Сам'), t('Всяко каране носи монети, купите най-много.')],
+      [t('Гараж'), t('С монетите купуваш коли, боя и части.')],
+      [t('С приятели'), t('До петима в стая с код или линк.')],
+      [t('Всеки ден'), t('Има задача за 500 монети.')],
+    ]) {
+      const d = el('div');
+      d.append(el('b', '', a), el('span', '', b));
+      f.append(d);
+    }
+    box.append(f);
+  } else if (r.traffic) {
     const best = r.score > (old.score || 0),
       km = m => dec((m / 1000).toFixed(1));
     if (best) save.rec[id] = { ...old, score: r.score };
@@ -1308,7 +1367,7 @@ function result() {
     box.append(l);
     rec = [rec, r.lap ? t('Най-бърза обиколка {0}', clock(r.lap, 2)) : t('Най-много {0} км/ч', r.top)].filter(Boolean).join('. ');
   }
-  const alone = !r.traffic && !r.net && !r.slide && r.rows.length === 1,
+  const alone = !r.traffic && !r.net && !r.slide && !r.learn && r.rows.length === 1,
     coins = (alone ? 60 : r.coins) + from; // сам на пистата не печели от място
   save.coins += coins - (had || 0);
   play.paid = coins;
@@ -1334,7 +1393,14 @@ function result() {
   const w = el('p', 'won');
   w.append(el('i', 'coin'), '+' + money(coins + plus), el('small', '', from ? t('{0} от купата', money(from)) : rec));
   const p = el('div', 'trio');
-  if (r.net) {
+  if (r.learn) {
+    if (!r.coins) w.hidden = true;
+    p.append(
+      btn('go white', t('Карай'), () => solo()),
+      btn('bt', t('Гараж'), () => garage('home')),
+      btn('bt', t('Начало'), () => home()),
+    );
+  } else if (r.net) {
     p.append(...friends.buttons());
   } else
     p.append(

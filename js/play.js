@@ -10,6 +10,7 @@ import { Ghost, pack } from './net.js';
 import { eyeOf, hoodOf } from './cabin.js';
 import { Watch } from './goals.js';
 import { Slide, slideCoins } from './slide.js';
+import { Lesson } from './lesson.js';
 import { t as tr } from './lang.js';
 
 export const VIEWS = ['Отзад близо', 'Отзад отдалече', 'От капака', 'От шофьорското място', 'От небето'];
@@ -51,9 +52,10 @@ export class Play {
     this.P = S.P;
     this.traffic = S.cfg.mode === 'traffic' ? new Traffic(S) : null;
     this.slide = S.cfg.mode === 'drift' ? new Slide(o.time || 120) : null;
-    this.laps = S.P.closed ? S.cfg.laps : 0;
+    this.learn = o.learn ? new Lesson(o.learn === 'keys') : null;
+    this.laps = S.P.closed && !this.learn ? S.cfg.laps : 0;
     this.line = S.P.line * STEP;
-    this.goal = this.traffic || this.slide ? Infinity : S.P.closed ? this.line + this.laps * S.P.len : S.P.end * STEP;
+    this.goal = this.traffic || this.slide || this.learn ? Infinity : S.P.closed ? this.line + this.laps * S.P.len : S.P.end * STEP;
     this.t = this.traffic ? -1.4 : -3.7;
     this.acc = 0;
     this.n = 0;
@@ -275,6 +277,7 @@ export class Play {
     if (this.watch && go && me.dr && me.sp > 11 && !me.done) this.watch.s.drift += dt;
 
     if (this.slide && go && !me.done) this.skate(dt, me);
+    if (this.learn && go && !me.done) this.teach(dt, me);
 
     for (const k of this.cars) {
       const m = k.r;
@@ -312,6 +315,24 @@ export class Play {
     }
   }
 
+  // Обучението: показва стъпката и чака да я направиш
+  teach(dt, me) {
+    const L = this.learn,
+      { hud, snd } = this.G,
+      e = L.step(dt, me);
+    if (e === 'step') hud.teach(L.text(), L.i + 1, L.n, L.now.look);
+    else if (e === 'ok') {
+      hud.teach();
+      hud.say(tr('Точно така!'), 0.9);
+      snd.pick();
+    } else if (e === 'end') {
+      me.done = this.t;
+      this.over = 1.4;
+      hud.finish(0, tr('Готово!'));
+      snd.coins();
+    }
+    if (L.now && !L.ok) hud.taught(L.part);
+  }
   // Нивото за плъзгане: точките и времето
   skate(dt, me) {
     const L = this.slide,
@@ -852,6 +873,7 @@ export class Play {
 
   // Какво се показва накрая
   result() {
+    if (this.learn) return { learn: true, coins: 0 };
     if (this.slide) {
       const L = this.slide;
       if (L.sum) L.close('bank', 1);
