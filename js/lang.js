@@ -302,8 +302,8 @@ const EN = {
   'Обратно на пътя': 'Back on the road',
   'Финал!': 'Finish!',
   'Точен старт': 'Perfect start',
-  'Дръж „Плъзгане“ и стрелката навътре: колата минава завоя, без да пускаш газта.':
-    'Hold “Drift” and the arrow into the corner: the car goes round without lifting off the gas.',
+  'Дръж „Плъзгане“ и завий навътре: колата минава завоя, без да пускаш газта.':
+    'Hold “Drift” and steer into the corner: the car goes round without lifting off the gas.',
   'Вихрушките по пътя пълнят вихъра. Плъзгането също.': 'Whirlwinds on the road fill your Vortex. So does drifting.',
   'Натисни газта точно на „Давай!“ и тръгваш първи.': 'Press the gas right on “Go!” to launch ahead.',
   'Залепи се зад друга кола: въздушната струя те дърпа и пълни вихъра.':
@@ -324,8 +324,8 @@ const EN = {
     'Along the edge of the road you get half as much again. Hitting the wall costs half the streak.',
   'Днес: {0} от {1} монети': 'Today: {0} of {1} coins',
   'Днес взе всичките {0} монети. Утре пак.': 'You took all {0} coins today. Back tomorrow.',
-  'Дръж газта и стрелката: колата тръгва настрани. Другата стрелка я прехвърля, без да прекъсва. Близо до ръба точките са повече.':
-    'Hold the gas and an arrow: the car goes sideways. The other arrow swings it over without a break. Near the edge you score more.',
+  'Дръж газта и завий: колата тръгва настрани. Завий обратно и се прехвърля, без да прекъсва. Близо до ръба точките са повече.':
+    'Hold the gas and steer: the car goes sideways. Steer the other way and it swings over without a break. Near the edge you score more.',
   'Най-добра серия': 'Best streak',
   'Най-дълга серия': 'Longest streak',
   '{0} сек': '{0} s',
@@ -343,7 +343,7 @@ const EN = {
   'Дръж газта.': 'Hold the gas.',
   'Завий малко наляво, после надясно.': 'Steer a little left, then right.',
   'Сега спри със спирачката.': 'Now slow down with the brake.',
-  'В завоя дръж „Плъзгане“ и стрелката навътре.': 'In a corner hold “Drift” and the arrow into the bend.',
+  'В завоя дръж „Плъзгане“ и завий навътре.': 'In a corner hold “Drift” and steer into the bend.',
   'Плъзгането пълни вихъра. Пусни го!': 'Drifting fills the Vortex. Fire it!',
   'Клавиши: {0}': 'Keys: {0}',
   'Стъпка {0} от {1}': 'Step {0} of {1}',
@@ -478,7 +478,9 @@ const EN = {
   '{0} избира трасето и пуска старта.': '{0} picks the track and starts the race.',
   'Колите са равни.': 'The cars are equal.',
   'По-скъпата кола е по-бърза.': 'The pricier car is faster.',
-  'Някой е със стара версия. Нека затвори играта и пак да я отвори.': 'Someone has an old version. Ask them to close the game and open it again.',
+  'Който е със стара версия, няма да кара. Нека затвори играта и пак да я отвори.':
+    'Anyone with an old version will not race. Ask them to close the game and open it again.',
+  'Другите още карат. Старт може, щом свършат.': 'The others are still racing. You can start when they finish.',
   'Другите карат. Влизаш в следващото състезание.': 'The others are racing. You join the next race.',
   'Чакам другите да заредят.': 'Waiting for the others to load.',
   'Другите карат, играта не спира.': 'The others are still driving, the game does not stop.',

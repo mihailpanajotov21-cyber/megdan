@@ -117,6 +117,17 @@ export function drive(m, cars, lvl, dt, me) {
       busy = true;
     }
   }
+  // стои зад спряла кола (някой не е тръгнал на старта): след малко минава покрай нея, без да се закача
+  A.jam = busy && m.sp < 3 && follow < 3 && m.t > 1 ? (A.jam || 0) + dt : 0;
+  if (A.jam > 0.7) {
+    A.jam = 0;
+    A.free = 2.5;
+    m.ghost = Math.max(m.ghost || 0, 2.5);
+  }
+  if (A.free > 0) {
+    A.free -= dt;
+    follow = 200;
+  }
   // вихрушка наблизо
   if (lvl > 0 && !busy && m.boost < 0.75)
     for (const t of m.st.things || []) {

@@ -12,6 +12,7 @@ import { WebSocketServer } from 'ws';
 const PORT = process.env.PORT || 8787;
 const ALLOW = (process.env.ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean); // празно: всички адреси
 const SEATS = 5, MAX_ROOMS = 400, MAX_MSG = 4096, MAX_RATE = 80; // съобщения в секунда от един човек
+const MAX_SAME = 40; // телефони от един адрес, за да не напълни един компютър всички стаи
 const rooms = new Map(); // код -> { men: [човек или null], host: място }
 
 function newCode() {
@@ -47,13 +48,19 @@ const server = http.createServer((q, r) => {
 });
 const wss = new WebSocketServer({ server, maxPayload: MAX_MSG, verifyClient: ({ origin }) => !ALLOW.length || ALLOW.includes(origin) });
 
-wss.on('connection', ws => {
+const from = new Map(); // адрес -> колко връзки има
+
+wss.on('connection', (ws, q) => {
+  const ip = String(q.headers['cf-connecting-ip'] || q.headers['x-forwarded-for'] || q.socket.remoteAddress).split(',')[0].trim(), n = (from.get(ip) || 0) + 1;
+  from.set(ip, n);
+  ws.on('error', () => {});
+  ws.on('close', () => { const k = from.get(ip) - 1; k > 0 ? from.set(ip, k) : from.delete(ip); });
+  if (n > MAX_SAME) return ws.close();
   ws.alive = true;
   ws.code = null;
   ws.n = 0;
   ws.tries = 0;
   ws.on('pong', () => { ws.alive = true; });
-  ws.on('error', () => {});
   ws.on('close', () => leave(ws, true));
   ws.on('message', (data, bin) => {
     ws.alive = true;
@@ -86,5 +93,5 @@ wss.on('connection', ws => {
 });
 
 setInterval(() => { for (const ws of wss.clients) ws.n = 0; }, 1000);
-setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 10000);
+setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 5000); // изчезналият телефон освобождава мястото си до 10 секунди
 server.listen(PORT, () => console.log('Мегдан слуша на порт', PORT));

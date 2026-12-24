@@ -169,7 +169,7 @@ export class Input {
     for (const p of this.ptr.values()) {
       if (!p.on) {
         // стъпва върху педал или стрелка; горе и в средата няма нищо, там пръстът не пипа колата
-        p.left = p.x < W * 0.46;
+        p.left = p.x < Math.max(W * 0.46, (z.arrows.x + z.arrows.w + z.brake.x) / 2); // при големи бутони на малък екран стрелките стигат зад средата
         if (
           p.left
             ? p.y < (this.road && p.x < f.x + f.w ? f.y - 34 * u : H * 0.28)

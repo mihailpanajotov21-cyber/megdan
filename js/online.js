@@ -9,11 +9,12 @@ import { t } from './lang.js';
 
 export const DUO = STAGES.filter(s => s.mode === 'laps' || s.mode === 'race');
 export const SEATS = 5;
-const VER = 5; // версия на уговорката между телефоните: с различна не могат да се карат заедно
+const VER = 6; // версия на уговорката между телефоните: с различна не могат да се карат заедно
 const NONET = 'Няма връзка със сървъра. Провери интернета и пробвай пак.';
 const RULES = { eq: 'Равни', real: 'Истински' }; // равни: всички коли са с класа на най-бързата, частите не важат
 const BOTS = ['Без|места', 'Неделни шофьори', 'Таксиджии', 'Рали пилоти']; // кой заема празните места
 const LATE = 30000; // след толкова домакинът може да пусне ново състезание, макар че някой още кара
+const MUTE = 5000; // който не се представи дотогава, е със стара версия
 
 // A: помощните функции на екраните от main.js
 export function online(A) {
@@ -22,8 +23,11 @@ export function online(A) {
     room = null,
     asked = 0,
     last = '';
-  // room: { code, you, host, men: Map място -> { name, car, tune, v }, set: { stage, rule, bots }, run: състезанието, on: кара ли се }
-  // run: { no, grid, ready, at, still: кои хора още карат, till }
+  // room: { code, you, host, men: Map място -> { name, car, tune, v }, at: кога е дошъл всеки, set: { stage, rule, bots }, run: състезанието, on: кара ли се }
+  // run: { no, me: заредил съм, ready: кои са заредили, in: кои са в състезанието, still: кои още карат, till: докога се чакат,
+  //   boss: този от каращите, чийто телефон кара компютърните съперници и дава старта; term: колко пъти се е сменял,
+  //   at и by: „Давай!“ по часовника на този, който го е дал; zero: същото по моя часовник }
+  // Домакинът избира в стаята, но може и да не кара (дошъл е по-късно), затова boss е отделно
 
   async function info() {
     const q = new URLSearchParams(location.search).get('server');
@@ -232,11 +236,14 @@ export function online(A) {
     if (e === 'full') return open(t('Сървърът е пълен. Пробвай след малко.'));
     if (e === 'room') {
       const o = save.opt;
+      const men = d.men.filter(i => i !== d.you),
+        now = performance.now();
       room = {
         code: d.code,
         you: d.you,
         host: d.host,
-        men: new Map(d.men.filter(i => i !== d.you).map(i => [i, null])),
+        men: new Map(men.map(i => [i, null])),
+        at: new Map(men.map(i => [i, now])),
         set: { stage: DUO.some(s => s.id === o.duo) ? o.duo : DUO[0].id, rule: o.rule, bots: o.bots },
         run: null,
         on: false,
@@ -246,6 +253,7 @@ export function online(A) {
       net.send('hi', hi());
       net.sync();
       snd.coins();
+      setTimeout(again, MUTE + 100);
       return lobby();
     }
     if (e === 'lost') {
@@ -259,29 +267,35 @@ export function online(A) {
     if (!room) return;
     if (e === 'come') {
       room.men.set(d.id, null);
+      room.at.set(d.id, performance.now());
+      setTimeout(again, MUTE + 100);
       net.to(d.id, 'hi', hi());
-      if (isHost()) net.to(d.id, 'set', { ...room.set, on: room.on });
+      if (isHost()) net.to(d.id, 'set', { ...room.set, on: room.on, run: free() ? undefined : { no: room.run.no, still: [...room.run.still] } });
       snd.tick();
       return again();
     }
     if (e === 'gone') {
       const who = nameOf(d.id),
         why = d.lost ? t('{0} изгуби връзка.', who) : t('{0} излезе.', who),
-        was = room.host;
+        R = room.run;
       room.men.delete(d.id);
+      const same = room.host === d.host;
       room.host = d.host;
-      net.follow(d.host, room.you);
-      if (was !== d.host && d.host !== room.you) net.sync();
-      const R = room.run;
-      R?.still.delete(d.id);
-      R?.ready.delete(d.id);
-      if (A.play?.net) {
-        if (was !== d.host && isHost()) A.play.adopt();
-        A.play.left(d.id, why, !!d.lost);
-        if (A.mode === 'wait') {
-          if (was !== d.host && R?.me) ready();
-          else fire();
+      if (!same && (!R?.in.has(room.you) || R.at)) {
+        net.follow(d.host, room.you);
+        net.sync();
+      }
+      if (R) {
+        R.still.delete(d.id);
+        R.ready.delete(d.id);
+        const was = R.in.delete(d.id) && d.id === R.boss && R.in.size;
+        if (was) {
+          R.term++;
+          R.boss = Math.min(...R.in);
         }
+        if (A.play?.o.run === R) A.play.left(d.id, why, !!d.lost);
+        if (was) turn();
+        else fire();
       }
       if (A.mode === 'result') A.result();
       return again();
@@ -294,11 +308,36 @@ export function online(A) {
       if (fresh && A.mode === 'duo') snd.tick();
       return again();
     }
+    const R = room.run,
+      on = R && A.play?.o.run === R; // on: състезанието вече е на екрана
     if (k === 'ready') {
-      const R = room.run;
       if (R && v === R.no) {
         R.ready.add(from);
         fire();
+      }
+      return;
+    }
+    if (k === 'go') {
+      // „Давай!“; ако са двама, важи по-новият
+      if (!R || v?.no !== R.no || !Number.isFinite(v.at) || !obey(from, v.term) || (R.at && R.by === from)) return;
+      R.at = v.at;
+      R.by = from;
+      R.zero = net.peer === from && net.best < 1e8 ? net.toMine(v.at) : undefined;
+      return launch();
+    }
+    if (k === 'b') {
+      if (R && Array.isArray(v) && v[0] === R.no && obey(from, v[1]) && on) A.play.hear('b', v.slice(2));
+      return;
+    }
+    if (k === 'rest') {
+      if (on && v === R.no && from === R.boss) A.play.silent = 2.05;
+      return;
+    } // излиза или телефонът му заспива: друг да поеме веднага
+    if (k === 'out') {
+      if (R && v === R.no) {
+        R.still.delete(from);
+        again();
+        if (A.mode === 'result') A.result();
       }
       return;
     }
@@ -308,28 +347,96 @@ export function online(A) {
         if (DUO.some(s => s.id === v?.stage))
           Object.assign(room.set, { stage: v.stage, rule: v.rule === 'real' ? 'real' : 'eq', bots: BOTS[v.bots] ? v.bots : 0 });
         room.on = !!v?.on;
+        if (!R && v?.run && Array.isArray(v.run.still)) {
+          room.run = {
+            ...fresh(
+              v.run.no,
+              v.run.still.filter(i => room.men.has(i)),
+            ),
+            till: performance.now() + LATE * 6,
+          };
+          setTimeout(again, LATE * 6 + 50);
+        } // дошъл съм по средата: знам кой още кара
         return again();
       }
       if (k === 'race') {
         if (DUO.some(s => s.id === v?.stage) && Array.isArray(v.grid)) race(v);
         return;
       }
-      if (k === 'go') {
-        const R = room.run;
-        if (R && v.no === R.no) {
-          R.at = v.at;
-          launch();
-        }
-        return;
+    }
+    if (k === 'f') {
+      if (!(v?.[0] > 0 && v[0] < 1e5) || (v[1] !== undefined && !(v[2] === R?.no && obey(from, v[3])))) return; // компютърен съперник: казва го само този, който го кара
+      if (v[1] === undefined) {
+        R?.still.delete(from);
+        again();
       }
     }
-    if (k === 'f' && v?.[1] === undefined) {
-      room.run?.still.delete(from);
-      again();
-    }
-    A.play?.net && A.play.hear(k, v, from);
-    if (k === 'f' && A.mode === 'result' && A.play?.net) A.result(); // финишира, докато гледам резултата
+    if (on) A.play.hear(k, v, from);
+    if (k === 'f' && A.mode === 'result' && on) A.result(); // финишира, докато гледам резултата
   }
+
+  // --- кой кара компютърните съперници ---
+  const fresh = (no, ids) => ({
+    no,
+    boss: room.host,
+    term: 0,
+    in: new Set(ids),
+    still: new Set(ids),
+    ready: new Set(),
+    at: 0,
+    me: false,
+    till: Infinity,
+  });
+  // from твърди, че е той. По-новата смяна печели, а при еднаква по-малкото място: така всички телефони стигат до един и същ
+  function obey(from, term) {
+    const R = room.run;
+    if (!R.in.has(from) || !Number.isInteger(term) || term < R.term || (term === R.term && from > R.boss)) return false;
+    R.term = term;
+    if (from !== R.boss) {
+      R.boss = from;
+      turn();
+    }
+    return true;
+  }
+  function helm() {
+    const R = room?.run,
+      me = R?.boss === room?.you;
+    if (R && A.play?.o.run === R) A.play.lead(me);
+    else if (R?.at && me) net.send('rest', R.no); // паднало се е на мен, а вече съм в стаята или още зареждам
+  }
+  function turn() {
+    // друг е: ако още не сме тръгнали, него чакаме да даде старта
+    const R = room.run,
+      boss = R.boss;
+    helm();
+    if (R.at || !R.in.has(room.you)) return;
+    net.follow(boss, room.you);
+    if (!R.me) return; // още зареждам
+    if (boss === room.you) ready();
+    else
+      net.sync(6).then(() => {
+        if (room?.run === R && R.boss === boss && !R.at) ready();
+      });
+  }
+  function claim() {
+    // boss мълчи: поемам аз
+    const R = room?.run;
+    if (!R?.in.has(room.you) || R.boss === room.you) return;
+    R.term++;
+    R.boss = room.you;
+    helm();
+    if (R.me && !R.at) {
+      R.wait = true;
+      ready();
+    }
+  }
+  const rest = () => {
+    const R = room?.run;
+    if (R && R.boss === room.you && R.at && A.play?.o.run === R) net?.send('rest', R.no);
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) rest();
+  });
   const shown = () => {
     if (A.mode === 'result') A.result();
     else if (A.mode !== 'race') {
@@ -365,7 +472,7 @@ export function online(A) {
       ids = [room.you, ...room.men.keys()].sort((a, b) => a - b),
       at = $('duo-rows').querySelector('.strip')?.scrollLeft;
     if (A.play) {
-      if (h && !free()) return A.result();
+      rest();
       A.end();
     }
     if (h && room.on && free()) {
@@ -382,14 +489,20 @@ export function online(A) {
       };
       box.append(b);
     }
-    let old = false;
+    let old = false,
+      wait = !free(),
+      n = 0; // n: колко души ще карат
     for (let i = 0; i < SEATS; i++) {
       const id = ids[i],
         me = id === room.you,
         m = me ? hi() : room.men.get(id),
         d = el(me ? 'button' : 'div', me ? 'man me' : 'man'),
         bot = id === undefined && S.bots;
-      if (m && m.v !== VER) old = true;
+      const quiet = m === null && performance.now() - room.at.get(id) > MUTE,
+        bad = quiet || (m && m.v !== VER);
+      if (bad) old = true;
+      else if (m) n++;
+      else if (m === null) wait = true;
       d.append(el('b', '', id === undefined ? (bot ? t('Компютър') : t('Свободно')) : me ? save.opt.name || t('Ти') : nameOf(id)));
       d.append(
         el(
@@ -399,10 +512,10 @@ export function online(A) {
             ? bot
               ? t(BOTS[S.bots])
               : t('чака приятел')
-            : !m
-              ? '…'
-              : m.v !== VER
-                ? t('стара версия')
+            : bad
+              ? t('стара версия')
+              : !m
+                ? '…'
                 : t(carOf(m.car).name) + (id === room.host ? ', ' + t('домакин') : ''),
         ),
       );
@@ -443,8 +556,9 @@ export function online(A) {
         ),
         b,
       );
-      b.disabled = old || (ids.length < 2 && !S.bots) || [...room.men.values()].includes(null);
-      if (old) low.prepend(el('p', '', t('Някой е със стара версия. Нека затвори играта и пак да я отвори.')));
+      b.disabled = wait || (n < 2 && !S.bots);
+      if (!free()) low.prepend(el('p', '', t('Другите още карат. Старт може, щом свършат.')));
+      else if (old) low.prepend(el('p', '', t('Който е със стара версия, няма да кара. Нека затвори играта и пак да я отвори.')));
     } else
       low.append(
         el(
@@ -473,7 +587,7 @@ export function online(A) {
   function start() {
     if (!isHost() || !free()) return;
     const S = room.set,
-      men = [room.you, ...[...room.men].filter(([, m]) => m).map(([id]) => id)],
+      men = [room.you, ...[...room.men].filter(([, m]) => m?.v === VER).map(([id]) => id)],
       car = id => (id === room.you ? save.car : room.men.get(id).car);
     const best = men.map(id => carOf(car(id))).sort((a, b) => b.cls - a.cls)[0],
       cls = S.rule === 'eq' ? best.cls : undefined,
@@ -492,41 +606,44 @@ export function online(A) {
     race(v);
   }
   async function race(v) {
-    const R = (room.run = {
-        no: v.no,
-        ready: new Set(),
-        at: 0,
-        me: false,
-        still: new Set(v.grid.filter(q => q.id !== undefined).map(q => q.id)),
-        till: Infinity,
-      }),
+    const list = v.grid.filter(q => q && typeof q === 'object').slice(0, SEATS),
       mine = () => room?.run === R;
+    const R = (room.run = fresh(
+      v.no,
+      list.map(q => q.id).filter(id => id === room.you || room.men.has(id)),
+    ));
     room.on = true;
-    const grid = v.grid.slice(0, SEATS).map(q => {
+    const grid = list.map(q => {
       if (q.id === undefined) return { bot: q.bot, car: carOf(q.car) ? q.car : CARS[0].id, cls: +q.cls || 0, name: t(NAMES[q.who] || NAMES[0]) };
       const me = q.id === room.you,
         m = me ? hi() : room.men.get(q.id) || { car: CARS[0].id, tune: {} };
       return { id: q.id, me, car: m.car, tune: m.tune, cls: v.cls, name: me ? t('Ти') : nameOf(q.id) };
     });
-    if (!grid.some(q => q.me)) return;
+    if (!grid.some(q => q.me)) return again();
+    net.follow(R.boss, room.you);
     const st = A.stageOf(v.stage);
     if (
       !(await A.prepare(
         st,
-        S => new Play(A.ctx(), S, { net, grid, host: isHost(), car: save.car, rule: v.rule, lvl: v.lvl, up: upOf(save.car), view: save.opt.view }),
+        S => new Play(A.ctx(), S, { net, grid, run: R, claim, car: save.car, rule: v.rule, lvl: v.lvl, up: upOf(save.car), view: save.opt.view }),
         '',
         grid.flatMap(q => [q.car, q.tune?.rim]),
       ))
     )
       return;
-    for (const q of grid) if (q.id !== undefined && !q.me && room && !room.men.has(q.id)) A.play.left(q.id, t('{0} излезе.', q.name)); // излязъл е, докато зареждах
+    if (!mine()) return;
+    for (const q of grid) if (q.id !== undefined && !q.me && !R.in.has(q.id)) A.play.left(q.id, t('{0} излезе.', q.name)); // излязъл е, докато зареждах
+    helm();
     $('w-t').textContent = t(st.name);
     $('w-s').textContent = t('Чакам другите да заредят.');
     $('w-b').style.transform = 'scaleX(1)';
     await net?.sync(6);
     if (!mine() || !A.play) return;
     R.me = true;
-    if (R.at) return launch(); // вече са тръгнали без мен
+    if (R.at) {
+      if (net?.peer === R.by && net.best < 1e8) R.zero = net.toMine(R.at);
+      return launch();
+    } // вече са тръгнали без мен
     ready();
     setTimeout(() => {
       if (mine()) {
@@ -534,30 +651,48 @@ export function online(A) {
         fire();
       }
     }, 25000); // който не е заредил дотогава, тръгва по-късно
+    setTimeout(
+      () => {
+        if (mine() && !R.at) claim();
+      },
+      33000 + room.you * 2000,
+    ); // и този, който дава старта, може да е заспал
   }
   function ready() {
     const R = room.run;
-    if (isHost()) {
+    if (R.boss === room.you) {
       R.ready.add(room.you);
       fire();
-    } else net.to(room.host, 'ready', R.no);
+    } else net?.to(R.boss, 'ready', R.no);
   }
   function fire() {
-    // всички са заредили: домакинът казва кога е „Давай!“
+    // всички са заредили: казвам кога е „Давай!“
     const R = room?.run;
-    if (!R || !R.me || R.at || !isHost() || (!R.wait && [...R.still].some(id => !R.ready.has(id)))) return;
-    R.at = performance.now() + 4400;
-    net.send('go', { no: R.no, at: R.at });
+    if (!R?.me || R.at || R.boss !== room.you || !net || (!R.wait && [...R.in].some(id => !R.ready.has(id)))) return;
+    R.at = R.zero = performance.now() + 4400;
+    R.by = room.you;
+    net.send('go', { no: R.no, at: R.at, term: R.term });
     launch();
   }
-  function launch() {
+  async function launch() {
     const R = room.run,
-      p = A.play;
-    if (!R.me || !p?.net) return; // още зарежда: ще тръгне, щом е готов
-    p.zero = net.toMine(R.at);
-    if (!isHost())
+      p = A.play,
+      by = R.by,
+      mine = () => room?.run === R && A.play === p && net && R.by === by,
+      fix = () => {
+        p.zero = R.zero = net.toMine(R.at);
+      };
+    if (!R.me || p?.o.run !== R) return; // още зарежда: ще тръгне, щом е готов
+    if (R.zero === undefined) {
+      net.follow(by, room.you);
+      await net.sync(6);
+      if (!mine()) return;
+      fix();
+    }
+    p.zero = R.zero;
+    if (by !== room.you && net.peer === by)
       net.sync(8).then(() => {
-        if (A.play === p && net) p.zero = net.toMine(R.at);
+        if (mine() && net.peer === by && net.best < 1e8) fix();
       }); // докато тече броенето, часовниците се сверяват още веднъж
     if (A.mode === 'wait') A.begin();
   }
@@ -565,9 +700,10 @@ export function online(A) {
   function finished() {
     const R = room?.run;
     if (!R || !R.still.delete(room.you)) return;
+    net?.send('out', R.no);
     R.till = performance.now() + LATE;
     setTimeout(() => {
-      if (room?.run === R && A.mode === 'result') A.result();
+      if (room?.run === R) A.mode === 'result' ? A.result() : again();
     }, LATE + 50);
   }
 
@@ -593,7 +729,6 @@ export function online(A) {
         lobby();
       });
     more.disabled = !h || !free();
-    back.disabled = h && !free(); // докато другите карат, компютърните съперници са на неговия телефон
     return [more, back, out];
   }
 

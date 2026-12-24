@@ -93,12 +93,19 @@ export class Net {
   } // само до един
 
   got(s) {
+    let m;
+    try {
+      m = JSON.parse(s[0] === '#' ? s.slice(2) : s);
+    } catch {
+      return;
+    } // повредено съобщение: все едно не е идвало
     if (s[0] === '#') {
+      if (!Array.isArray(m)) return;
       const from = +s[1],
-        [k, v] = JSON.parse(s.slice(2));
+        [k, v] = m;
       if (k === 'tq') return this.to(from, 'ta', [v, performance.now()]); // сверяване на часовниците
       if (k === 'ta') {
-        if (from !== this.peer) return;
+        if (from !== this.peer || !Number.isFinite(v?.[0]) || !Number.isFinite(v[1])) return;
         // по-бързият отговор е по-точен; а ако старата разлика вече е невъзможна, единият телефон е спал и часовникът му е стоял
         const now = performance.now(),
           rtt = now - v[0],
@@ -111,8 +118,7 @@ export class Net {
       }
       return this.on('msg', [k, v, from]);
     }
-    const m = JSON.parse(s);
-    if (m.t === 'pong') return;
+    if (!m?.t || m.t === 'pong') return;
     this.on(m.t, m);
   }
 
@@ -163,6 +169,7 @@ export class Ghost {
     this.age = 0;
   }
   take(p) {
+    if (!Array.isArray(p) || p.length < 12 || !p.every(q => Number.isFinite(q) && Math.abs(q) < 1e5)) return; // повредено съобщение не мести колата
     if (this.p && p[0] < this.p[0]) return;
     const a = this.p && this.at(this.last ?? p[0]);
     this.p = p;

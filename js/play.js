@@ -44,7 +44,7 @@ const V3 = THREE.Vector3,
 export class Play {
   // G: { fleet, snd, input, hud, calm, buzz }; o: { car, tune, up, rivals, lvl }
   // o.view: изглед от VIEWS; за купа o.who кои са съперниците, o.cars с какви коли и o.pace колко е бърз всеки
-  // онлайн: o.net е връзката, o.grid решетката [{ id място в стаята или bot номер, car, tune, name, cls, me }], o.host дали аз съм домакинът, o.rule: eq равни или real истински
+  // онлайн: o.net е връзката, o.grid решетката [{ id място в стаята или bot номер, car, tune, name, cls, me }], o.run състезанието в online.js, o.claim() поемам компютърните съперници, o.rule: eq равни или real истински
   constructor(G, S, o) {
     this.G = G;
     this.S = S;
@@ -91,13 +91,14 @@ export class Play {
         k.seat = q.id; // мястото на човека в стаята
         k.bot = q.bot; // поредният номер на компютърния съперник
         if (q.me) this.me = k;
-        else if (k.seat !== undefined || !o.host) k.ghost = new Ghost(k.r);
+        else k.ghost = new Ghost(k.r);
         if (k.seat !== undefined && !q.me) {
           k.tag = tag(q.name);
           S.scene.add(k.tag);
         }
       });
-      this.host = o.host; // компютърните съперници ги кара телефонът на домакина
+      this.host = false; // аз ли карам компютърните съперници: казва го lead()
+      this.silent = 0; // от колко секунди няма вест за тях
       this.bots = this.cars.filter(k => k.bot !== undefined).sort((a, b) => a.bot - b.bot);
       this.racers = this.cars.map(k => k.r);
       this.voices = [];
@@ -106,7 +107,7 @@ export class Play {
       return;
     }
     const n = this.traffic || this.slide ? 0 : o.rivals,
-      names = o.who ? o.who.map(i => NAMES[i]) : shuffle([...NAMES]);
+      names = o.who ? o.who.map(i => NAMES[i % NAMES.length]) : shuffle([...NAMES]);
     (o.cars ? o.cars.map(carOf) : rivalsFor(o.car, n, c => G.fleet.by[c.id])).forEach((c, i) =>
       this.add(c.id, i, { name: tr(names[i]), suit: SUITS[i % SUITS.length], lod: true, cls: c.cls }),
     );
@@ -179,7 +180,7 @@ export class Play {
   // Подреждане: първо финиширалите по време, после по изминат път
   order() {
     return this.cars
-      .filter(k => !k.r.out)
+      .filter(k => !k.r.out || k.r.done)
       .sort((a, b) => (a.r.done && b.r.done ? a.r.done - b.r.done : a.r.done ? -1 : b.r.done ? 1 : b.r.S - a.r.S));
   }
 
@@ -366,7 +367,7 @@ export class Play {
     m.ghost = 1e9;
     m.park = this.count;
     k.place = ++this.count;
-    if (this.net) this.net.send('f', k.me ? [t] : [t, k.bot]);
+    if (this.net) this.net.send('f', k.me ? [t] : [t, k.bot, this.o.run.no, this.o.run.term]);
     if (!k.me) return;
     if (this.net) {
       // резултатът излиза веднага, а времената на другите се дописват, когато финишират
@@ -386,9 +387,13 @@ export class Play {
   }
   // Съобщение от друг телефон; from е мястото на човека в стаята
   hear(k, v, from) {
-    if (k === 's') this.seat(from)?.ghost?.take(v);
-    else if (k === 'b') v.forEach((p, i) => this.bots[i]?.ghost?.take(p));
-    else if (k === 'v') {
+    if (k === 's') {
+      if (v?.[0] < this.t + 3) this.seat(from)?.ghost?.take(v);
+    } // по-напред от сега е закъсняло от миналото състезание
+    else if (k === 'b') {
+      this.silent = 0;
+      v.forEach((p, i) => this.bots[i]?.ghost?.take(p));
+    } else if (k === 'v') {
       const t = this.S.things[v];
       if (t?.o) {
         t.got = 8;
@@ -440,15 +445,25 @@ export class Play {
     for (const k of this.cars) if (!k.me && !k.r.done && !k.r.out) this.hide(k);
     this.empty(why, true);
   }
-  // Домакинът излезе и сега аз съм домакин: поемам компютърните съперници оттам, където са
-  adopt() {
-    this.host = true;
-    for (const k of this.bots)
-      if (!k.r.done) {
-        k.ghost = null;
-        k.r.ghost = 0;
-        k.r.ai = undefined;
-      }
+  // Поемам компютърните съперници оттам, където са, или ги предавам на друг телефон
+  lead(on) {
+    if (this.host === on) return;
+    this.host = on;
+    this.silent = 0;
+    for (const k of this.bots) {
+      if (k.r.done) continue;
+      if (on && k.ghost?.p) k.r.sp = k.ghost.p[5]; // докато е мълчал предишният, са стояли на място
+      k.ghost = on ? null : new Ghost(k.r);
+      k.r.ghost = 0;
+      k.r.ai = undefined;
+    }
+  }
+  // Който ги кара, мълчи: поема ги първият по място, а ако и той мълчи, след секунда следващият
+  listen(dt) {
+    if (this.host || !this.bots.some(k => !k.r.done)) return;
+    const { boss } = this.o.run,
+      before = this.cars.filter(k => k.seat < this.me.seat && k.seat !== boss && !k.r.out && k.ghost?.p && k.ghost.age < 1.5).length;
+    if ((this.silent += Math.min(dt, 0.1)) > 2 + before) this.o.claim();
   }
 
   // Взета вихрушка
@@ -560,11 +575,9 @@ export class Play {
         this.sent = t;
         this.net.send('s', pack(this.me.r, at));
         if (this.host && this.bots.length && (this.odd = !this.odd))
-          this.net.send(
-            'b',
-            this.bots.map(k => pack(k.r, at)),
-          );
+          this.net.send('b', [this.o.run.no, this.o.run.term, ...this.bots.map(k => pack(k.r, at))]);
       }
+      if (t > 1) this.listen(dt);
       this.acc = Math.min(this.acc + dt, 0.4);
       if (t > 4 && !this.gone && !this.me.r.done)
         for (const k of this.cars)

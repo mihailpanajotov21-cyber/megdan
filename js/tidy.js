@@ -37,6 +37,24 @@ export function tidy() {
   save.races = int(save.races, 0, 1e9, 0);
   for (const k of ['tune', 'own', 'up', 'rec', 'cup', 'cups']) if (!obj(save[k])) save[k] = {};
   if (!obj(save.jobs)) save.jobs = { n: 0, last: '', list: [], top: {} };
+  if (!obj(save.jobs.top)) save.jobs.top = {};
+  for (const c of CUPS) {
+    // най-доброто място и започнатата купа
+    const p = save.cups[c.id],
+      q = save.cup[c.id],
+      all = (v, f) => Array.isArray(v) && v.every(f);
+    if (!(Number.isInteger(p) && p >= 1 && p <= 8)) delete save.cups[c.id];
+    if (
+      q &&
+      !(
+        all(q.who, i => Number.isInteger(i) && i >= 0 && i < 99) &&
+        new Set(q.who).size === q.who.length &&
+        all(q.pts, Number.isFinite) &&
+        all(q.pace, Number.isFinite)
+      )
+    )
+      delete save.cup[c.id];
+  }
   if (!Array.isArray(save.adm)) save.adm = [];
   save.learn = save.learn ? 1 : 0;
   if (!obj(save.day)) save.day = { no: 0, n: 0 };
