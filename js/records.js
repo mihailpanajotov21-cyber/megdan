@@ -52,7 +52,7 @@ export function top(id, road) {
 // Ново каране: връща го, ако е по-бързо от досегашното
 export function beat(id, road, time, car, tune, tape) {
   const old = top(id, road),
-    q = { road, v: V, time: Math.round(time * 1000) / 1000, car, tune, d: pack64(tape.d) },
+    q = { road, v: V, time, car, tune, d: pack64(tape.d) },
     g = good(q, road);
   if (!g || (old && g.time >= old.time)) return null;
   mine.set(id, g);
