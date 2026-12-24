@@ -19,6 +19,7 @@ import {
   jobPart,
   today,
   dayDone,
+  opened,
   streak,
   WEEK,
   DAY_COINS,
@@ -30,7 +31,7 @@ import {
   slidePay,
 } from './goals.js';
 import { tidy } from './tidy.js';
-import { save, store, load, cloudSave, admin, money, tuneOf, upOf, adminKey, adminMake, adminTry } from './store.js';
+import { save, store, load, cloudSave, admin, money, can, TRACKS, buyTrack, hasTrack, tuneOf, upOf, adminKey, adminMake, adminTry } from './store.js';
 
 const $ = i => document.getElementById(i);
 const el = (t, c, x) => {
@@ -365,6 +366,15 @@ function card(s) {
     ),
   );
   b.append(s.mode === 'traffic' ? lanes(s.two) : g, tx);
+  if (!hasTrack(s.id)) {
+    // още не е купено
+    const em = tx.querySelector('em');
+    if (opened(s.id)) em.textContent = t('Днес е отворено за задачата');
+    else {
+      b.classList.add('lock');
+      em.replaceChildren(el('i', 'coin'), money(TRACKS[s.id]));
+    }
+  }
   b.setAttribute('aria-pressed', save.opt.stage[s.mode] === s.id);
   b.onclick = () => {
     save.opt.stage[s.mode] = s.id;
@@ -480,7 +490,15 @@ function solo(keep) {
   const race = o.mode === 'laps' || o.mode === 'race',
     going = o.mode === 'cup' && !!cupRun(o.stage.cup);
   $('s-new').hidden = !going;
-  $('s-go').firstChild.textContent = going ? t('Продължи|купа') : t('Карай');
+  const buy = o.mode !== 'cup' && !opened(o.stage[o.mode]) && TRACKS[o.stage[o.mode]];
+  $('s-go').firstChild.textContent = buy
+    ? can(buy)
+      ? t('Отключи за {0}', money(buy))
+      : t('Още {0} монети', money(buy - save.coins))
+    : going
+      ? t('Продължи|купа')
+      : t('Карай');
+  $('s-go').disabled = !!buy && !can(buy);
   $('s-riv').hidden = $('s-lvl').hidden = !race;
   $('s-time').hidden = o.mode !== 'drift';
   $('s-time')
@@ -532,8 +550,14 @@ $('s-car').querySelector('button').onclick = () => {
   garage('solo');
 };
 $('s-go').onclick = () => {
+  const o = save.opt,
+    id = o.stage[o.mode];
   full();
-  start();
+  if (o.mode === 'cup' || opened(id)) return start();
+  if (buyTrack(id)) {
+    snd.coins();
+    solo(true);
+  }
 };
 $('w-no').onclick = () => {
   snd.tick();
@@ -851,7 +875,10 @@ function settings() {
         }),
       ),
     );
-  const ver = document.querySelector('meta[name=version]')?.content;
+  const at = document.querySelector('meta[name=version]')?.dataset.at,
+    d = at && new Date(at),
+    z = n => String(n).padStart(2, '0'),
+    ver = d && `${z(d.getDate())}.${z(d.getMonth() + 1)}.${d.getFullYear()}, ${z(d.getHours())}:${z(d.getMinutes())}`; // по часовника на телефона
   if (ver && !live) rows.push(el('p', 'dim', t('Версия {0}', ver)));
   $('set-rows').replaceChildren(...rows);
   go('settings');
@@ -1193,18 +1220,18 @@ for (const [id, fn] of [
   }; // само от клавиатура
 }
 $('p-on').onclick = resume;
-$('p-on').addEventListener('pointerup', () => {
-  if (input.ptr.size) resume();
-}); // с палец върху газта няма click
 $('p-set').onclick = () => {
+  if (mode !== 'pause') return;
   snd.tick();
   settings();
 };
 $('p-again').onclick = () => {
+  if (mode !== 'pause') return;
   snd.tick();
   play?.learn ? lesson() : start();
 };
 $('p-home').onclick = () => {
+  if (mode !== 'pause') return;
   snd.tick();
   if (play?.net) friends.open();
   else if (play?.traffic || (play?.slide && play.t > 0)) {
@@ -1212,6 +1239,10 @@ $('p-home').onclick = () => {
     result();
   } else home();
 };
+for (const id of ['p-on', 'p-set', 'p-again', 'p-home'])
+  $(id).addEventListener('pointerup', () => {
+    if (input.ptr.size) $(id).onclick();
+  }); // с палец върху газта няма click
 document.addEventListener('visibilitychange', () => {
   snd.sleep(document.hidden);
   if (!document.hidden) look();
@@ -1414,6 +1445,7 @@ function result() {
     snd.coins();
     go('result');
   }
+  box.querySelector('li.me')?.scrollIntoView({ block: 'nearest' }); // при осем коли мястото ми да се вижда
 }
 
 // --- назад ---

@@ -5,7 +5,7 @@ import { CARS, carOf, kmh, makeCar, dropGeo, FINS, STRIPES, STICKERS, drawSticke
 import { shade } from './fx.js';
 import { clamp, stopFrom } from './race.js';
 import { t } from './lang.js';
-import { save, store, admin, money, can, pay, owns, own, tuneOf, upOf } from './store.js';
+import { save, store, admin, TRACKS, money, can, pay, owns, own, tuneOf, upOf } from './store.js';
 
 const $ = i => document.getElementById(i);
 const el = (t, c, x) => {
@@ -232,6 +232,7 @@ const PART = {
 // save.adm помни кои коли вече са получили частите, за да остане свалената после степен
 export function unlock() {
   save.cars = CARS.map(c => c.id);
+  if (Object.keys(TRACKS).length) save.tracks = Object.keys(TRACKS);
   for (const c of CARS) {
     save.own[c.id] = [
       'num',

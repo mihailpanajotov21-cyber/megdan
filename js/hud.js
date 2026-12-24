@@ -154,6 +154,15 @@ export class Hud {
     e.arr.hidden = st !== 'arrows' && !(st === 'tilt' && !this.input.tiltOn);
     e.whl.hidden = st !== 'wheel';
     e.flash.hidden = !this.input.road;
+    e.race.classList.toggle('bigp', this.input.opt.pad > 1.05); // при големи бутони камерата е до паузата, за да не опира във вихъра
+    // скоростта стои между завиването и спирачката, а ако там е тясно, се смалява
+    const from = e.arr.hidden ? (e.whl.hidden ? (e.flash.hidden ? 0 : z.flash.x + z.flash.w) : z.wheel.x + z.wheel.r) : z.arrows.x + z.arrows.w,
+      room = z.brake.x - from - 12,
+      wide = e.spd.parentNode.offsetWidth || 150,
+      k = Math.max(0.55, Math.min(1, room / wide)),
+      half = (wide * k) / 2;
+    e.spd.parentNode.style.left = Math.min(z.brake.x - 6 - half, Math.max(from + 6 + half, this.input.q.W / 2)) + 'px';
+    e.spd.parentNode.style.scale = k;
     e.flash.classList.toggle('big', st === 'tilt' && this.input.tiltOn);
   }
 

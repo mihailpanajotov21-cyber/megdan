@@ -577,7 +577,7 @@ export class Play {
         if (this.host && this.bots.length && (this.odd = !this.odd))
           this.net.send('b', [this.o.run.no, this.o.run.term, ...this.bots.map(k => pack(k.r, at))]);
       }
-      if (t > 1) this.listen(dt);
+      if (t > 0.2) this.listen(dt);
       this.acc = Math.min(this.acc + dt, 0.4);
       if (t > 4 && !this.gone && !this.me.r.done)
         for (const k of this.cars)
@@ -913,7 +913,7 @@ export class Play {
         anti: T.anti,
         two: T.two,
         crash: !!this.crash,
-        coins: Math.round(score / 45) * (T.two ? 2 : 1),
+        coins: Math.round(T.pay / 45) * (T.two ? 2 : 1),
       };
     }
     if (this.net) {

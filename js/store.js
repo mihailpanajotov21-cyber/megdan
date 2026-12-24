@@ -18,7 +18,8 @@ const fresh = () => ({
   cup: {},
   cups: {},
   adm: [],
-  learn: 0, // мисии, задача за деня, започнати купи и най-добро място в тях
+  learn: 0,
+  tracks: null, // мисии, задача за деня, започнати купи и най-добро място в тях
   opt: {
     steer: 'arrows',
     mute: false,
@@ -113,6 +114,16 @@ export const can = price => admin.on || save.coins >= price;
 export function pay(price) {
   if (!can(price)) return false;
   if (!admin.on) save.coins -= price;
+  return true;
+}
+// Трасета, които се отключват с монети: { трасе: цена }. Празно: всичко е отворено
+export const TRACKS = {};
+export const hasTrack = id => !TRACKS[id] || admin.on || !!save.tracks?.includes(id);
+export function buyTrack(id) {
+  if (hasTrack(id)) return true;
+  if (!pay(TRACKS[id])) return false;
+  (save.tracks ||= []).push(id);
+  store();
   return true;
 }
 export const tuneOf = id => save.tune[id] || {};

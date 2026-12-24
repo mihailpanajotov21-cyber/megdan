@@ -2,7 +2,7 @@
 import { CARS, carOf, FINS, STRIPES, STICKERS } from './cars.js';
 import { STAGES } from './track.js';
 import { CUPS } from './goals.js';
-import { save } from './store.js';
+import { save, TRACKS } from './store.js';
 import { TIMES, SLIDE_CAP } from './slide.js';
 
 const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -57,6 +57,9 @@ export function tidy() {
   }
   if (!Array.isArray(save.adm)) save.adm = [];
   save.learn = save.learn ? 1 : 0;
+  // купените трасета; където вече има рекорд, остава отворено
+  if (Array.isArray(save.tracks)) save.tracks = [...new Set(save.tracks)].filter(id => STAGES.some(s => s.id === id));
+  else save.tracks = Object.keys(TRACKS).length ? STAGES.map(s => s.id).filter(id => save.rec[id]) : null;
   if (!obj(save.day)) save.day = { no: 0, n: 0 };
   save.slip = { no: int(save.slip?.no, 0, 1e9, 0), n: int(save.slip?.n, 0, SLIDE_CAP, 0) };
   save.cars = [...new Set([...free, ...(Array.isArray(save.cars) ? save.cars : obj(save.cars) ? Object.values(save.cars) : [])])].filter(carOf);

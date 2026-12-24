@@ -1,5 +1,5 @@
 // Цели извън самото състезание: мисии между колите, задача за деня и купи
-import { save, store, money } from './store.js';
+import { save, store, money, hasTrack } from './store.js';
 import { STAGES } from './track.js';
 import { t, dec } from './lang.js';
 import { SLIDE_CAP } from './slide.js';
@@ -106,6 +106,7 @@ export const DAYS = [
 // Поредният номер на деня по часовника на телефона
 export const dayNo = (d = new Date()) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
 export const today = () => DAYS[dayNo() % DAYS.length];
+export const opened = id => hasTrack(id) || (!dayDone() && today().st === id); // трасето на задачата за деня днес е отворено за всички
 export const dayDone = () => save.day.no === dayNo();
 export const streak = () => (save.day.no >= dayNo() - 1 ? save.day.n : 0); // колко дни поред, докато не се прекъсне
 function dayAward() {

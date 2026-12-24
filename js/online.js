@@ -5,6 +5,7 @@ import { STAGES } from './track.js';
 import { CARS, carOf, rivalsFor } from './cars.js';
 import { save, store, tuneOf, upOf } from './store.js';
 import { tidyTune, tidyName } from './tidy.js';
+import { opened } from './goals.js';
 import { t } from './lang.js';
 
 export const DUO = STAGES.filter(s => s.mode === 'laps' || s.mode === 'race');
@@ -24,7 +25,7 @@ export function online(A) {
     asked = 0,
     last = '';
   // room: { code, you, host, men: Map място -> { name, car, tune, v }, at: кога е дошъл всеки, set: { stage, rule, bots }, run: състезанието, on: кара ли се }
-  // run: { no, me: заредил съм, ready: кои са заредили, in: кои са в състезанието, still: кои още карат, till: докога се чакат,
+  // run: { no, me: заредил съм, ready: кои са заредили, rest: на кои телефонът е заспал, in: кои са в състезанието, still: кои още карат, till: докога се чакат,
   //   boss: този от каращите, чийто телефон кара компютърните съперници и дава старта; term: колко пъти се е сменял,
   //   at и by: „Давай!“ по часовника на този, който го е дал; zero: същото по моя часовник }
   // Домакинът избира в стаята, но може и да не кара (дошъл е по-късно), затова boss е отделно
@@ -244,7 +245,7 @@ export function online(A) {
         host: d.host,
         men: new Map(men.map(i => [i, null])),
         at: new Map(men.map(i => [i, now])),
-        set: { stage: DUO.some(s => s.id === o.duo) ? o.duo : DUO[0].id, rule: o.rule, bots: o.bots },
+        set: { stage: DUO.some(s => s.id === o.duo && opened(s.id)) ? o.duo : DUO[0].id, rule: o.rule, bots: o.bots },
         run: null,
         on: false,
       };
@@ -330,9 +331,24 @@ export function online(A) {
       return;
     }
     if (k === 'rest') {
-      if (on && v === R.no && from === R.boss) A.play.silent = 2.05;
+      // излиза или телефонът му заспива: друг да поеме веднага
+      if (!R || v !== R.no || from !== R.boss) return;
+      R.rest.add(from); // няма да го чакаме да зареди
+      if (R.at) {
+        if (on) A.play.silent = 2.05;
+      } else
+        setTimeout(
+          () => {
+            if (room?.run === R && R.boss === from && !R.at) claim();
+          },
+          1000 + 400 * [...R.in].filter(i => i !== from && i < room.you).length,
+        );
       return;
-    } // излиза или телефонът му заспива: друг да поеме веднага
+    }
+    if (k === 'lead') {
+      if (R && v?.[0] === R.no) obey(from, v[1]);
+      return;
+    }
     if (k === 'out') {
       if (R && v === R.no) {
         R.still.delete(from);
@@ -383,6 +399,7 @@ export function online(A) {
     in: new Set(ids),
     still: new Set(ids),
     ready: new Set(),
+    rest: new Set(),
     at: 0,
     me: false,
     till: Infinity,
@@ -418,21 +435,21 @@ export function online(A) {
         if (room?.run === R && R.boss === boss && !R.at) ready();
       });
   }
-  function claim() {
-    // boss мълчи: поемам аз
+  function claim(now) {
+    // boss мълчи: поемам аз; now: и тръгваме, без да чакаме който още зарежда
     const R = room?.run;
     if (!R?.in.has(room.you) || R.boss === room.you) return;
     R.term++;
     R.boss = room.you;
     helm();
-    if (R.me && !R.at) {
-      R.wait = true;
-      ready();
-    }
+    if (now) R.wait = true;
+    if (R.at) return;
+    net.send('lead', [R.no, R.term]); // още зареждаме: другите да ми кажат, когато са готови
+    if (R.me) ready();
   }
   const rest = () => {
     const R = room?.run;
-    if (R && R.boss === room.you && R.at && A.play?.o.run === R) net?.send('rest', R.no);
+    if (R && R.boss === room.you && R.in.size > 1) net?.send('rest', R.no);
   };
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) rest();
@@ -483,7 +500,7 @@ export function online(A) {
     for (const s of DUO) {
       const b = A.card(s);
       b.setAttribute('aria-pressed', s.id === S.stage);
-      b.disabled = !h && s.id !== S.stage;
+      b.disabled = s.id !== S.stage && (!h || !opened(s.id)); // избира домакинът, от трасетата, които е отключил
       b.onclick = () => {
         if (h) setting('stage', s.id);
       };
@@ -653,7 +670,7 @@ export function online(A) {
     }, 25000); // който не е заредил дотогава, тръгва по-късно
     setTimeout(
       () => {
-        if (mine() && !R.at) claim();
+        if (mine() && !R.at) claim(true);
       },
       33000 + room.you * 2000,
     ); // и този, който дава старта, може да е заспал
@@ -668,7 +685,7 @@ export function online(A) {
   function fire() {
     // всички са заредили: казвам кога е „Давай!“
     const R = room?.run;
-    if (!R?.me || R.at || R.boss !== room.you || !net || (!R.wait && [...R.in].some(id => !R.ready.has(id)))) return;
+    if (!R?.me || R.at || R.boss !== room.you || !net || (!R.wait && [...R.in].some(id => !R.ready.has(id) && !R.rest.has(id)))) return;
     R.at = R.zero = performance.now() + 4400;
     R.by = room.you;
     net.send('go', { no: R.no, at: R.at, term: R.term });

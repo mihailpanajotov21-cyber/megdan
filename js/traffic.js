@@ -31,6 +31,8 @@ export class Traffic {
     this.next = this.two ? [520, 430, 105, 170] : LANES.map((_, i) => 95 + i * 37);
     this.dist = 0;
     this.score = 0;
+    this.pay = 0; // точките, от които се смятат монетите
+    this.at = 0; // къде съм бил при последното разминаване
     this.near = 0;
     this.best = 0;
     this.time = 0;
@@ -211,6 +213,7 @@ export class Traffic {
     for (const o of this.list) if (Math.abs(o.d - c.d) < 60) o.wait = Math.max(o.wait, 2.5);
     if (!was) c.react = 0.08 + Math.random() * 0.2; // докато шофьорът погледне в огледалото
     c.flee = 2.4;
+    if (!was) c.jam = 0;
     return was ? 1 : 2;
   }
 
@@ -225,8 +228,9 @@ export class Traffic {
   }
 
   // Дръпва се от пътя: сменя лентата с мигач. Ако няма място, ускорява, а съседните отварят дупка.
-  yield(c, me) {
-    const gap = q => Math.abs(LANES[q] - me.l);
+  yield(c, me, dt) {
+    const gap = q => Math.abs(LANES[q] - me.l),
+      edge = Math.abs(LANES[c.lane]) > 4 ? Math.sign(LANES[c.lane]) : 0; // крайна лента: откъм коя страна е банкетът
     if (c.lane !== c.to) {
       if (gap(c.to) < gap(c.lane) && !this.blockers(c, c.lane).length) c.to = c.lane; // тъкмо влизаше пред теб: връща се
       c.sig = Math.min(c.sig, 0.05);
@@ -245,8 +249,13 @@ export class Traffic {
       return;
     } // крайна лента: качва се на банкета
     if (side.b.length) {
+      // мястото е заето: другите отварят дупка, а ако няма време, качва се на банкета
       c.push = 14;
       for (const o of side.b) o.push = o.d > c.d ? 16 : -12;
+      if (edge && ((c.jam += dt) > 0.8 || c.d < (me.sp - c.v) * 1.6)) {
+        c.off = edge * 2.2;
+        c.quick = true;
+      }
       return;
     }
     c.to = side.q;
@@ -266,7 +275,9 @@ export class Traffic {
       this.dist += Math.max(0, v) * dt;
       this.k = this.two && me.l > 0.4 ? 2 : 1;
       if (this.k > 1) this.anti += Math.max(0, v) * dt;
-      this.score += Math.max(0, v) * dt * (v > 28 ? v / 42 : 0.3) * this.k;
+      const go = Math.max(0, v) * dt * (v > 28 ? v / 42 : 0.3);
+      this.score += go * this.k;
+      this.pay += go; // за монетите насрещното не се брои двойно, там двойни са самите монети
     }
     if (this.sideT > 0) this.sideT -= dt;
     if (this.comboT > 0 && (this.comboT -= dt) <= 0) this.combo = 0;
@@ -339,8 +350,10 @@ export class Traffic {
       if (c.flee > 0) {
         c.flee -= dt;
         if (c.react > 0) c.react -= dt;
-        else this.yield(c, me);
-      } else c.off = 0;
+        else this.yield(c, me, dt);
+        if (c.d > 0 && Math.abs(LANES[c.to] - me.l) <= WAY) c.flee = Math.max(c.flee, 0.3);
+      } else c.off = 0; // дърпа се, докато се махне или го подмина
+
       if (c.lane !== c.to && c.sig > 0) c.sig -= dt;
       else if (c.lane !== c.to || c.lv || c.off || Math.abs(c.l - LANES[c.lane]) > 0.5) {
         // плавно встрани, а при присветване рязко
@@ -425,13 +438,17 @@ export class Traffic {
         }
         if (c.dir < 0 && gap < 4.6 && close > 40) ev.push({ k: 'by', gap, sg: -sd });
         if (gap < NEAR_OK && close > 7) {
-          this.combo = Math.min(9, this.combo + 1);
+          if (!this.two || !this.combo || Math.abs(me.l - this.at) > 1) {
+            this.combo = Math.min(9, this.combo + 1);
+            this.at = me.l;
+          } // насреща поредицата расте само ако се движиш между колите, а не стоиш на една линия
           this.comboT = COMBO;
           this.near++;
           this.best = Math.max(this.best, this.combo);
           const hair = gap < HAIR,
             pts = (hair ? Math.round((60 + 90 * clamp(1.2 - gap, 0, 1)) / 10) * 10 : 40) * this.combo * this.k; // колкото по-близо, толкова повече точки
           this.score += pts;
+          this.pay += pts / this.k;
           me.boost = Math.min(1, me.boost + (hair ? 0.13 : 0.08));
           ev.push({ k: 'near', hair, pts, combo: this.combo, sg: -sd, big: !!T.slow, anti: c.dir < 0 });
           if (gap < 0.35 && Math.random() < 0.5) ev.push({ k: 'horn' }); // подплашеният свири
