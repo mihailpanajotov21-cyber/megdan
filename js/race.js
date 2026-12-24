@@ -21,6 +21,7 @@ const TAP = [0.24, 0.32]; // стрелката тръгва от толкова
 const SCRUB = 24; // колко скорост губи в плъзгане, ако е влязла твърде бързо в завоя, м/с²
 const PEDAL = [0.3, 0.12]; // за колко секунди спирачката хваща и пуска
 const SWING = 3.7; // в нивото за плъзгане носът минава от едната на другата страна по-бавно, рад/с
+const COAST = 1.1; // там след пуснати газ и „Плъзгане“ колата още толкова секунди се носи настрани
 const NOSE = [4.5, 6.2]; // колко бързо носът се завърта в плъзгане и колко бързо се изправя, рад/с
 const ease = x => x * x * (3 - 2 * x);
 // Колко пада банкетът на d метра извън асфалта; sh е ширината му до стената. Същата форма има и пътят в stage.js.
@@ -241,11 +242,15 @@ export class Racer {
       this.idle = Math.abs(s) < 0.1 ? (this.idle || 0) + dt : 0;
       this.anti = s * this.dr < -0.5 ? (this.anti || 0) + dt : 0;
       this.cut = !gas && !brk ? (this.cut || 0) + dt : 0;
-      if (v < 9 || this.idle > (G ? 1.6 : 0.3) || this.cut > (G ? 0.45 : 0)) this.dr = 0;
-      else if (this.anti > (G ? 0.16 : 0.06)) {
+      // Плъзгането не свършва само, докато човек го държи. Другата стрелка първо само отваря завоя; ако пътят завива натам, колата бързо се прехвърля, иначе чак след дълго натискане
+      const P = st.P,
+        bend = ((P.k[P.at(this.i + Math.round((v * 0.5) / STEP))] + this.k) / 2) * this.dr,
+        held = gas > 0.5 && brk > 0.5;
+      if (v < 9 || this.cut > (G ? COAST : 0) || (!G && this.idle > (held ? (bend > 0.002 ? 9 : 0.7) : 0.3))) this.dr = 0;
+      else if (this.anti > (G ? (bend < -0.002 ? 0.2 : bend < 0.002 ? 0.4 : 0.8) : held ? 0.3 : 0.06)) {
         this.dr = G ? -this.dr : 0;
         this.anti = 0;
-      } // другата стрелка: прехвърля се на другата страна
+      }
     }
     if (!this.dr) this.need = 0;
     this.drift += ((this.dr ? 1 : 0) - this.drift) * Math.min(1, dt * (this.dr ? 7 : 5));
@@ -309,7 +314,10 @@ export class Racer {
     else if (this.dr) {
       const k = this.steer * this.dr,
         w = this.slide(k, V, lim),
-        bt = this.dr * ((G ? 0.62 : 0.4) + 0.16 * k + 0.14 * (I.b ? 1 : 0) + 0.12 * clamp(this.need - 1, 0, 1));
+        bt =
+          this.dr *
+          ((G ? 0.62 : 0.4) + (G && k < 0 ? 0.24 : 0.16) * k + 0.14 * (I.b ? 1 : 0) + 0.12 * clamp(this.need - 1, 0, 1)) *
+          (G ? 1 - 0.45 * clamp((this.cut || 0) / COAST, 0, 1) : 1);
       this.steerRate(w, dt, bt, o.hands);
     } else {
       let w = this.steer * Math.min(geo, lim * 1.04) * (this.sp < 0 ? -1 : 1);
@@ -389,10 +397,14 @@ export class Racer {
     const out = clamp(-e * 1.6 + clamp((-l - this.st.h * 0.35) / 6, 0, 0.5), 0, 0.7); // отива към външната стена
     if (this.st.cfg.glide) {
       // нивото за плъзгане: без стрелка колата бавно излиза навън, със стрелка се прибира. Навътре стига до банкета, но не и в стената
-      const inn = this.st.wall - 1.6 - l,
-        far = clamp(inn / (Math.max(V, 12) * 0.9), -0.12, 0.8);
+      const T = Math.max(V, 12) * 0.9,
+        W = this.st.wall - 1.6,
+        far = clamp((W - l) / T, -0.12, 0.8),
+        out = clamp((W + l) / T, -0.12, 0.8);
       this.need = Math.max(0, road / lim);
-      return d * clamp(Math.min(road * 0.84 + lim * (k > 0 ? 0.4 : 0.55) * k, Math.max(road, -lim) + (far - e) * 5), -lim * 0.6, lim * 1.7);
+      let w = road * 0.84 + lim * (k > 0 ? 0.4 : 0.55) * k;
+      w = Math.max(w, road - (out + e) * 5); // и навън: излиза на банкета и губи точките, но не се удря
+      return d * clamp(Math.min(w, Math.max(road, -lim) + (far - e) * 5), -lim * 0.6, lim * 1.7);
     }
     let w = Math.max(lim * (0.62 + 0.52 * k), road + lim * (0.34 * k + out));
     this.need = Math.max(0, road / lim + out * 0.8);
@@ -409,7 +421,7 @@ export class Racer {
     this.vd += this.yaw * dt;
     if (soft) {
       // носът тръгва и спира меко, като на пружина
-      const f = this.st.cfg.glide && this.dr ? SWING : NOSE[this.dr ? 0 : 1];
+      const f = this.st.cfg.glide ? SWING : NOSE[this.dr ? 0 : 1];
       this.bv += (f * f * (bt - this.b) - 2 * f * this.bv) * dt;
       this.b += this.bv * dt;
     } else {

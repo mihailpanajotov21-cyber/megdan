@@ -208,7 +208,7 @@ export function online(A) {
   }
   async function share() {
     snd.tick();
-    const text = t('Ела да се караме в „Пети ход“. Стая {0}', room.code),
+    const text = t('Ела да караме в „Пети ход“. Стая {0}', room.code),
       url = `${location.origin}${location.pathname}?s=${room.code}`,
       b = $('duo-link').firstChild;
     try {

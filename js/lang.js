@@ -2,7 +2,7 @@
 // {0}, {1} са стойностите. След | е пояснение за еднакви думи с различен превод, то не се показва.
 const EN = {
   'Пети ход': 'Peti Hod',
-  Задача: 'Task',
+  Задача: 'Challenge',
   Меню: 'Menu',
   // начало и общи
   'Зареждам колите': 'Loading the cars',
@@ -113,7 +113,7 @@ const EN = {
   'Отключи за {0}': 'Unlock for {0}',
   'Още {0} монети': '{0} more coins',
   'Още 1 монета': '1 more coin',
-  'Днес е отворено за задачата': 'Open today for the task',
+  'Днес е отворено за задачата': 'Open today for the challenge',
   'Купи|купи': 'Cups',
   'Бронзова купа': 'Bronze Cup',
   'Сребърна купа': 'Silver Cup',
@@ -160,7 +160,7 @@ const EN = {
   Ток: 'Voltage',
   'Тръгва преди да мигнеш, тежи два тона': 'Gone before you blink, weighs two tonnes',
   'Нощна смяна': 'Night Shift',
-  'Залепва за асфалта, колкото по-бързо, толкова повече': 'The faster it goes, the harder it grips',
+  'Лепне за асфалта, щом се засили': 'The faster it goes, the harder it grips',
   Сокол: 'Peregrine',
   'Пикира в завоя и не изпуска линията': 'Dives into corners and never loses the line',
   Бръснач: 'Razor',
@@ -168,7 +168,7 @@ const EN = {
   Змей: 'Dragon',
   'Тежък и силен, стъпва здраво и на мокро': 'Heavy and strong, sure-footed in the wet too',
   Хала: 'Squall',
-  'Вятърът я притиска, колкото по-бързо лети': 'The faster it flies, the harder the wind pins it',
+  'Засили ли се, вятърът я притиска': 'Get it going and the wind pins it down',
   Мусала: 'Musala',
   'По-бърза няма: 380 на права': 'Nothing beats it: 380 on the straight',
   // гараж
@@ -334,8 +334,8 @@ const EN = {
     'Along the edge of the road you get half as much again. Hitting the wall costs half the streak.',
   'Днес: {0} от {1} монети': 'Today: {0} of {1} coins',
   'Днес взе всичките {0} монети. Утре пак.': 'You took all {0} coins today. Back tomorrow.',
-  'Дръж газта и завий: колата тръгва настрани. Завий обратно и се прехвърля, без да прекъсва. Близо до ръба точките са повече.':
-    'Hold the gas and steer: the car goes sideways. Steer the other way and it swings over without a break. Near the edge you score more.',
+  'Дръж газта и завий: колата тръгва настрани и се плъзга, докато не пуснеш газта. Задържиш ли другата стрелка, се прехвърля. Близо до ръба точките са повече.':
+    'Hold the gas and steer: the car goes sideways and keeps drifting until you let go of the gas. Hold the other arrow and it swings over. Near the edge you score more.',
   'Най-добра серия': 'Best streak',
   'Най-дълга серия': 'Longest streak',
   '{0} сек': '{0} s',
@@ -364,7 +364,7 @@ const EN = {
   'С монетите купуваш коли, боя и части.': 'Coins buy cars, paint and parts.',
   'До петима в стая с код или линк.': 'Up to five in a room with a code or a link.',
   'Всеки ден': 'Every day',
-  'Има задача за 500 монети.': 'There is a task for 500 coins.',
+  'Има задача за 500 монети.': 'There is a challenge for 500 coins.',
   Начало: 'Home',
   // настройки
   Език: 'Language',
@@ -461,7 +461,7 @@ const EN = {
     'The server is waking up. After a break the first connection takes about a minute. {0} s so far.',
   'Кодът от приятеля ти:': 'The code from your friend:',
   'Прати линк': 'Send link',
-  'Ела да се караме в „Пети ход“. Стая {0}': 'Come race me in Peti Hod. Room {0}',
+  'Ела да караме в „Пети ход“. Стая {0}': 'Come race me in Peti Hod. Room {0}',
   'Стая {0}': 'Room {0}',
   'Няма стая с такъв код. Провери цифрите.': 'No room with that code. Check the digits.',
   'Стаята е пълна, вече сте петима.': 'The room is full, there are five of you already.',
