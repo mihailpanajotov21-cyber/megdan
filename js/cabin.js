@@ -436,7 +436,7 @@ export function makeCabin(car, { paint, suit }) {
   // --- волан
   const pivot = new THREE.Group(),
     spin = new THREE.Group(),
-    wy = old ? yd - 0.205 : Math.max(yd - 0.142, ey - 0.24),
+    wy = old ? yd - 0.205 : Math.max(yd - 0.142, ey - 0.24) - (w < 0.5 ? 0.05 : 0), // в тясното купе воланът е по-ниско, за да не закрива скоростта
     wz = zn - 0.105,
     tilt = 0.38;
   pivot.position.set(ex, wy, wz);

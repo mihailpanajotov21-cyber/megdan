@@ -9,6 +9,7 @@ import { makeCabin, cutOf } from './cabin.js';
 export const CARS = [
   {
     id: 'petrohan',
+    rims: 'sharkolia',
     name: 'Петрохан',
     tag: 'Не усеща чакъл, дъжд и бабуни',
     price: 0,
@@ -27,6 +28,7 @@ export const CARS = [
   },
   {
     id: 'tenekiata',
+    rims: 'smyana',
     name: 'Тенекията',
     tag: 'Сгъната ламарина и нищо излишно',
     price: 0,
@@ -39,7 +41,7 @@ export const CARS = [
     rim: '#f0b41c',
     a: 12.4,
     g: 1.333,
-    o: 0.55,
+    o: 0.59,
     w: 0.54,
     snd: { cyl: 4, hi: 12500, tone: 0.9, rasp: 0.6 },
   },
@@ -77,7 +79,7 @@ export const CARS = [
     rim: '#d5d9de',
     a: 12.95,
     g: 1.317,
-    o: 0.46,
+    o: 0.51,
     w: 1.28,
     snd: { cyl: 10, hi: 8800, tone: 0.6, rasp: 0.55 },
   },
@@ -131,14 +133,14 @@ export const CARS = [
     rim: '#3a3d44',
     a: 12.3,
     g: 1.339,
-    o: 0.46,
+    o: 0.49,
     w: 1.36,
     snd: { cyl: 8, hi: 8400, tone: 0.75, rasp: 0.7 },
   },
   {
     id: 'tok',
     name: 'Ток',
-    tag: 'Тръгва преди да мигнеш, тежи два тона',
+    tag: 'Тръгва, преди да мигнеш, тежи два тона',
     price: 7000,
     cls: 5.46,
     c: '#b0552c',
@@ -303,6 +305,7 @@ for (const c of CARS) {
   Object.assign(c, at(c, c.cls));
 }
 export const carOf = id => CARS.find(c => c.id === id);
+export const rimOf = id => carOf(id)?.rims || id; // от коя кола са фабричните джанти: през плътните на първите две спирачките не се виждат
 export const kmh = (c, e = 0) => Math.round(c.v * (1 + 0.01 * e) * 3.6); // e: степен на двигателя
 
 // n съперника с коли, близки до твоята. Когато няма толкова близки, по-далечните карат с твоята скорост.
@@ -754,6 +757,12 @@ function decalTexture(t) {
     x.fillStyle = t.plate === 1 || t.plate === undefined ? '#14161c' : '#fbf5f1';
     x.textAlign = 'center';
     x.font = `italic 900 ${String(t.num).length > 1 ? 186 : 216}px ${FONT}`;
+    if (t.plate === 0) {
+      x.strokeStyle = '#14161c';
+      x.lineWidth = 16;
+      x.lineJoin = 'round';
+      x.strokeText(String(t.num), 120, String(t.num).length > 1 ? 190 : 202);
+    } // без кръг: с тъмен кант, за да личи и на бяла кола
     x.fillText(String(t.num), 120, String(t.num).length > 1 ? 190 : 202);
   }
   if (t.stk) {
@@ -825,7 +834,7 @@ export function carMaterial(car, o = {}, same) {
           float nv=saturate(dot(normalize(vNormal),normalize(vViewPosition)));
           vec3 pn=mix(p1,pe,pow(1.0-nv,2.2)*.6), base=kd<1.5?pn:kd<2.5?p2:mix(pow(vC.rgb,vec3(2.2)),pn,kd<7.5?tin:0.0);
           if(dap>0.0&&kd<1.5){ vec2 q=vec2(vOP.z,vOP.y*1.25+abs(vOP.x)*.9)*5.2; vec2 i=floor(q); float d=1.0; for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){ vec2 g=i+vec2(float(a),float(b)); float r=.20+.26*h2(g+7.0); d=min(d,length(q-g-vec2(h2(g),h2(g+3.7)))/r); } float k=(1.0-smoothstep(.72,1.05,d))*smoothstep(1.7,-.6,vOP.z)*.75; base=mix(base,vec3(.62,.65,.69),k); }
-          float ax=abs(vOP.x), nx=abs(vON.x), sm=0.0;
+          float ax=abs(vOP.x), nx=max(0.0,vON.x*sign(vOP.x)), sm=0.0;
           if(str>.5){
             if(str<1.5) sm=box(ax,.09,.27);
             else if(str<2.5) sm=max(box(ax,-1.0,.24),box(ax,.29,.325));
@@ -989,7 +998,7 @@ export function makeCar(H, id, o = {}) {
     root = new THREE.Group(),
     body = new THREE.Group();
   root.add(body);
-  const red = new THREE.MeshBasicMaterial({ color: '#7a0b0b' }),
+  const red = new THREE.MeshBasicMaterial({ color: '#7a0b0b', toneMapped: false }), // стоповете остават червени и нощем
     white = new THREE.MeshBasicMaterial({ color: '#cfd8e2' });
   // мрежите се правят веднъж на модел и се пазят
   const parts = cid => {
@@ -1062,7 +1071,7 @@ export function makeCar(H, id, o = {}) {
   out.tune = t => {
     applyTune(mat, car, t);
     out.cabin?.paint(t?.paint || car.c);
-    setRims(t?.rim && H.by[t.rim] ? t.rim : id);
+    setRims(t?.rim && H.by[t.rim] ? t.rim : rimOf(id));
   };
   out.tune(o.tune);
   out.setSteer = a => {
@@ -1071,7 +1080,7 @@ export function makeCar(H, id, o = {}) {
   out.spin = d => {
     for (const w of out.wheels) w.sp.rotation.x += d / w.r;
   };
-  out.brake = k => red.color.setRGB(0.42 + k * 2.6, 0.035 + k * 0.1, 0.03 + k * 0.06);
+  out.brake = k => red.color.setRGB(0.24 + k * 0.76, 0.006 + k * 0.022, 0.005 + k * 0.01);
   out.lamps = k => white.color.setRGB(0.75 + k * 3, 0.8 + k * 3, 0.88 + k * 3);
   out.fade = f => {
     mat.userData.U.fade.value = f;

@@ -124,7 +124,7 @@ export class Line {
     this.len = P.closed ? P.len : 0;
     this.U = { me: { value: 0 }, sp: { value: 0 }, len: { value: this.len } };
     const m = new THREE.ShaderMaterial({
-      uniforms: this.U,
+      uniforms: { ...this.U, near: { value: 0 } },
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -134,28 +134,40 @@ export class Line {
       vertexShader:
         'attribute float s, v, e; varying float vs, vv, ve; void main() { vs = s; vv = v; ve = e; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       // пунктир от стрелки по посоката на движение
-      fragmentShader: `uniform float me, sp, len; varying float vs, vv, ve;
+      fragmentShader: `uniform float me, sp, len, near; varying float vs, vv, ve;
         void main() {
           float d = vs - me; if (len > 0.) d = mod(d + len * .5, len) - len * .5;
           float a = smoothstep(2., 7., d) * (1. - smoothstep(110., 190., d)), q = fract((vs - abs(ve) * 1.5) / 5.), over = (sp - vv) / max(vv, 6.);
           a *= smoothstep(.0, .06, q) * (1. - smoothstep(.62, .68, q)) * (1. - smoothstep(.86, 1., abs(ve)));
+          if (near > .5) a *= .8 * (1. - smoothstep(45., 75., d));
           if (a < .01) discard;
           vec3 go = vec3(.16, .80, .34), mind = vec3(1., .72, .10), stop = vec3(1., .16, .10);
           gl_FragColor = vec4(over < .02 ? mix(go, mind, smoothstep(-.10, .02, over)) : mix(mind, stop, smoothstep(.02, .10, over)), a * .92);
         }`,
     });
-    this.mesh = new THREE.Mesh(g, m);
-    this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 3;
+    // същата лента, но само там, където я закрива колата: иначе на права не се вижда точно преди спирачката
+    const u = m.clone();
+    u.uniforms = { ...this.U, near: { value: 1 } };
+    u.depthFunc = THREE.GreaterDepth;
+    this.mesh = new THREE.Group();
+    for (const q of [m, u]) {
+      const o = new THREE.Mesh(g, q);
+      o.frustumCulled = false;
+      o.renderOrder = 3;
+      this.mesh.add(o);
+    }
     S.scene.add(this.mesh);
   }
   step(m) {
+    this.mesh.visible = !m.done;
     this.U.me.value = m.s;
     this.U.sp.value = Math.max(0, m.sp);
   }
   dispose() {
     this.mesh.removeFromParent();
-    this.mesh.geometry.dispose();
-    this.mesh.material.dispose();
+    for (const o of this.mesh.children) {
+      o.geometry.dispose();
+      o.material.dispose();
+    }
   }
 }

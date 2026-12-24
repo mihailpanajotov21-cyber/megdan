@@ -137,6 +137,7 @@ export class Play {
       this.runs = []; // времената на обиколките със записите им
       this.path = new Line(S, this.me.r);
       this.spirit = new Spirit(G.fleet, S, o.trial, o.car, this.laps ? this.line : 0);
+      this.spirit.off = !!o.still; // „Призрак: Спрян“
       S.scene.add((this.label = tag(o.trial.name || tr('Без име'))));
       if (this.laps) this.tape = null; // тук се записва всяка обиколка поотделно
     } else if (o.ghost) this.spirit = new Spirit(G.fleet, S, o.ghost, o.car);
@@ -306,13 +307,17 @@ export class Play {
       if (this.laps && !m.done && !k.ghost) {
         const l = Math.floor((m.S - this.line) / this.P.len);
         if (l > (k.lap ?? -1)) {
-          if (k.me && l > 0) {
-            const q = this.t - this.lapAt;
-            this.lapT.push(q);
-            hud.lap(l, this.laps, q, Math.min(...this.lapT) === q && l > 1);
+          if (k.me) {
+            // точно кога е минала линията, а не до кадър
+            const now = (this.net ? this.t - this.acc : m.t) - (m.S - this.line - l * this.P.len) / Math.max(1, m.sp),
+              q = now - this.lapAt;
+            if (l > 0) this.lapT.push(q);
+            const first = this.trial && l > 0 && q < Math.min(this.trial.time, ...this.lapT.slice(0, -1));
+            if (first) hud.topLap(q);
+            else if (l > 0) hud.lap(l, this.laps, q, Math.min(...this.lapT) === q && l > 1);
+            this.lapAt = now;
+            if (this.trial) this.lapped(l, now, q);
           }
-          if (k.me) this.lapAt = this.t;
-          if (k.me && this.trial) this.lapped(m, l);
           k.lap = l;
         }
       }
@@ -365,16 +370,11 @@ export class Play {
     snd.beep(700, 0.35, 0.14, 'triangle');
   }
 
-  // „Рекорди“: мина стартовата линия. Времето е точно до хилядна, а не до кадър
-  lapped(m, l) {
-    const s = this.line + l * this.P.len,
-      now = m.t - (m.S - s) / Math.max(1, m.sp);
-    if (l > 0) {
-      this.runs.push({ time: now - this.from, tape: this.tape });
-      if (now - this.from < Math.min(this.trial.time, ...this.runs.slice(0, -1).map(q => q.time))) this.G.hud.say(tr('Нов рекорд'), 2.6);
-    }
+  // „Рекорди“: мина стартовата линия в момента now, предишната обиколка е за q
+  lapped(l, now, q) {
+    if (l > 0) this.runs.push({ time: q, tape: this.tape });
     this.from = now;
-    this.tape = l < this.laps ? new Tape(now, s) : null;
+    this.tape = l < this.laps ? new Tape(now, this.line + l * this.P.len) : null;
     this.spirit.j = 0;
   }
   // Време и изминато, с които се сравнява призракът: от началото на карането, а в „Рекорди“ от началото на обиколката
@@ -690,7 +690,11 @@ export class Play {
           cs = Math.cos(me.yaw),
           s = dx * sn + dz * cs,
           l = Math.abs(dx * cs - dz * sn);
-        const clear = Math.max(clamp((l - 1.9) / 0.9, 0, 1), s > 0 ? clamp((s - 4.6) / 2.4, 0, 1) : clamp((-s - 9.5) / 2.5, 0, 1)),
+        const back = this.view < 2 && this.t > 0 && !me.r.done ? 9.5 : 4.6; // отзад до камерата, но само докато тя е там
+        const clear =
+            me.r.done || this.t < 0
+              ? 1
+              : Math.max(clamp((l - 1.75) / 0.4, 0, 1), s > 0 ? clamp((s - 4.6) / 2.4, 0, 1) : clamp((-s - back) / 2.5, 0, 1)),
           f = (k.fade ??= 1);
         k.fade = f + (0.26 + 0.74 * clear - f) * Math.min(1, dt * 12);
         c.fade(k.fade > 0.985 ? 1 : k.fade);

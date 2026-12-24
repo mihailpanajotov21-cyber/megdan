@@ -1,7 +1,7 @@
 // Гаражът: площадката с колата и панелът за смяна на вида
 import * as THREE from 'three';
 import { makeWorld } from './world.js';
-import { CARS, carOf, kmh, makeCar, dropGeo, FINS, STRIPES, STICKERS, drawSticker } from './cars.js';
+import { CARS, carOf, rimOf, kmh, makeCar, dropGeo, FINS, STRIPES, STICKERS, drawSticker } from './cars.js';
 import { shade } from './fx.js';
 import { clamp, stopFrom } from './race.js';
 import { t } from './lang.js';
@@ -92,7 +92,7 @@ export class Plaza {
       this.scene.remove(this.car.root);
       this.car.dispose();
     }
-    dropGeo(this.fleet, [id, tune?.rim || id, save.car, tuneOf(save.car).rim]);
+    dropGeo(this.fleet, [id, tune?.rim || rimOf(id), save.car, tuneOf(save.car).rim || rimOf(save.car)]);
     this.id = id;
     this.car = makeCar(this.fleet, id, { tune, suit: '#c2281d', helmet: '#fbf5f1', driver: false });
     this.car.setSteer(0.32);
@@ -226,7 +226,7 @@ const partOf = (id, step) => Math.round((PRICE.part[step] * (1 + carOf(id).price
 const PART = {
   e: ['Двигател', 'Ускорение и максимална скорост', 2],
   t: ['Гуми', 'Сцепление в завоите и при спиране', 2],
-  b: ['Спирачки', 'По-късо спиране', 12],
+  b: ['Спирачки', 'По-късо спиране', 9],
 }; // третото е колко процента дава една степен
 // Админ: всички коли, бои, джанти, ленти, стикери и части стават твои наведнъж.
 // save.adm помни кои коли вече са получили частите, за да остане свалената после степен
@@ -309,7 +309,7 @@ export class GarageUI {
       const f = FINS.find(f => f.id === d.fin);
       add(t(f.name), f.price, 'fin' + d.fin);
     }
-    if (d.rim && d.rim !== id && d.rim !== b.rim && !owns(id, 'rim' + d.rim)) add(t('Джанти {0}', t(RIMN[d.rim])), PRICE.rim, 'rim' + d.rim);
+    if (d.rim && d.rim !== rimOf(id) && d.rim !== b.rim && !owns(id, 'rim' + d.rim)) add(t('Джанти {0}', t(RIMN[d.rim])), PRICE.rim, 'rim' + d.rim);
     if (d.rimC && d.rimC !== b.rimC) add(t('Цвят на джантите'), PRICE.rimC);
     if (d.cal && d.cal !== b.cal) add(t('Спирачки'), PRICE.cal);
     if (d.str && d.str !== b.str && !owns(id, 'str' + d.str)) {
@@ -584,10 +584,10 @@ export class GarageUI {
             const pic = el('img');
             pic.src = th[k.id];
             pic.alt = '';
-            return { id: k.id, name: t(RIMN[k.id]), sub: k.id === id ? t('нейните') : got('rim' + k.id, PRICE.rim), pic };
+            return { id: k.id, name: t(RIMN[k.id]), sub: k.id === rimOf(id) ? t('нейните') : got('rim' + k.id, PRICE.rim), pic };
           }),
-          d.rim || id,
-          v => this.set('rim', v === id ? undefined : v),
+          d.rim || rimOf(id),
+          v => this.set('rim', v === rimOf(id) ? undefined : v),
         ),
       );
       L.push(
@@ -666,7 +666,7 @@ export class GarageUI {
         ),
       );
     } else for (const k in PART) L.push(this.partRow(k, u));
-    if (this.tab === 'parts') L.push(el('p', 'lbl', t('Онлайн частите важат само когато сте избрали „Истински“.')));
+    if (this.tab === 'parts') L.push(el('p', 'lbl', t('Онлайн частите важат, само когато избереш „Истински“.')));
     P.replaceChildren(...L);
     if (same) P.scrollTop = keep;
     else if (this.tab === 'cars') {

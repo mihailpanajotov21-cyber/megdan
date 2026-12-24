@@ -515,6 +515,7 @@ export function online(A) {
       box.append(b);
     }
     let old = false,
+      mine = false,
       wait = !free(),
       n = 0; // n: колко души ще карат
     for (let i = 0; i < SEATS; i++) {
@@ -525,7 +526,8 @@ export function online(A) {
         bot = id === undefined && S.bots;
       const quiet = m === null && performance.now() - room.at.get(id) > MUTE,
         bad = quiet || (m && m.v !== VER);
-      if (bad) old = true;
+      if (bad)
+        m && m.v > VER ? (mine = true) : (old = true); // ако неговата е по-нова, старата е моята
       else if (m) n++;
       else if (m === null) wait = true;
       d.append(el('b', '', id === undefined ? (bot ? t('Компютър') : t('Свободно')) : me ? save.opt.name || t('Ти') : nameOf(id)));
@@ -538,7 +540,7 @@ export function online(A) {
               ? t(BOTS[S.bots])
               : t('чака приятел')
             : bad
-              ? t('стара версия')
+              ? t(m && m.v > VER ? 'по-нова версия' : 'стара версия')
               : !m
                 ? '…'
                 : t(carOf(m.car).name) + (id === room.host ? ', ' + t('домакин') : ''),
@@ -583,6 +585,7 @@ export function online(A) {
       );
       b.disabled = wait || (n < 2 && !S.bots);
       if (!free()) low.prepend(el('p', '', t('Другите още карат. Старт може, щом свършат.')));
+      else if (mine) low.prepend(el('p', '', t('Твоята игра е със стара версия. Затвори я и пак я отвори.')));
       else if (old) low.prepend(el('p', '', t('Който е със стара версия, няма да кара. Нека затвори играта и пак да я отвори.')));
     } else
       low.append(

@@ -76,7 +76,7 @@ export const DAY_COINS = 500,
   WEEK = 7;
 const TOP3 = st => ({ st, k: 'top', riv: 7, say: () => t('Завърши в първите трима на „{0}“ срещу 7 съперници', nameOf(st)) });
 const WIN = st => ({ st, k: 'win', riv: 5, say: () => t('Спечели на „{0}“ срещу поне 5 съперници', nameOf(st)) });
-const DRIFT = (st, n) => ({ st, k: 'drift', n, say: () => t('Плъзгай общо {0} секунди в едно състезание на „{1}“', n, nameOf(st)) });
+const DRIFT = (st, n) => ({ st, k: 'drift', n, say: () => t('Плъзгай се общо {0} секунди в едно състезание на „{1}“', n, nameOf(st)) });
 const SPIN = (st, n) => ({ st, k: 'pick', n, say: () => t('Вземи {0} вихрушки в едно състезание на „{1}“', n, nameOf(st)) });
 const WALL = st => ({ st, k: 'wall', say: () => t('Завърши „{0}“, без да удариш стена', nameOf(st)) });
 const ROAD = (k, n, say) => ({ st: 'magistralata', k, n, say: () => say(n) });

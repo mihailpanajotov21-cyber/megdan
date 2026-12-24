@@ -38,6 +38,7 @@ export class Traffic {
     this.time = 0;
     this.anti = 0; // колко е карал в насрещното, м
     this.k = 1; // насрещно точките са двойни
+    this.rest = 0; // откога не е мръднал настрани (само насреща)
     this.side = 0; // от коя страна е минала последната кола
     this.sideT = 0;
     this.late = 2; // след колко време ще те изпревари някой, ако караш бавно
@@ -281,8 +282,14 @@ export class Traffic {
       this.k = this.two && me.l > 0.4 ? 2 : 1;
       if (this.k > 1) this.anti += Math.max(0, v) * dt;
       const go = Math.max(0, v) * dt * (v > 28 ? v / 42 : 0.3);
-      this.score += go * this.k;
-      this.pay += go; // за монетите насрещното не се брои двойно, там двойни са самите монети
+      if (this.two && Math.abs(me.l - (this.seat ??= me.l)) <= 1) this.rest += dt;
+      else {
+        this.seat = me.l;
+        this.rest = 0;
+      }
+      const lazy = this.rest > 5 ? 0.3 : 1; // насреща който стои на едно място, печели по-малко
+      this.score += go * this.k * lazy;
+      this.pay += go * lazy; // за монетите насрещното не се брои двойно, там двойни са самите монети
     }
     if (this.sideT > 0) this.sideT -= dt;
     if (this.comboT > 0 && (this.comboT -= dt) <= 0) this.combo = 0;
@@ -443,7 +450,8 @@ export class Traffic {
         }
         if (c.dir < 0 && gap < 4.6 && close > 40) ev.push({ k: 'by', gap, sg: -sd });
         if (gap < NEAR_OK && close > 7) {
-          if (!this.two || !this.combo || Math.abs(me.l - this.at) > 1) {
+          const moved = !this.two || !this.combo || Math.abs(me.l - this.at) > 1;
+          if (moved) {
             this.combo = Math.min(9, this.combo + 1);
             this.at = me.l;
           } // насреща поредицата расте само ако се движиш между колите, а не стоиш на една линия
@@ -451,7 +459,7 @@ export class Traffic {
           this.near++;
           this.best = Math.max(this.best, this.combo);
           const hair = gap < HAIR,
-            pts = (hair ? Math.round((60 + 90 * clamp(1.2 - gap, 0, 1)) / 10) * 10 : 40) * this.combo * this.k; // колкото по-близо, толкова повече точки
+            pts = !moved ? 10 * this.k : (hair ? Math.round((60 + 90 * clamp(1.2 - gap, 0, 1)) / 10) * 10 : 40) * this.combo * this.k; // колкото по-близо, толкова повече точки
           this.score += pts;
           this.pay += pts / this.k;
           me.boost = Math.min(1, me.boost + (hair ? 0.13 : 0.08));

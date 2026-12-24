@@ -1,6 +1,6 @@
 // Пети ход: екрани, меню, цикъл на играта
 import * as THREE from 'three';
-import { loadFleet, CARS, carOf, kmh, dropGeo } from './cars.js';
+import { loadFleet, CARS, carOf, rimOf, kmh, dropGeo } from './cars.js';
 import { STAGES, makePath } from './track.js';
 import { buildStage } from './stage.js';
 import { Play, VIEWS, NAMES } from './play.js';
@@ -218,7 +218,7 @@ function dayCard() {
   for (let i = 0; i < WEEK; i++) m.append(el('i', i < n ? 'y' : ''));
   const r = el('b', '', done ? t('Задачата за днес е готова') : t('Задача за днес'));
   if (!done) r.append(el('i', 'coin'), money(DAY_COINS));
-  b.replaceChildren(r, el('span', '', done ? t('Утре има нова. Седем дни поред носят още 3000.') : q.say()), m);
+  b.replaceChildren(r, el('span', '', done ? t('Утре има нова. Седем дни поред носят още {0}.', money(3000)) : q.say()), m);
   m.title = t('{0} от {1} дни поред', n, WEEK);
   $('h-task').classList.toggle('ok', done);
   $('h-task').querySelector('i').textContent = done ? '✓' : '1';
@@ -278,7 +278,8 @@ function shift(n, then) {
     150 + S * 0.6,
   );
   a.onfinish = end;
-  setTimeout(end, 700); // ако браузърът е спрял движението
+  clearTimeout(shift.late);
+  shift.late = setTimeout(end, 700); // ако браузърът е спрял движението
 }
 $('h-solo').onclick = () => shift(5, () => solo());
 $('h-garage').onclick = () => shift(3, () => garage('home'));
@@ -489,7 +490,11 @@ function cupCard(c) {
   win.append(el('i', 'coin'), t('{0} за първо място', money(c.prize)));
   tx.append(
     el('b', '', t(c.name)),
-    el('span', '', t('Съперниците карат коли до {0} км/ч.', Math.max(...c.cars.map(id => kmh(carOf(id)))))),
+    el(
+      'span',
+      '',
+      t('Съперниците карат коли до {0} км/ч.', Math.max(...c.cars.map(id => kmh(carOf(id))))).replace(/ (..)\/(.)\.$/, '\u00a0$1/\u2060$2.'),
+    ),
     win,
     el(
       'em',
@@ -524,9 +529,11 @@ async function share() {
 {
   const i = $('s-name').querySelector('input');
   i.onchange = () => {
-    save.opt.name = tidyName(i.value);
-    i.value = save.opt.name;
+    const v = (save.opt.name = i.value = tidyName(i.value));
     store();
+    for (const s of RECS) sign(s.id, roadOf(s.id), v); // и рекордите ми отпреди да напиша името
+    solo(true);
+    share();
   };
   i.onkeydown = e => {
     e.stopPropagation();
@@ -1234,6 +1241,7 @@ async function start() {
           pace: q?.pace,
           cars: c?.cars,
           time: o.time,
+          still: o.ghost === false,
           trial: chase && (q => ({ ...q, d: q.tape, name: q.house ? t(q.name) : q.name }))(lead || house(S, id => fleet.by[id].dim)),
           ghost: ghost(st, c),
         }),
@@ -1305,7 +1313,7 @@ function end() {
     return;
   }
   p.dispose();
-  dropGeo(fleet, [save.car, tuneOf(save.car).rim]);
+  dropGeo(fleet, [save.car, tuneOf(save.car).rim || rimOf(save.car)]);
 }
 
 function pause() {
@@ -1410,7 +1418,7 @@ function result() {
     const f = el('div', 'facts tips');
     for (const [a, b] of [
       [t('Сам'), t('Всяко каране носи монети, купите най-много.')],
-      [t('Гараж'), t('С монетите купуваш коли, боя и части.')],
+      [t('Гараж'), t('С монетите купуваш коли, трасета, боя и части.')],
       [t('С приятели'), t('До петима в стая с код или линк.')],
       [t('Всеки ден'), t('Има задача за 500 монети.')],
     ]) {
@@ -1420,9 +1428,10 @@ function result() {
     }
     box.append(f);
   } else if (r.trial) {
-    const g = play.trial,
-      q = r.best,
-      first = !!q && q.time < g.time,
+    const q = r.best,
+      now = fastest(id, play.P.n),
+      g = now && now.time < play.trial.time ? now : play.trial; // докато карам, може да е дошъл по-бърз рекорд от друг телефон
+    const first = q.time < g.time,
       who = g.name || t('Без име'),
       me = save.opt.name,
       dif = dec(Math.abs(q.time - g.time).toFixed(2));
@@ -1447,6 +1456,17 @@ function result() {
         l.append(n);
       });
       box.append(l);
+    } else {
+      const f = el('div', 'facts');
+      for (const [a, b] of [
+        [t('Твоето време'), clock(q.time, 2)],
+        [first ? t('Рекордът беше') : t('Рекорд'), clock(g.time, 2)],
+      ]) {
+        const d = el('div');
+        d.append(el('span', '', a), el('span', '', b));
+        f.append(d);
+      }
+      box.append(f);
     }
     if (first && !me) {
       // без име рекордът е „Без име“

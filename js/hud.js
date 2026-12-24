@@ -160,10 +160,12 @@ export class Hud {
     const from = e.arr.hidden ? (e.whl.hidden ? (e.flash.hidden ? 0 : z.flash.x + z.flash.w) : z.wheel.x + z.wheel.r) : z.arrows.x + z.arrows.w,
       room = z.brake.x - from - 12,
       wide = e.spd.parentNode.offsetWidth || 150,
-      k = Math.max(0.55, Math.min(1, room / wide)),
+      up = room < wide * 0.5,
+      k = up ? 0.8 : Math.min(1, room / wide),
       half = (wide * k) / 2;
     e.spd.parentNode.style.left = Math.min(z.brake.x - 6 - half, Math.max(from + 6 + half, this.input.q.W / 2)) + 'px';
     e.spd.parentNode.style.scale = k;
+    e.spd.parentNode.style.marginBottom = up ? this.input.q.H - z.arrows.y - 8 + 'px' : ''; // няма място между бутоните: застава над тях
     e.flash.classList.toggle('big', st === 'tilt' && this.input.tiltOn);
   }
 
@@ -256,6 +258,9 @@ export class Hud {
   }
   boosted() {
     pop(this.e.boost, 'got');
+  }
+  topLap(t) {
+    this.say(tr('Нов рекорд. {0}', clock(t, 2)), 2.6);
   }
   lap(l, of, t, best) {
     if (l < of) this.say(l === of - 1 ? tr('Последна обиколка. {0}', clock(t, 2)) : best ? tr('{0}, най-бърза', clock(t, 2)) : clock(t, 2), 2.2);
