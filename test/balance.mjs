@@ -1,7 +1,7 @@
 // Всяка кола трябва да минава всяко трасе по-бързо от всяка по-евтина. node test/balance.mjs [класове: 1 = всички в един клас]
 import { CARS, dims, stage, STAGES, R, drive } from './lib.mjs';
 import { at, kmh } from '../js/cars.js';
-const flat = process.argv[2] === '1', ST = STAGES.filter(s => s.mode !== 'traffic').map(c => stage(c)), N = 5;
+const flat = process.argv[2] === '1', ST = STAGES.filter(s => s.mode !== 'traffic' && s.mode !== 'drift').map(c => stage(c)), N = 5;
 const run = (S, car) => {
   const P = S.P, goal = P.closed ? P.line * 4 + P.len * 2 : P.end * 4;
   let sum = 0;

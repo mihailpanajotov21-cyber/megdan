@@ -126,6 +126,7 @@ const EN = {
   '{0} обиколки': '{0} laps',
   '{0} км': '{0} km',
   '{0}, рекорд {1}': '{0}, best {1}',
+  ЛУНАПАРК: 'FUNFAIR',
   'СТАРТ И ФИНАЛ': 'START & FINISH',
   СТАРТ: 'START',
   ФИНАЛ: 'FINISH',
@@ -311,6 +312,28 @@ const EN = {
     'Arrows steer, up is gas, down is brake. Shift fires the Vortex, V changes the view.',
   'Триъгълникът е над колата, която е на пътя ти: заобиколи я или ѝ присветни, за да се дръпне. Колкото по-близо минеш, толкова повече точки. Тежък удар е край.':
     'The triangle marks the car in your way: go around it or flash your lights and it moves over. The closer you pass, the more points. A hard crash ends the run.',
+  Лунапаркът: 'The Funfair',
+  'Широки завои и светлини по здрач.': 'Wide bends and lights at dusk.',
+  'Колко време': 'How long',
+  '1 минута': '1 minute',
+  '{0} минути': '{0} minutes',
+  'Как се печели': 'How to score',
+  'Плъзгай се дълго: на всеки 4 секунди точките се умножават с още едно, до ×5.':
+    'Drift for long: every 4 seconds the multiplier goes up by one, to ×5.',
+  'По ръба на пътя са с половината повече. Удар в стената взима половината серия.':
+    'Along the edge of the road you get half as much again. Hitting the wall costs half the streak.',
+  'Днес: {0} от {1} монети': 'Today: {0} of {1} coins',
+  'Днес взе всичките {0} монети. Утре пак.': 'You took all {0} coins today. Back tomorrow.',
+  'Дръж газта и стрелката: колата тръгва настрани. Другата стрелка я прехвърля, без да прекъсва. Близо до ръба точките са повече.':
+    'Hold the gas and an arrow: the car goes sideways. The other arrow swings it over without a break. Near the edge you score more.',
+  'Най-добра серия': 'Best streak',
+  'Най-дълга серия': 'Longest streak',
+  '{0} сек': '{0} s',
+  'Общо плъзгане': 'Total drifting',
+  'Времето изтече!': 'Time’s up!',
+  'По ръба': 'On the edge',
+  'Стената взе половината': 'The wall took half',
+  Прибрани: 'Banked',
   // настройки
   Език: 'Language',
   Завиване: 'Steering',

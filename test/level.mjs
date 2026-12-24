@@ -4,7 +4,7 @@ import { rivalsFor, carOf } from '../js/cars.js';
 const N = +(process.argv[2] || 5), K = +(process.argv[3] || 4), MY = process.argv[4], LV = ['неделен', 'таксиджия', 'рали'];
 for (const [nm, p] of Object.entries(PEOPLE)) for (let lvl = 0; lvl < 3; lvl++) {
   const row = []; let win = 0, all = 0, sum = 0;
-  for (const c of STAGES.filter(s => s.mode !== 'traffic')) {
+  for (const c of STAGES.filter(s => s.mode !== 'traffic' && s.mode !== 'drift')) {
     let pl = 0; const S = stage(c), P = S.P, goal = P.closed ? P.line * 4 + c.laps * P.len : P.end * 4;
     for (let k = 0; k < K; k++) {
       const own = MY ? carOf(MY) : CARS[[0, 1, 2][k % 3]], ids = rivalsFor(own.id, N);

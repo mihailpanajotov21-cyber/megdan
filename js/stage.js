@@ -539,6 +539,7 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
     scene.add(g);
   };
   if (cfg.mode === 'laps') gate(P.line, tr('СТАРТ И ФИНАЛ'), '#1b2436');
+  if (cfg.mode === 'drift') gate(P.line, tr('ЛУНАПАРК'), '#6a2a8c');
   if (cfg.mode === 'race') {
     gate(P.line, tr('СТАРТ'), '#b3261e');
     gate(P.end, tr('ФИНАЛ'), '#15171d');

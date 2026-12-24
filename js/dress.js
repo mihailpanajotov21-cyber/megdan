@@ -403,7 +403,7 @@ export function dress({ S, scene, inst, spot, yaw, R, q, wl, h, L, P, id, cfg, f
     inst(box(2.4, 0.12, 0.34), new THREE.MeshBasicMaterial({ color: C('#ffc27a').multiplyScalar(k) }), hd, 50);
   };
 
-  if (cfg.mode === 'laps') {
+  if (cfg.mode === 'laps' || cfg.mode === 'drift') {
     crowd(P.line * STEP - 34, P.line * STEP + 60, 190 * q);
     boards(
       [
@@ -707,6 +707,180 @@ export function dress({ S, scene, inst, spot, yaw, R, q, wl, h, L, P, id, cfg, f
         b.rotation.z = a * 1.1 + k * 1.7;
       });
     });
+  }
+
+  if (id === 'lunapark') {
+    const HUE = ['#ff5a4d', '#ffc44d', '#5fd0ff', '#b57bff', '#6df08a', '#ff8ad0'],
+      glow = (c, k) => C(c).multiplyScalar(k),
+      one = V(1, 1, 1);
+    trees('leaf', 260, wl + 9, 120, '#3a4a2c', 1.35);
+    trees('poplar', 80, wl + 14, 110, '#42522e', 2);
+    blocks(26, 150, 230, 0.4);
+    // гирлянди от крушки между стълбове покрай целия път
+    const post = [],
+      bulb = [];
+    for (const sd of [-1, 1])
+      for (let i = 0; i + 6 <= P.n - 1; i += 6) {
+        const top = j => S.at(j, sd * (wl + 0.9), 4.9);
+        post.push({ p: S.at(i, sd * (wl + 0.9), 2), q: yaw(P.h[i]) });
+        const a = top(i),
+          b = top(i + 6);
+        for (let k = 0; k < 9; k++) {
+          const f = (k + 0.5) / 9,
+            p = S.at(i + Math.floor(f * 6), sd * (wl + 0.9), 0).lerp(
+              S.at(Math.min(P.n - 1, i + Math.floor(f * 6) + 1), sd * (wl + 0.9), 0),
+              (f * 6) % 1,
+            );
+          p.y = a.y + (b.y - a.y) * f - 1.5 * 4 * f * (1 - f);
+          bulb.push({ i, p, q: yaw(0), c: glow(HUE[((k + i / 6) % 6) | 0], 2.6) });
+        }
+      }
+    inst(cyl(0.06, 0.09, 6, 6), new THREE.MeshStandardMaterial({ color: '#4b4a55', roughness: 0.6 }), post, 60);
+    inst(new THREE.IcosahedronGeometry(0.23, 0), new THREE.MeshBasicMaterial({ color: '#ffffff' }), bulb, 270);
+    // места за атракциите: далече едно от друго и на равно
+    const at = [],
+      free = (x, z, r) => at.every(t => Math.hypot(t[0] - x, t[1] - z) > r + t[2]),
+      place = (n, a, b, r, side) =>
+        spot(n, a, b, (x, y, z, nn, i) => (free(x, z, r) && nn.d > wl + r * 0.9 ? at.push([x, z, r]) && { i, x, y, z } : null), side);
+    // виенски колела
+    const frame = new THREE.MeshStandardMaterial({ color: '#d9d6e4', roughness: 0.45, metalness: 0.35 });
+    place(4, 42, 84, 32, 0).forEach((t, n) => {
+      const Rw = n % 2 ? 19 : 27,
+        K = n % 2 ? 12 : 16,
+        H = Rw + 4,
+        g = new THREE.Group(),
+        w = new THREE.Group(),
+        spokes = [];
+      for (const e of [-1.5, 1.5]) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(Rw, 0.2, 5, 48), frame),
+          inner = new THREE.Mesh(new THREE.TorusGeometry(Rw * 0.55, 0.12, 5, 32), frame);
+        ring.position.z = inner.position.z = e;
+        w.add(ring, inner);
+        for (let k = 0; k < K; k++) {
+          const a = (k / K) * 6.28318;
+          spokes.push([box(0.14, Rw, 0.14), '#ffffff', [(Math.cos(a) * Rw) / 2, (Math.sin(a) * Rw) / 2, e], [0, 0, a - Math.PI / 2]]);
+        }
+      }
+      w.add(new THREE.Mesh(merge(spokes), frame));
+      // крушките по обръча: две групи, които светят на смени
+      const N = K * 4,
+        B = [0, 1].map(o => {
+          const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.46, 0), new THREE.MeshBasicMaterial({ color: '#ffffff' }), N),
+            M = new THREE.Matrix4();
+          for (let k = 0; k < N; k++) {
+            const a = ((k + o * 0.5) / N) * 6.28318;
+            M.makeTranslation(Math.cos(a) * Rw, Math.sin(a) * Rw, (k % 2 ? 1 : -1) * 1.75);
+            m.setMatrixAt(k, M);
+            m.setColorAt(k, C(HUE[(k + n) % 6]));
+          }
+          w.add(m);
+          return m;
+        });
+      // кабинките висят прави
+      const cab = new THREE.InstancedMesh(
+          merge([
+            [box(2.1, 1.5, 1.9), '#ffffff', [0, -1.5, 0]],
+            [cyl(0.1, 1.5, 0.8, 8), '#f4efe6', [0, -0.1, 0]],
+            [cyl(0.05, 0.05, 1.2, 4), '#8c8894', [0.9, -0.6, 0]],
+            [cyl(0.05, 0.05, 1.2, 4), '#8c8894', [-0.9, -0.6, 0]],
+          ]),
+          new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0.05 }),
+          K,
+        ),
+        M = new THREE.Matrix4();
+      for (let k = 0; k < K; k++) cab.setColorAt(k, C(HUE[(k + n) % 6]));
+      cab.frustumCulled = false;
+      const legs = new THREE.Mesh(
+          merge([-1, 1].flatMap(e => [-1, 1].map(s => [box(0.5, H * 1.12, 0.5), '#ffffff', [s * H * 0.22, -H / 2, e * 2.6], [0, 0, s * 0.4]]))),
+          frame,
+        ),
+        hub = new THREE.Mesh(cyl(0.9, 0.9, 6, 12).rotateX(Math.PI / 2), frame),
+        gl = new THREE.Group();
+      gl.position.y = H;
+      gl.add(w, legs, hub, cab);
+      g.add(gl);
+      g.position.set(t.x, t.y - 0.3, t.z);
+      g.rotation.y = P.h[t.i] + (n % 2 ? 0.5 : -0.35) + Math.PI / 2;
+      scene.add(g);
+      S.tick.push(x => {
+        const a = x * (n % 2 ? 0.16 : 0.11) + n;
+        w.rotation.z = a;
+        for (let k = 0; k < K; k++) {
+          const q = a + (k / K) * 6.28318;
+          cab.setMatrixAt(k, M.makeTranslation(Math.cos(q) * Rw, Math.sin(q) * Rw, 0));
+        }
+        cab.instanceMatrix.needsUpdate = true;
+        const f = Math.floor(x * 2.4) % 2;
+        B[0].material.color.setScalar(f ? 2.8 : 0.5);
+        B[1].material.color.setScalar(f ? 0.5 : 2.8);
+      });
+    });
+    // раирани шатри
+    const tent = (a, b) => {
+      const K = 14,
+        p = [],
+        nor = [],
+        col = [],
+        tri = (A, B, D, c) => {
+          const k = C(c),
+            n = B.clone().sub(A).cross(D.clone().sub(A)).normalize();
+          for (const v of [A, B, D]) {
+            p.push(v.x, v.y, v.z);
+            nor.push(n.x, n.y, n.z);
+            col.push(k.r, k.g, k.b);
+          }
+        };
+      for (let i = 0; i < K; i++) {
+        const u = (i / K) * 6.28318,
+          v = ((i + 1) / K) * 6.28318,
+          c = i % 2 ? a : b,
+          q = (r, y, w) => V(Math.cos(w) * r, y, Math.sin(w) * r);
+        tri(q(8, 0, u), q(8, 3.6, u), q(8, 3.6, v), c);
+        tri(q(8, 0, u), q(8, 3.6, v), q(8, 0, v), c);
+        tri(q(8.8, 3.4, u), q(2.2, 7, u), q(2.2, 7, v), c);
+        tri(q(8.8, 3.4, u), q(2.2, 7, v), q(8.8, 3.4, v), c);
+        tri(q(2.2, 7, u), q(0.05, 10.5, u), q(2.2, 7, v), c);
+      }
+      return geom(p, nor, col);
+    };
+    const cloth = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.8,
+      side: THREE.DoubleSide,
+      emissive: '#ffd9a8',
+      emissiveIntensity: 0.1,
+    });
+    place(9, 22, 70, 12, 0).forEach((t, k) => {
+      const o = put(tent(['#d3261c', '#2467d6', '#e0a92e', '#7a4a9c'][k % 4], '#fbf5f1'), cloth, t.x, t.y - 0.2, t.z, R() * 6),
+        f = new THREE.Mesh(
+          merge([
+            [cyl(0.05, 0.05, 2.4, 5), '#d9d6e4', [0, 11.4, 0]],
+            [box(1.3, 0.7, 0.04), '#ffc44d', [0.7, 12.2, 0]],
+          ]),
+          solid,
+        );
+      o.add(f);
+    });
+    // будки със сенници и светещи витрини, обърнати към пътя
+    const stall = merge([
+        [box(4.2, 2.2, 2.4), '#5a4a66', [0, 1.1, 0]],
+        [box(4.6, 0.14, 3.2), '#ffffff', [0, 2.75, 0.5], [0.18, 0, 0]],
+        [box(4.2, 0.12, 0.7), '#cbb8a0', [0, 1.05, 1.5]],
+      ]),
+      st = [],
+      lit = [];
+    spot(44, wl + 5.5, wl + 16, (x, y, z, nn, i) => {
+      if (!free(x, z, 3.4)) return null;
+      at.push([x, z, 3.4]);
+      const a = Math.atan2(P.x[nn.i] - x, P.z[nn.i] - z),
+        c = HUE[Math.floor(R() * 6)];
+      st.push({ i, p: V(x, y - 0.1, z), q: yaw(a), c: C(c).lerp(C('#ffffff'), 0.35) });
+      lit.push({ i, p: V(x + Math.sin(a) * 1.23, y + 1.62, z + Math.cos(a) * 1.23), q: yaw(a), c: glow('#ffd79a', 2.1) });
+      return { i };
+    });
+    inst(stall, solid, st, 24);
+    inst(box(3.7, 0.85, 0.06), new THREE.MeshBasicMaterial({ color: '#ffffff' }), lit, 24);
+    lamps(13, [-1, 1], 2.4);
   }
 
   if (id === 'okolovrastno') {

@@ -3,6 +3,7 @@ import { CARS, carOf, FINS, STRIPES, STICKERS } from './cars.js';
 import { STAGES } from './track.js';
 import { CUPS } from './goals.js';
 import { save } from './store.js';
+import { TIMES, SLIDE_CAP } from './slide.js';
 
 const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const int = (v, a, b, d) => (v === null || v === '' || !Number.isFinite(+v) ? d : Math.max(a, Math.min(b, Math.round(+v))));
@@ -38,6 +39,7 @@ export function tidy() {
   if (!obj(save.jobs)) save.jobs = { n: 0, last: '', list: [], top: {} };
   if (!Array.isArray(save.adm)) save.adm = [];
   if (!obj(save.day)) save.day = { no: 0, n: 0 };
+  save.slip = { no: int(save.slip?.no, 0, 1e9, 0), n: int(save.slip?.n, 0, SLIDE_CAP, 0) };
   save.cars = [...new Set([...free, ...(Array.isArray(save.cars) ? save.cars : obj(save.cars) ? Object.values(save.cars) : [])])].filter(carOf);
   if (!save.cars.includes(save.car)) save.car = free[0];
   for (const c of CARS) {
@@ -47,13 +49,14 @@ export function tidy() {
     if (u) save.up[c.id] = { e: int(u.e, 0, 3, 0), t: int(u.t, 0, 3, 0), b: int(u.b, 0, 3, save.adm.includes(c.id) ? 3 : 0) }; // спирачките дойдоха по-късно: отключеното от админ ги получава
   }
   for (const k in save.rec)
-    for (const n of ['time', 'lap', 'score'])
+    for (const n of ['time', 'lap', 'score', ...TIMES.map(q => 'pts' + q)])
       if (save.rec[k]?.[n] !== undefined && !(save.rec[k][n] > 0 && Number.isFinite(save.rec[k][n]))) delete save.rec[k][n];
   o.steer = one(o.steer, ['arrows', 'wheel', 'tilt'], 'arrows');
   o.turn = int((o.turn ?? [0.8, 1, 1.3][o.sens] ?? 1) * 10, 5, 15, 10) / 10; // чувствителност на завиването; sens е от старите версии
   delete o.sens;
   o.q = one(o.q, ['auto', 'low', 'high'], 'auto');
-  o.mode = one(o.mode, ['laps', 'race', 'traffic', 'cup'], 'laps');
+  o.mode = one(o.mode, ['laps', 'race', 'traffic', 'drift', 'cup'], 'laps');
+  o.time = one(o.time, TIMES, TIMES[0]);
   o.lvl = one(o.lvl, [0, 1, 2], 1);
   o.view = one(o.view, [0, 1, 2, 3, 4], 0);
   o.rule = one(o.rule, ['eq', 'real'], 'eq');
@@ -64,7 +67,7 @@ export function tidy() {
   o.mute = !!o.mute;
   o.pad = int(o.pad * 10, 6, 12, 10) / 10; // размер на бутоните
   if (!obj(o.stage)) o.stage = {};
-  for (const m of ['laps', 'race', 'traffic']) {
+  for (const m of ['laps', 'race', 'traffic', 'drift']) {
     const L = STAGES.filter(s => s.mode === m).map(s => s.id);
     o.stage[m] = one(o.stage[m], L, L[0]);
   }

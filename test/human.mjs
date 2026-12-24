@@ -2,7 +2,7 @@
 import { CARS, dims, stage, STAGES, R, human, PEOPLE } from './lib.mjs';
 for (const [nm, p] of Object.entries(PEOPLE)) {
   const out = [];
-  for (const c of STAGES.filter(s => s.mode !== 'traffic')) {
+  for (const c of STAGES.filter(s => s.mode !== 'traffic' && s.mode !== 'drift')) {
     const S = stage(c), P = S.P, goal = P.closed ? P.line * 4 + P.len * 2 : P.end * 4, A = { t: 0, w: 0, o: 0, q: 0, z: 0, n: 0 };
     for (const car of CARS.filter((_, i) => i % 3 === 0)) {
       const m = new R.Racer(car, dims[car.id], S, 0);

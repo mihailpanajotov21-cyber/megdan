@@ -76,7 +76,7 @@ const setDay = (y, m, d, h = 12) => { globalThis.Date = class extends RealDate {
 // --- купи
 for (const c of G.CUPS) {
   const t = {};
-  must(c.st.every(id => STAGES.some(s => s.id === id && s.mode !== 'traffic')) && new Set(c.st).size === 4, 'трасета на ' + c.id);
+  must(c.st.every(id => STAGES.some(s => s.id === id && s.mode !== 'traffic' && s.mode !== 'drift')) && new Set(c.st).size === 4, 'трасета на ' + c.id);
   for (let k = 0; k < 300; k++) {
     let q = G.cupRun(c.id, Array(12), true), s;
     must(q.i === 0 && new Set(q.who).size === 7 && q.who.every(i => i >= 0 && i < 12), 'съперници');

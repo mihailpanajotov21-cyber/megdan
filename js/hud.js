@@ -167,6 +167,7 @@ export class Hud {
     this.e.race.classList.remove('fin');
     this.e.race.classList.toggle('road', (this.input.road = !!play.traffic));
     this.e.near.replaceChildren();
+    this.e.race.classList.toggle('slip', !!play.slide);
     this.e.jobs.hidden = !play.traffic;
     this.drawer(false);
     this.e.cb.classList.remove('on');
@@ -251,6 +252,14 @@ export class Hud {
     this.e.near.replaceChildren(n);
     this.got();
   }
+  // Прибрана серия в нивото за плъзгане
+  bank(pts, lost) {
+    const n = document.createElement('div');
+    n.innerHTML = '<b></b><span></span>';
+    n.firstChild.textContent = '+' + money(pts);
+    n.lastChild.textContent = lost ? tr('Стената взе половината') : tr('Прибрани');
+    this.e.near.replaceChildren(n);
+  }
   finish(place, text) {
     this.e.race.classList.add('fin');
     this.set('msg', '');
@@ -278,6 +287,16 @@ export class Hud {
       }
       this.set('l1', tr('{0} км', dec((p.traffic.dist / 1000).toFixed(1))));
       this.set('l2', p.best ? tr('Рекорд {0}', money(p.best)) : '');
+    } else if (p.slide) {
+      const L = p.slide;
+      this.set('pos', money(L.score));
+      this.set('l1', clock(Math.max(0, L.time - Math.max(0, p.t))));
+      this.set('l2', p.best ? tr('Рекорд {0}', money(p.best)) : '');
+      e.cb.classList.toggle('on', L.left > 0);
+      if (L.left > 0) {
+        this.set('cbn', '×' + L.k);
+        e.cbt.style.transform = `scaleX(${L.left.toFixed(3)})`;
+      }
     } else {
       const o = p.order(),
         k = o.indexOf(p.me);
@@ -313,7 +332,20 @@ export class Hud {
       this.until = 0;
     }
     if (p.t > 0 && !m.done && !this.until)
-      this.set('msg', p.traffic?.k > 1 ? tr('Насрещно, точките са двойни') : m.dr ? tr('Плъзгане') : m.draft > 0.5 ? tr('Въздушна струя') : '');
+      this.set(
+        'msg',
+        p.slide
+          ? p.slide.sum > 20
+            ? `+${money(Math.round(p.slide.sum / 10) * 10)}${p.slide.rim ? '  ' + tr('По ръба') : ''}`
+            : ''
+          : p.traffic?.k > 1
+            ? tr('Насрещно, точките са двойни')
+            : m.dr
+              ? tr('Плъзгане')
+              : m.draft > 0.5
+                ? tr('Въздушна струя')
+                : '',
+      );
     if (this.txt.hint && p.t > this.hintT) this.note('', 0);
     if (this.dr) {
       if (p.t > this.drT) this.drawer(false);

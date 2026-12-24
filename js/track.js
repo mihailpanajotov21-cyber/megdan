@@ -11,7 +11,7 @@ export const rng = s => () => (
   ((s ^ (s >>> 14)) >>> 0) / 4294967296
 );
 
-// mode: race от точка до точка, laps обиколки, traffic между колите
+// mode: race от точка до точка, laps обиколки, traffic между колите, drift само плъзгане
 // w ширина, grip сцепление, wet мокро, bump хълмистост
 export const STAGES = [
   {
@@ -210,6 +210,45 @@ export const STAGES = [
     bump: 2.2,
     grip: 1.03,
     wet: 0.25,
+  },
+  // glide: колата се плъзга по-дълго и по-меко, а стрелката на другата страна я прехвърля, без да прекъсва плъзгането
+  {
+    id: 'lunapark',
+    mode: 'drift',
+    glide: 1,
+    sh: 5,
+    name: 'Лунапаркът',
+    sub: 'Широки завои и светлини по здрач.',
+    seed: 57,
+    w: 26,
+    grip: 1,
+    wet: 0,
+    bump: 1.4,
+    laps: 0,
+    pts: [
+      [0, 0],
+      [-18, -66],
+      [-37, -133],
+      [-64, -207],
+      [-128, -249],
+      [-207, -229],
+      [-265, -184],
+      [-314, -168],
+      [-383, -170],
+      [-460, -145],
+      [-508, -81],
+      [-504, 0],
+      [-455, 65],
+      [-395, 102],
+      [-360, 142],
+      [-336, 216],
+      [-279, 287],
+      [-199, 284],
+      [-144, 213],
+      [-115, 146],
+      [-71, 111],
+      [-17, 67],
+    ],
   },
   {
     id: 'magistralata',
@@ -459,7 +498,7 @@ export function makeThings(P, c) {
   const R = rng(c.seed * 31 + 9),
     h = P.w / 2,
     T = [];
-  if (c.mode === 'traffic') return T;
+  if (c.mode === 'traffic' || c.mode === 'drift') return T;
   const z = P.closed ? P.len - 120 : P.end * STEP - 200;
   for (let s = P.line * STEP + (P.closed ? 190 : 300); s < z; s += (P.closed ? 330 : 290) + R() * 150)
     T.push({ s, l: (R() * 2 - 1) * (h - 2), i: Math.round(s / STEP), got: 0 });

@@ -8,9 +8,26 @@ import { Hud, clock, outline } from './hud.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { online } from './online.js';
+import { TIMES, SLIDE_CAP } from './slide.js';
 import { Plaza, GarageUI, unlock } from './garage.js';
 import { t, dec, isEn, auto, bind, setLang } from './lang.js';
-import { jobs, jobText, jobPay, jobPart, today, dayDone, streak, WEEK, DAY_COINS, CUPS, cupOf, cupRun, cupScore } from './goals.js';
+import {
+  jobs,
+  jobText,
+  jobPay,
+  jobPart,
+  today,
+  dayDone,
+  streak,
+  WEEK,
+  DAY_COINS,
+  CUPS,
+  cupOf,
+  cupRun,
+  cupScore,
+  slideDay,
+  slidePay,
+} from './goals.js';
 import { tidy } from './tidy.js';
 import { save, store, load, cloudSave, admin, money, tuneOf, upOf, adminKey, adminMake, adminTry } from './store.js';
 
@@ -35,6 +52,7 @@ const MODES = [
     ['laps', 'Обиколки'],
     ['race', 'От точка до точка'],
     ['traffic', 'Между колите'],
+    ['drift', 'Плъзгане'],
     ['cup', 'Купи|купи'],
   ],
   LEVELS = ['Неделен шофьор', 'Таксиджия', 'Рали пилот'],
@@ -337,10 +355,8 @@ function card(s) {
     el(
       'em',
       '',
-      s.mode === 'traffic'
-        ? r?.score
-          ? t('Рекорд {0} точки', money(r.score))
-          : t('Още няма рекорд')
+      s.mode === 'traffic' || s.mode === 'drift'
+        ? (q => (q ? t('Рекорд {0} точки', money(q)) : t('Още няма рекорд')))(r?.[s.mode === 'drift' ? 'pts' + save.opt.time : 'score'])
         : (q => (r?.time ? t('{0}, рекорд {1}', q, clock(r.time, 1)) : q))(
             s.mode === 'laps' ? t('{0} обиколки', s.laps) : t('{0} км', dec((((P.end - P.line) * 4) / 1000).toFixed(1))),
           ),
@@ -355,6 +371,25 @@ function card(s) {
     solo(true);
   };
   return b;
+}
+// Как се печели в „Плъзгане“ и колко монети остават за днес
+function slideInfo() {
+  const box = el('div', 'jobs'),
+    had = slideDay(),
+    row = (x, v) => {
+      const d = el('div', 'job wide');
+      d.append(el('span', '', x));
+      if (v !== undefined) d.style.setProperty('--v', v);
+      box.append(d);
+    };
+  box.append(el('b', '', t('Как се печели')));
+  row(t('Плъзгай се дълго: на всеки 4 секунди точките се умножават с още едно, до ×5.'));
+  row(t('По ръба на пътя са с половината повече. Удар в стената взима половината серия.'));
+  row(
+    had < SLIDE_CAP ? t('Днес: {0} от {1} монети', money(had), money(SLIDE_CAP)) : t('Днес взе всичките {0} монети. Утре пак.', money(SLIDE_CAP)),
+    had / SLIDE_CAP,
+  );
+  return box;
 }
 // Трите мисии; live: броячите от сегашното каране
 function jobList(live) {
@@ -437,13 +472,29 @@ function solo(keep) {
     }),
   );
   box.replaceChildren(...(o.mode === 'cup' ? CUPS.map(cupCard) : STAGES.filter(s => s.mode === o.mode).map(card)));
-  box.classList.toggle('road', o.mode === 'traffic');
+  box.classList.toggle('road', o.mode === 'traffic' || o.mode === 'drift');
   if (o.mode === 'traffic') box.append(jobList());
+  if (o.mode === 'drift') box.append(slideInfo());
   const race = o.mode === 'laps' || o.mode === 'race',
     going = o.mode === 'cup' && !!cupRun(o.stage.cup);
   $('s-new').hidden = !going;
   $('s-go').firstChild.textContent = going ? t('Продължи|купа') : t('Карай');
   $('s-riv').hidden = $('s-lvl').hidden = !race;
+  $('s-time').hidden = o.mode !== 'drift';
+  $('s-time')
+    .querySelector('.seg')
+    .replaceChildren(
+      ...TIMES.map(n => {
+        const b = btn('', n === 60 ? t('1 минута') : t('{0} минути', n / 60), () => {
+          o.time = n;
+          store();
+          snd.tick();
+          solo(true);
+        });
+        b.setAttribute('aria-pressed', o.time === n);
+        return b;
+      }),
+    );
   $('s-riv').querySelector('b').textContent = o.riv;
   $('s-lvl')
     .querySelector('.seg')
@@ -947,6 +998,8 @@ const ROADTIP =
     'Триъгълникът е над колата, която е на пътя ти: заобиколи я или ѝ присветни, за да се дръпне. Колкото по-близо минеш, толкова повече точки. Тежък удар е край.',
   TWOTIP = 'Твоите ленти са двете вдясно. Отвъд двойната линия колите идват срещу теб и не се дръпват, но там точките са двойни.';
 
+const SLIDETIP = 'Дръж газта и стрелката: колата тръгва настрани. Другата стрелка я прехвърля, без да прекъсва. Близо до ръба точките са повече.';
+
 const ctx = () => ({
   fleet,
   snd,
@@ -1024,19 +1077,21 @@ async function start() {
           who: q?.who,
           pace: q?.pace,
           cars: c?.cars,
+          time: o.time,
         }),
       c && t('{0}, трасе {1} от {2}', t(c.name), q.i + 1, c.st.length),
       c?.cars,
     ))
   )
     return;
-  play.best = save.rec[st.id]?.score || 0;
+  play.best = save.rec[st.id]?.[play.slide ? 'pts' + o.time : 'score'] || 0;
   input.clear();
   if (st.mode === 'traffic' && save.rec[st.id]?.score) {
     hud.open(play);
     hud.drawer(true, play.t + 5);
   } // мисиите се показват за 5 секунди
-  else hud.open(play, t(st.two ? TWOTIP : st.mode === 'traffic' ? ROADTIP : (touched ? TIPS : KEYTIPS)[save.races - 1] || ''));
+  else
+    hud.open(play, t(play.slide ? SLIDETIP : st.two ? TWOTIP : st.mode === 'traffic' ? ROADTIP : (touched ? TIPS : KEYTIPS)[save.races - 1] || ''));
   go('race');
   last = performance.now();
 }
@@ -1063,7 +1118,7 @@ function pause() {
   $('p-again').hidden = !!play?.net;
   $('p-n').textContent = play?.net ? t('Другите карат, играта не спира.') : '';
   $('p-jobs').replaceChildren(...(play?.traffic ? [jobList(play.watch)] : []));
-  $('p-home').firstChild.textContent = play?.traffic ? t('Приключи') : t('Излез');
+  $('p-home').firstChild.textContent = play?.traffic || play?.slide ? t('Приключи') : t('Излез');
   store();
   $('p-on').focus({ preventScroll: true });
 }
@@ -1109,7 +1164,7 @@ $('p-again').onclick = () => {
 $('p-home').onclick = () => {
   snd.tick();
   if (play?.net) friends.open();
-  else if (play?.traffic) {
+  else if (play?.traffic || (play?.slide && play.t > 0)) {
     play.frozen = true;
     result();
   } else home();
@@ -1140,7 +1195,7 @@ function result() {
     C = cup,
     had = play.paid; // had: онлайн резултатът вече е на екрана и само се допълва
   let from = 0; // колко от монетите са от купата
-  if (!r.traffic && !r.net) play.watch.finish(r.place, r.rows.length - 1);
+  if (!r.traffic && !r.net && !r.slide) play.watch.finish(r.place, r.rows.length - 1);
   if (r.net && !r.time) play.halt();
   play.quiet();
   input.clear();
@@ -1165,6 +1220,30 @@ function result() {
     }
     box.append(f);
     box.classList.toggle('win', best);
+  } else if (r.slide) {
+    const key = 'pts' + r.of,
+      best = r.score > (old[key] || 0);
+    if (best) save.rec[id] = { ...old, [key]: r.score };
+    box.append(el('h2', '', best ? t('Нов рекорд') : t('Край')));
+    const f = el('div', 'facts');
+    for (const [a, b] of [
+      [t('Точки'), money(r.score)],
+      [t('Рекорд'), money(Math.max(r.score, old[key] || 0))],
+      [t('Най-добра серия'), money(r.top)],
+      [t('Най-дълга серия'), t('{0} сек', dec(r.long.toFixed(1)))],
+      [t('Общо плъзгане'), t('{0} сек', Math.round(r.total))],
+    ]) {
+      const d = el('div');
+      d.append(el('span', '', a), el('span', '', b));
+      f.append(d);
+    }
+    box.append(f);
+    box.classList.toggle('win', best);
+    r.coins = slidePay(r.coins);
+    rec =
+      slideDay() < SLIDE_CAP
+        ? t('Днес: {0} от {1} монети', money(slideDay()), money(SLIDE_CAP))
+        : t('Днес взе всичките {0} монети. Утре пак.', money(SLIDE_CAP));
   } else if (r.net) {
     const won = r.place === 1 && !r.cut,
       first = r.rows[0];
@@ -1229,7 +1308,7 @@ function result() {
     box.append(l);
     rec = [rec, r.lap ? t('Най-бърза обиколка {0}', clock(r.lap, 2)) : t('Най-много {0} км/ч', r.top)].filter(Boolean).join('. ');
   }
-  const alone = !r.traffic && !r.net && r.rows.length === 1,
+  const alone = !r.traffic && !r.net && !r.slide && r.rows.length === 1,
     coins = (alone ? 60 : r.coins) + from; // сам на пистата не печели от място
   save.coins += coins - (had || 0);
   play.paid = coins;

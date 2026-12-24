@@ -2,6 +2,7 @@
 import { save, store, money } from './store.js';
 import { STAGES } from './track.js';
 import { t, dec } from './lang.js';
+import { SLIDE_CAP } from './slide.js';
 
 const rnd = Math.random,
   pick = l => l[Math.floor(rnd() * l.length)];
@@ -207,6 +208,16 @@ export class Watch {
     this.task = null;
     return this.pay([{ ...dayAward(), text: q.say() }]);
   }
+}
+
+// ---------------------------------------------------------------- плъзгане
+// Колко монети са взети днес от нивото за плъзгане и колко от нови n се плащат: има дневен лимит
+export const slideDay = () => (save.slip.no === dayNo() ? save.slip.n : 0);
+export function slidePay(n) {
+  const had = slideDay(),
+    pay = Math.max(0, Math.min(n, SLIDE_CAP - had));
+  save.slip = { no: dayNo(), n: had + pay };
+  return pay;
 }
 
 // ---------------------------------------------------------------- купи

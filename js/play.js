@@ -9,6 +9,7 @@ import { Traffic } from './traffic.js';
 import { Ghost, pack } from './net.js';
 import { eyeOf, hoodOf } from './cabin.js';
 import { Watch } from './goals.js';
+import { Slide, slideCoins } from './slide.js';
 import { t as tr } from './lang.js';
 
 export const VIEWS = ['Отзад близо', 'Отзад отдалече', 'От капака', 'От шофьорското място', 'От небето'];
@@ -49,9 +50,10 @@ export class Play {
     this.o = o;
     this.P = S.P;
     this.traffic = S.cfg.mode === 'traffic' ? new Traffic(S) : null;
+    this.slide = S.cfg.mode === 'drift' ? new Slide(o.time || 120) : null;
     this.laps = S.P.closed ? S.cfg.laps : 0;
     this.line = S.P.line * STEP;
-    this.goal = this.traffic ? Infinity : S.P.closed ? this.line + this.laps * S.P.len : S.P.end * STEP;
+    this.goal = this.traffic || this.slide ? Infinity : S.P.closed ? this.line + this.laps * S.P.len : S.P.end * STEP;
     this.t = this.traffic ? -1.4 : -3.7;
     this.acc = 0;
     this.n = 0;
@@ -101,7 +103,7 @@ export class Play {
       this.zero = 0; // моментът на „Давай!“ по моя часовник, идва от домакина
       return;
     }
-    const n = this.traffic ? 0 : o.rivals,
+    const n = this.traffic || this.slide ? 0 : o.rivals,
       names = o.who ? o.who.map(i => NAMES[i]) : shuffle([...NAMES]);
     (o.cars ? o.cars.map(carOf) : rivalsFor(o.car, n, c => G.fleet.by[c.id])).forEach((c, i) =>
       this.add(c.id, i, { name: tr(names[i]), suit: SUITS[i % SUITS.length], lod: true, cls: c.cls }),
@@ -272,6 +274,8 @@ export class Play {
 
     if (this.watch && go && me.dr && me.sp > 11 && !me.done) this.watch.s.drift += dt;
 
+    if (this.slide && go && !me.done) this.skate(dt, me);
+
     for (const k of this.cars) {
       const m = k.r;
       if (m.wall) {
@@ -306,6 +310,33 @@ export class Play {
       }
       if (!m.done && m.S >= this.goal && !k.ghost) this.finish(k, this.net ? this.t - this.acc : m.t);
     }
+  }
+
+  // Нивото за плъзгане: точките и времето
+  skate(dt, me) {
+    const L = this.slide,
+      { hud, snd } = this.G,
+      tell = q => {
+        if (q?.e === 'up') {
+          hud.say('×' + q.k, 0.7);
+          snd.pick();
+        } else if (q?.pts) {
+          hud.bank(q.pts, q.e === 'lost');
+          if (q.e === 'bank') snd.coins();
+        }
+      };
+    tell(L.step(dt, me, me.wall && me.wall.vn > 1.2));
+    const left = Math.ceil(L.time - this.t);
+    if (left <= 5 && left > 0 && left !== this.tock) {
+      this.tock = left;
+      snd.beep(420, 0.1, 0.12);
+    }
+    if (this.t < L.time) return;
+    if (L.sum) tell(L.close('bank', 1));
+    me.done = this.t;
+    this.over = 2.4;
+    hud.finish(0, tr('Времето изтече!'));
+    snd.beep(700, 0.35, 0.14, 'triangle');
   }
 
   finish(k, t) {
@@ -821,6 +852,19 @@ export class Play {
 
   // Какво се показва накрая
   result() {
+    if (this.slide) {
+      const L = this.slide;
+      if (L.sum) L.close('bank', 1);
+      return {
+        slide: true,
+        of: L.time,
+        score: L.score,
+        top: L.top,
+        long: L.long,
+        total: L.total,
+        coins: Math.round(slideCoins(L.score) * Math.min(1, Math.max(0, this.t) / L.time)),
+      };
+    }
     if (this.traffic) {
       const T = this.traffic,
         score = Math.round(T.score);
