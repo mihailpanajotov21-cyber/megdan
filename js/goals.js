@@ -130,10 +130,12 @@ export function nextDay(d = new Date()) {
 }
 export const today = () => DAYS[dayNo() % DAYS.length];
 export const opened = id => hasTrack(id) || (!dayDone() && today().st === id); // трасето на задачата за деня днес е отворено за всички
-export const dayDone = () => save.day.no === dayNo();
+// До 24.12.2026 денят започваше в полунощ по телефона: направеното сутринта тогава е с един ден напред и се брои
+const sameDay = no => no === dayNo() || no === dayNo() + 1;
+export const dayDone = () => sameDay(save.day.no);
 export const streak = () => (save.day.no >= dayNo() - 1 ? save.day.n : 0); // колко дни поред, докато не се прекъсне
 function dayAward(no) {
-  // no: денят, в който е започнато карането, за да не се брои за утрешната задача, ако междувременно мине полунощ
+  // no: денят, в който е започнато карането, за да не се брои за утрешната задача, ако междувременно мине 10:00
   const n = ((save.day.no >= no - 1 ? save.day.n : 0) % WEEK) + 1;
   save.day = { no, n };
   return { day: true, n, coins: DAY_COINS, extra: n === WEEK ? WEEK_COINS : 0 };
@@ -238,11 +240,11 @@ export class Watch {
 
 // ---------------------------------------------------------------- плъзгане
 // Колко монети са взети днес от нивото за плъзгане и колко от нови n се плащат: има дневен лимит
-export const slideDay = () => (save.slip.no === dayNo() ? save.slip.n : 0);
+export const slideDay = () => (sameDay(save.slip.no) ? save.slip.n : 0);
 export function slidePay(n) {
   const had = slideDay(),
     pay = Math.max(0, Math.min(n, SLIDE_CAP - had));
-  save.slip = { no: dayNo(), n: had + pay };
+  save.slip = { no: sameDay(save.slip.no) ? save.slip.no : dayNo(), n: had + pay };
   return pay;
 }
 

@@ -5,6 +5,7 @@ import { carOf, at } from './cars.js';
 import { Tape, pack64, open64 } from './spirit.js';
 import { tidyTune } from './tidy.js';
 import { STAGES } from './track.js';
+import { save } from './store.js';
 
 export const RECS = STAGES.filter(s => s.mode === 'laps' || s.mode === 'race');
 const KEY = 'megdan2.top.',
@@ -23,8 +24,10 @@ export const HOUSE = {
 };
 
 const mine = new Map();
+// Записите от времето на световните рекорди (24.12.2026) може да са чужди: own го казва, а в най-първите личи само по името
+const alien = q => q.own === false || (q.own === undefined && q.name !== undefined && q.name !== (save.opt.name || ''));
 function good(q, road) {
-  if (!q || q.own === false || q.road !== road || q.v !== V || !(q.time > 0) || !carOf(q.car)) return null; // own: false е чуждо каране от времето на световните рекорди
+  if (!q || alien(q) || q.road !== road || q.v !== V || !(q.time > 0) || !carOf(q.car)) return null;
   const d = open64(q.d);
   return d ? { time: q.time, car: q.car, tune: tidyTune(q.tune), d } : null;
 }
@@ -33,7 +36,12 @@ export function top(id, road) {
   if (!mine.has(id)) {
     let q = null;
     try {
-      q = good(JSON.parse(localStorage.getItem(KEY + id) || 'null'), road);
+      const o = JSON.parse(localStorage.getItem(KEY + id) || 'null');
+      q = good(o, road);
+      if (q && o.name !== undefined) {
+        delete o.name;
+        localStorage.setItem(KEY + id, JSON.stringify({ ...o, own: true }));
+      }
     } catch {
       /* повреден запис */
     }

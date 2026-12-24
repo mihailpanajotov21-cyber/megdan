@@ -568,6 +568,7 @@ function solo(keep) {
       ? t('Продължи|купа')
       : t('Карай');
   $('s-go').disabled = !!buy && !can(buy);
+  solo.buy = !!buy;
   $('s-riv').hidden = $('s-lvl').hidden = !race || !!buy; // заключено трасе: на реда остава място за цената
   $('s-time').hidden = o.mode !== 'drift';
   $('s-time')
@@ -625,7 +626,9 @@ $('s-go').onclick = () => {
   const o = save.opt,
     id = o.stage[o.mode];
   full();
-  if (o.mode === 'cup' || opened(id)) return start();
+  const free = o.mode === 'cup' || opened(id);
+  if (free === solo.buy) return solo(true); // денят се е сменил, докато гледам: бутонът прави само това, което пише на него
+  if (free) return start();
   if (buyTrack(id)) {
     snd.coins();
     solo(true);

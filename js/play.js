@@ -404,8 +404,10 @@ export class Play {
       this.spirit = this.fresh;
       this.fresh = null;
     }
-    if (this.laps) this.spirit.load(d, time);
-    this.named();
+    if (this.laps) {
+      this.spirit.load(d, time);
+      this.named();
+    } // от точка до точка карането свърши и победената кола си остава със своята табелка
     this.G.hud.topLap(time, got);
   }
 
