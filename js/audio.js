@@ -1,5 +1,5 @@
 // Звукът: двигатели (js/motors.js), гуми, вятър, удари и бутони
-import { MOTORS, AT, rpmOf, bake, bang } from './motors.js';
+import { MOTORS, unpack } from './motors.js';
 
 export class Sound {
   constructor() {
@@ -65,30 +65,55 @@ export class Sound {
     return { s, fl, g };
   }
 
-  // Записите на един двигател: смятат се веднъж. far: за чужда кола, само с газ
-  motor(id, far) {
-    const m = ((this.motors ||= {})[id] ||= { on: [], off: [], bang: [] }),
-      s = MOTORS[id],
-      c = this.ctx,
-      put = (d, rate) => {
-        const b = c.createBuffer(1, d.length, rate);
-        b.getChannelData(0).set(d);
-        return b;
-      };
-    for (const k of far ? ['on'] : ['on', 'off'])
-      if (!m[k].length)
-        for (const at of AT) {
-          const q = bake(s, rpmOf(s, at), k === 'on');
-          m[k].push({ b: put(q.data, q.rate), rpm: q.rpm });
+  // Записите на един двигател: изтеглят се и се разопаковат веднъж
+  motor(id) {
+    return ((this.motors ||= {})[id] ||= this.file(id)
+      .then(buf => {
+        const h = unpack(buf),
+          m = { lo: h.lo, hi: h.hi, k: h.k || 1 };
+        for (const { tag, rpm, d } of h.loops) {
+          const b = this.ctx.createBuffer(1, d.length, h.rate);
+          b.getChannelData(0).set(d);
+          (m[tag] ||= []).push({ b, rpm });
         }
-    if (!far && !m.bang.length) for (let i = 0; i < 4; i++) m.bang.push(put(bang(s, 11 + i * 97), 32000));
-    return m;
+        return m;
+      })
+      .catch(e => {
+        delete this.motors[id]; // без връзка: пробва пак при следващото каране
+        throw e;
+      }));
   }
-  // Преди старта, за да не засича по време на каране
+  async file(id) {
+    const r = await fetch('data/snd/' + id + '.bin');
+    if (!r.ok) throw new Error(r.status);
+    return r.arrayBuffer();
+  }
+  // Преди старта, за да са готови, докато тече отброяването
   warm(me, others = []) {
     if (!this.on) return;
-    this.motor(me);
-    for (const id of others) this.motor(id, true);
+    for (const id of [me, 'common', ...others]) this.motor(id).catch(() => {});
+  }
+  // Ехото на улицата около моята кола
+  street() {
+    if (this.air) return this.air;
+    const c = this.ctx,
+      n = Math.floor(c.sampleRate * 0.7),
+      b = c.createBuffer(2, n, c.sampleRate),
+      v = (this.air = c.createConvolver()),
+      g = c.createGain();
+    for (let ch = 0; ch < 2; ch++) {
+      const d = b.getChannelData(ch);
+      let l = 0;
+      for (let i = Math.floor(c.sampleRate * 0.012); i < n; i++) {
+        l += (Math.random() * 2 - 1 - l) * 0.5;
+        d[i] = l * Math.exp(-i / (c.sampleRate * 0.15));
+      }
+    }
+    v.buffer = b;
+    g.gain.value = 0.3;
+    v.connect(g);
+    g.connect(this.bus);
+    return v;
   }
 
   // Двигател на една кола. set(...) се вика на всеки кадър, vol и pan са за чуждите коли, x: { burn: турбото е пуснато }
@@ -96,7 +121,6 @@ export class Sound {
     if (!this.on) return null;
     const c = this.ctx,
       s = MOTORS[id],
-      M = this.motor(id, far),
       vol = c.createGain(),
       pan = c.createStereoPanner ? c.createStereoPanner() : null,
       out = c.createGain(),
@@ -104,38 +128,26 @@ export class Sound {
       stops = [];
     out.gain.value = 0;
     lp.type = 'lowpass';
-    lp.Q.value = 0.5;
-    lp.frequency.value = 9000;
+    lp.Q.value = 0.4;
+    lp.frequency.value = 6000;
     lp.connect(out);
     out.connect(vol);
+    if (!far) out.connect(this.street());
     if (pan) {
       vol.connect(pan);
       pan.connect(this.bus);
     } else vol.connect(this.bus);
-    const reel = q => {
+    const reel = (q, to = lp) => {
       const n = c.createBufferSource(),
         g = c.createGain();
       n.buffer = q.b;
       n.loop = true;
       g.gain.value = 0;
       n.connect(g);
-      g.connect(lp);
+      g.connect(to);
       n.start(0, Math.random() * q.b.duration);
       stops.push(n);
       return { r: n.playbackRate, g: g.gain, rpm: q.rpm };
-    };
-    const on = M.on.map(reel),
-      off = far ? [] : M.off.map(reel);
-    const tone = (type, g = 0) => {
-      const o = c.createOscillator(),
-        a = c.createGain();
-      o.type = type;
-      a.gain.value = g;
-      o.connect(a);
-      a.connect(vol);
-      o.start();
-      stops.push(o);
-      return { f: o.frequency, g: a.gain };
     };
     const hiss = (type, f, q) => {
       const n = this.loop(type, f, q, vol);
@@ -145,55 +157,65 @@ export class Sound {
     const ty = hiss('bandpass', 1050, 3.2),
       wi = hiss('lowpass', 500, 0.4),
       gv = hiss('bandpass', 240, 0.7),
-      tu = s.turbo && !far ? [tone('sine'), hiss('bandpass', 4000, 5)] : null,
-      wh = s.whine && !far ? [tone('sawtooth'), tone('sine')] : null,
-      je = s.jet ? [hiss('bandpass', 700, 0.8), hiss('lowpass', 260, 0.6), tone('sine'), tone('sine')] : null;
-    // еднократен звук през фукането на тази кола
-    const shot = (b, at, g, rate = 1) => {
+      tu = s.turbo && !far ? hiss('bandpass', 4000, 1.4) : null;
+    let dead = false,
+      M = null, // записите, щом се заредят
+      X = null,
+      on = [],
+      off = [],
+      je = null;
+    this.motor(id)
+      .then(m => {
+        if (dead) return;
+        on = m.on.map(q => reel(q));
+        off = far ? [] : m.off.map(q => reel(q));
+        M = m;
+      })
+      .catch(() => {});
+    if (!far)
+      this.motor('common')
+        .then(m => {
+          if (dead) return;
+          X = m;
+          if (s.jet) je = reel(m.jet[0], vol);
+        })
+        .catch(() => {});
+    const thump = (t, g, rate) => {
+      if (!X) return;
       const n = c.createBufferSource(),
         a = c.createGain();
-      n.buffer = b;
+      n.buffer = X.bang[0].b;
       n.playbackRate.value = rate;
       a.gain.value = g;
       n.connect(a);
       a.connect(vol);
-      n.start(at);
+      a.connect(this.street());
+      n.start(t);
     };
-    // излишният въздух от турбото: „пшш“ или „сту-ту-ту“
+    // излишният въздух от турбото: „пшш“
     const blow = (t, k) => {
       const n = c.createBufferSource(),
         f = c.createBiquadFilter(),
-        a = c.createGain(),
-        d = s.flut ? 0.42 : 0.5;
+        a = c.createGain();
       n.buffer = this.noise;
       f.type = 'bandpass';
-      f.Q.value = 1.6;
-      f.frequency.setValueAtTime(s.flut ? 2600 : 5200, t);
-      f.frequency.exponentialRampToValueAtTime(s.flut ? 1100 : 1700, t + d);
+      f.Q.value = 0.9;
+      f.frequency.setValueAtTime(4600, t);
+      f.frequency.exponentialRampToValueAtTime(1500, t + 0.45);
       a.gain.setValueAtTime(0.0001, t);
-      if (s.flut)
-        for (let i = 0; i < 6; i++) {
-          const q = t + 0.01 + i * (0.05 + i * 0.004);
-          a.gain.linearRampToValueAtTime(0.5 * k * Math.pow(0.78, i), q + 0.012);
-          a.gain.linearRampToValueAtTime(0.03 * k, q + 0.042);
-        }
-      else a.gain.linearRampToValueAtTime(0.42 * k, t + 0.02);
-      a.gain.exponentialRampToValueAtTime(0.0005, t + d);
+      a.gain.linearRampToValueAtTime(0.24 * k, t + 0.025);
+      a.gain.exponentialRampToValueAtTime(0.0005, t + 0.5);
       n.connect(f);
       f.connect(a);
       a.connect(vol);
       n.start(t, Math.random());
-      n.stop(t + d + 0.05);
+      n.stop(t + 0.55);
     };
-    let dead = false,
-      last = 0,
+    let last = 0,
       load = 0, // колко е натоварен двигателят, с малко закъснение
       spool = 0,
-      was = 0, // газта и оборотите от предния кадър
-      rev = 0,
-      pops = 0,
-      nextPop = 0,
-      calm = 0,
+      idle = 1, // от колко време газта е пусната
+      hot = 0, // колко силно се е въртял, преди да я пусне
       wob = 0;
     return {
       set: (rpm, thr, v, slip, off2, vl = 1, pn = 0, x = {}) => {
@@ -203,85 +225,53 @@ export class Sound {
           T = 0.03,
           to = (p, y, k = T) => p.setTargetAtTime(y, t, k);
         last = t;
-        load += (thr - load) * Math.min(1, dt * (thr > load ? 22 : 16));
-        wob += ((Math.random() - 0.5) * 0.02 - wob) * Math.min(1, dt * 9); // никой двигател не стои на съвсем равни обороти
-        const now = rpmOf(s, Math.max(0, Math.min(1.08, rpm))) * (1 + wob * (rpm < 0.2 ? 1.6 : 0.5));
-        // между двата най-близки записа, по логаритъм
-        const w = on.map(() => 0),
-          L = on.map(q => Math.log(now / q.rpm));
-        if (L[1] < 0) {
-          const k = Math.max(0, Math.min(1, -L[1] / (L[0] - L[1])));
-          w[0] = Math.sin((k * Math.PI) / 2);
-          w[1] = Math.cos((k * Math.PI) / 2);
-        } else {
-          const k = Math.max(0, Math.min(1, L[1] / (L[1] - L[2])));
-          w[1] = Math.cos((k * Math.PI) / 2);
-          w[2] = Math.sin((k * Math.PI) / 2);
+        load += (thr - load) * Math.min(1, dt * (thr > load ? 20 : 12));
+        wob += ((Math.random() - 0.5) * 0.05 - wob) * Math.min(1, dt * 7); // никой двигател не стои на съвсем равни обороти
+        rpm = Math.max(0, Math.min(1.1, rpm));
+        if (M) {
+          const now = (M.lo + rpm * (M.hi - M.lo)) * (1 + wob * (rpm < 0.2 ? 1 : 0.35));
+          // между двата най-близки записа, по логаритъм
+          const mix = (L, k) => {
+            const e = L.map(q => Math.log(now / q.rpm));
+            L.forEach((q, i) => {
+              let w = 0;
+              if (e[i] >= 0) w = i === L.length - 1 ? 1 : e[i + 1] < 0 ? Math.cos(((e[i] / (e[i] - e[i + 1])) * Math.PI) / 2) : 0;
+              else w = i === 0 ? 1 : e[i - 1] >= 0 ? Math.sin(((e[i - 1] / (e[i - 1] - e[i])) * Math.PI) / 2) : 0;
+              to(q.r, now / q.rpm, 0.02);
+              to(q.g, w * k * M.k, 0.03);
+            });
+          };
+          mix(on, far ? 0.5 + 0.5 * load : Math.sqrt(load));
+          mix(off, Math.sqrt(1 - load) * 0.85);
         }
-        on.forEach((q, i) => {
-          to(q.r, now / q.rpm, 0.02);
-          to(q.g, w[i] * (far ? 0.55 + 0.45 * load : Math.sqrt(load)), 0.03);
-        });
-        off.forEach((q, i) => {
-          to(q.r, now / q.rpm, 0.02);
-          to(q.g, w[i] * Math.sqrt(1 - load) * 0.8, 0.03);
-        });
-        const loud = (0.3 + 0.34 * rpm) * (0.5 + 0.5 * load) * s.vol * (x.burn ? 1.22 : 1);
-        to(out.gain, loud, 0.04);
-        to(lp.frequency, far ? 4200 : 2600 + 9000 * load + 3000 * rpm, 0.05);
+        to(out.gain, (0.42 + 0.62 * rpm) * (0.5 + 0.5 * load) * s.vol * (x.burn ? 1.25 : 1), 0.04);
+        to(lp.frequency, far ? 3600 : 3200 + 8000 * load + 3000 * rpm, 0.05);
 
-        // пускане на газта и смяна на предавка
         if (!far) {
-          const lift = was > 0.5 && thr < 0.2,
-            up = rev - rpm > 0.012 && calm <= 0; // оборотите паднаха, докато газта е прекъсната: следваща предавка
-          if (lift) {
-            if (tu && spool > 0.45) blow(t, spool * Math.min(1, s.turbo) * 0.8);
-            if (s.pop && rpm > 0.5) {
-              pops = Math.round((2 + Math.random() * 5) * s.pop);
-              nextPop = t + 0.16 + Math.random() * 0.08;
+          if (thr > 0.4) {
+            idle = 0;
+            hot = rpm;
+          } else {
+            const was = idle;
+            idle += dt;
+            // 0.17 сек: смяната на предавка е по-кратка, затова там не пука
+            if (was < 0.17 && idle >= 0.17 && hot > 0.6) {
+              if (tu && spool > 0.4) blow(t, spool * s.turbo);
+              const n = s.pop ? Math.floor(Math.random() * 2.2 + s.pop) : 0;
+              for (let i = 0, a = t + 0.05; i < n; i++, a += 0.09 + Math.random() * 0.25) thump(a, (0.35 + Math.random() * 0.3) * s.pop * hot, 0.62 + Math.random() * 0.3);
             }
           }
-          if (thr < 0.2 && up && rpm > 0.4 && s.crack && calm <= 0) {
-            calm = 0.3;
-            shot(M.bang[Math.floor(Math.random() * M.bang.length)], t + 0.02, 0.42 * s.crack, 0.9 + Math.random() * 0.2);
-          }
-          if (thr > 0.4) pops = 0;
-          if (pops > 0 && t >= nextPop) {
-            shot(M.bang[Math.floor(Math.random() * M.bang.length)], t, (0.16 + Math.random() * 0.34) * Math.min(1.25, 0.5 + s.pop * 0.6), 0.8 + Math.random() * 0.55);
-            pops--;
-            nextPop = t + 0.03 + Math.random() * 0.13;
-          }
-          calm -= dt;
         }
-        was = thr;
-        rev = rpm;
-
         if (tu) {
           const goal = load * Math.min(1, 0.15 + rpm * 1.1);
           spool += (goal - spool) * Math.min(1, dt * (goal > spool ? 2.6 : 7));
-          to(tu[0].f, 2600 + spool * 5600, 0.05);
-          to(tu[0].g, spool * spool * 0.022 * s.turbo, 0.05);
-          to(tu[1].f, 1800 + spool * 4600, 0.05);
-          to(tu[1].g, spool * spool * 0.13 * s.turbo, 0.05);
-        }
-        if (wh) {
-          const f = (now / 60) * 9.2;
-          to(wh[0].f, f, 0.02);
-          to(wh[1].f, f * 2.01, 0.02);
-          to(wh[0].g, (0.012 + 0.05 * load) * (0.25 + rpm) * s.whine);
-          to(wh[1].g, (0.01 + 0.045 * load) * (0.25 + rpm) * s.whine);
+          to(tu.f, 2200 + spool * 3600, 0.05);
+          to(tu.g, spool * spool * 0.05 * s.turbo, 0.05);
         }
         if (je) {
-          const k = Math.min(1, v / 139),
-            p = (0.25 + 0.75 * k) * (0.45 + 0.55 * load);
-          to(je[0].f, 500 + 2300 * k, 0.1);
-          to(je[0].g, 0.03 + 0.2 * p, 0.08);
-          to(je[1].f, 160 + 380 * k, 0.1);
-          to(je[1].g, 0.08 + 0.34 * p + (x.burn ? 0.35 : 0), 0.08);
-          to(je[2].f, 780 + 3900 * Math.pow(k, 0.7), 0.12);
-          to(je[3].f, (780 + 3900 * Math.pow(k, 0.7)) * 1.342, 0.12);
-          to(je[2].g, 0.008 + 0.022 * k, 0.1);
-          to(je[3].g, 0.004 + 0.011 * k, 0.1);
+          const k = Math.min(1, v / 139);
+          to(je.r, 0.7 + 0.75 * k, 0.1);
+          to(je.g, (0.04 + 0.34 * k) * (0.5 + 0.5 * load) + (x.burn ? 0.22 : 0), 0.08);
         }
         to(ty.g, Math.min(0.2, slip * 0.2), 0.05);
         to(ty.f, 900 + v * 6, 0.1);
@@ -295,9 +285,11 @@ export class Sound {
         if (dead) return;
         dead = true;
         vol.gain.setTargetAtTime(0, c.currentTime, 0.08);
+        out.gain.setTargetAtTime(0, c.currentTime, 0.08);
         setTimeout(() => {
           for (const n of stops) n.stop();
           vol.disconnect();
+          out.disconnect();
           pan?.disconnect();
         }, 500);
       },
