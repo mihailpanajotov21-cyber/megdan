@@ -240,6 +240,7 @@ const EN = {
   'Сложи този код в admin.json в GitHub. След това влизаш с този имейл и тази парола. В кода не се виждат нито паролата, нито имейлът.': 'Put this code in admin.json on GitHub. Then sign in with this email and password. The code shows neither of them.',
   'Въведи имейла и паролата си.': 'Enter your email and password.',
   'Админът още е заключен за всички. Измисли парола от поне 12 знака и ще получиш код, с който само ти ще влизаш.': 'Admin is still locked for everyone. Make up a password of at least 12 characters and you get a code that lets only you in.',
+  'Какво се пази за теб': 'Privacy',
   // гараж
   Коли: 'Cars',
   Боя: 'Paint',

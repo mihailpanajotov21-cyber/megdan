@@ -165,6 +165,12 @@ export function profile({ $, el, btn, row, snd, go, money, fresh }) {
       });
       L.push(row('', '', other, ...(make ? [] : [lost])));
     }
+    const law = el('a', 'bt link');
+    law.href = 'privacy.html';
+    law.target = '_blank';
+    law.rel = 'noopener';
+    law.append(el('span', '', t('Какво се пази за теб')));
+    if (acc.cfg && !clash) L.push(row('', '', law));
     $('prof').replaceChildren(...L, note);
   }
   return open;
