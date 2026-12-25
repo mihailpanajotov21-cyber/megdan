@@ -674,7 +674,7 @@ export const STICKERS = [
   { id: 3, name: 'Пламък', price: 200 },
   { id: 4, name: 'Връх', price: 200 },
   { id: 5, name: 'Звезда', price: 150 },
-  { id: 6, name: 'Fifth Gear', price: 250 },
+  { id: 6, name: 'Sixth Gear', price: 250 },
 ];
 
 const FONT = 'SofiaX,"Arial Narrow",sans-serif';
@@ -766,8 +766,8 @@ export function drawSticker(x, id, s, c1 = '#fff', c2 = '#d3261c') {
     x.textAlign = 'center';
     let f = 44;
     do x.font = `italic 900 ${f}px ${FONT}`;
-    while (x.measureText('Fifth Gear').width > 90 && --f > 10);
-    x.fillText('Fifth Gear', 49, 60);
+    while (x.measureText('Sixth Gear').width > 90 && --f > 10);
+    x.fillText('Sixth Gear', 49, 60);
     x.fillStyle = c2;
     x.fillRect(12, 70, 76, 7);
   }

@@ -1,4 +1,4 @@
-// Fifth Gear: екрани, меню, цикъл на играта
+// Sixth Gear: екрани, меню, цикъл на играта
 import * as THREE from 'three';
 import { loadFleet, CARS, carOf, rimOf, kmh, dropGeo } from './cars.js';
 import { STAGES, makePath } from './track.js';
@@ -214,7 +214,7 @@ function home() {
   purses();
   dayCard();
   $('h-learn').hidden = !!save.learn || save.races > 5;
-  knob(5);
+  knob(6);
   plaza.show(save.car, tuneOf(save.car));
   plaza.face(-0.75);
   go('home');
@@ -252,7 +252,7 @@ setInterval(() => {
   if (mode === 'solo') solo(true);
 }, 15000);
 // Менюто е скоростен лост: топката минава по релсите до избраната предавка и екранът се отваря
-const GEARS = { 1: [17, 22], 2: [17, 78], 3: [49.5, 22], 4: [49.5, 78], 5: [82, 22] };
+const GEARS = { 1: [17, 22], 2: [17, 78], 3: [49.5, 22], 4: [49.5, 78], 5: [82, 22], 6: [82, 78] };
 function knob(n) {
   const k = $('knob'),
     [x, y] = GEARS[n];
@@ -264,12 +264,12 @@ function knob(n) {
 function shift(n, then) {
   const k = $('knob'),
     [x, y] = GEARS[n],
-    [x0, y0] = GEARS[5],
+    [x0, y0] = GEARS[6],
     v = go.n;
   full();
   snd.tick();
   if (shift.on) return;
-  if (n === 5 || matchMedia('(prefers-reduced-motion: reduce)').matches) return then();
+  if (n === 6 || matchMedia('(prefers-reduced-motion: reduce)').matches) return then();
   shift.on = true;
   const P = [
       [x0, y0],
@@ -297,7 +297,17 @@ function shift(n, then) {
   clearTimeout(shift.late);
   shift.late = setTimeout(end, 700); // ако браузърът е спрял движението
 }
-$('h-solo').onclick = () => shift(5, () => solo());
+$('h-solo').onclick = () =>
+  shift(6, () => {
+    if (save.opt.mode === 'cup') save.opt.mode = 'laps'; // трофеите са на пета
+    solo();
+  });
+$('h-cups').onclick = () =>
+  shift(5, () => {
+    save.opt.mode = 'cup';
+    store();
+    solo();
+  });
 $('h-garage').onclick = () => shift(3, () => garage('home'));
 $('h-settings').onclick = () => shift(2, () => settings());
 $('h-duo').onclick = () => shift(4, () => friends.open());
@@ -1892,7 +1902,7 @@ function loop(now) {
     [fleet] = await Promise.all([
       loadFleet('data/cars.txt', f => bar(two ? f * 0.64 : f)),
       ...['800 40px Tektur', '800 40px SofiaX', '700 40px SofiaX', '500 16px SofiaC', 'italic 900 40px SofiaX'].map(f =>
-        Promise.race([document.fonts.load(f, 'Пети Fifth Gear 29'), new Promise(r => setTimeout(r, 6000))]).catch(() => {}),
+        Promise.race([document.fonts.load(f, 'Пети Sixth Gear 29'), new Promise(r => setTimeout(r, 6000))]).catch(() => {}),
       ), // и без шрифтове се играе
     ]);
     if (two) await allCars(f => bar(0.64 + f * 0.36));

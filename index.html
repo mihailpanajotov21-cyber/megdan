@@ -2,9 +2,9 @@
 <html lang="bg">
 <head>
 <meta charset="utf-8">
-<title>Fifth Gear</title>
-<meta name="description" content="„Fifth Gear“ е аркадна 3D състезателна игра за телефон, държан хоризонтално. Сам срещу 1 до 7 коли на компютъра: обиколки на три писти, пет трасета от точка до точка и каране между колите по магистрала, и с насрещни. Три трофея, мисии и задача за всеки ден. Петнайсет оригинални коли, гараж с боя, джанти, ленти, номер и стикери, монети от състезанията. На български и английски (Fifth Gear, racing game in Bulgarian and English). Нещо като arcade racing, drift, traffic racer.">
-<meta property="og:title" content="Fifth Gear">
+<title>Sixth Gear</title>
+<meta name="description" content="„Sixth Gear“ е аркадна 3D състезателна игра за телефон, държан хоризонтално. Сам срещу 1 до 7 коли на компютъра: обиколки на три писти, пет трасета от точка до точка и каране между колите по магистрала, и с насрещни. Три трофея, мисии и задача за всеки ден. Петнайсет оригинални коли, гараж с боя, джанти, ленти, номер и стикери, монети от състезанията. На български и английски (Sixth Gear, racing game in Bulgarian and English). Нещо като arcade racing, drift, traffic racer.">
+<meta property="og:title" content="Sixth Gear">
 <meta property="og:image" content="https://mihailpanajotov21-cyber.github.io/megdan/thumb.jpg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="version" content="25.12.2026, 11:37" data-at="2026-12-25T09:37:00Z">
+<meta name="version" content="25.12.2026, 11:43" data-at="2026-12-25T09:43:00Z">
 <meta name="theme-color" content="#3d0c1b">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
@@ -23,7 +23,7 @@
   <canvas id="c" aria-label="Игра"></canvas>
 
   <section id="load" role="status">
-    <h1><img src="logo.svg" alt="Fifth Gear"></h1>
+    <h1><img src="logo.svg" alt="Sixth Gear"></h1>
     <p id="ld-t">Зареждам колите</p>
     <i class="bar"><i id="ld"></i></i>
   </section>
@@ -31,13 +31,14 @@
   <section id="home">
     <div id="gate">
       <nav aria-label="Меню">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M17 22V78M49.5 22V78M82 22V50H17"/></svg>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M17 22V78M49.5 22V78M82 22V78M17 50H82"/></svg>
         <button class="gear up" id="h-task" style="left:17%"><span>Задача</span><i>1</i></button>
         <button class="gear dn" id="h-settings" style="left:17%"><span>Настройки</span><i>2</i></button>
         <button class="gear up" id="h-garage" style="left:49.5%"><span>Гараж</span><i>3</i></button>
         <button class="gear dn" id="h-duo" style="left:49.5%"><span>С приятели</span><i>4</i></button>
-        <button class="gear up" id="h-solo" style="left:82%"><span>Сам</span><i>5</i></button>
-        <b id="knob" aria-hidden="true">5</b>
+        <button class="gear up" id="h-cups" style="left:82%"><span>Трофеи</span><i>5</i></button>
+        <button class="gear dn" id="h-solo" style="left:82%"><span>Сам</span><i>6</i></button>
+        <b id="knob" aria-hidden="true">6</b>
         <div id="h-low">
           <button class="bt" id="h-learn" hidden><span>Как се играе</span></button>
           <button class="bt" id="h-install" hidden><span>Инсталирай</span></button>
@@ -47,7 +48,7 @@
     </div>
     <button id="h-day"></button>
     <div class="purse"></div>
-    <h1><img src="logo.svg" alt="Fifth Gear"></h1>
+    <h1><img src="logo.svg" alt="Sixth Gear"></h1>
   </section>
 
   <section id="solo" class="sheet">
@@ -136,7 +137,7 @@
   let l = '', up = false;
   try { l = JSON.parse(localStorage.getItem('megdan2') || '{}').opt?.lang; up = sessionStorage.getItem('up'); } catch { /* няма памет */ }
   const en = (l || (/^bg\b/i.test(navigator.languages?.[0] || navigator.language || 'bg') ? 'bg' : 'en')) === 'en', p = document.getElementById('ld-t');
-  if (en) { document.documentElement.lang = 'en'; document.title = 'Fifth Gear'; p.textContent = 'Loading the cars'; }
+  if (en) { document.documentElement.lang = 'en'; document.title = 'Sixth Gear'; p.textContent = 'Loading the cars'; }
   if (up) p.textContent = en ? 'Updating the game' : 'Обновявам играта';
 }</script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>

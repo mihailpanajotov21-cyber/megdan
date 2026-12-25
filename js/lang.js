@@ -476,7 +476,7 @@ const EN = {
     'The server is waking up. After a break the first connection takes about a minute. {0} s so far.',
   'Кодът от приятеля ти:': 'The code from your friend:',
   'Прати линк': 'Send link',
-  'Ела да караме в „Fifth Gear“. Стая {0}': 'Come race me in Fifth Gear. Room {0}',
+  'Ела да караме в „Sixth Gear“. Стая {0}': 'Come race me in Sixth Gear. Room {0}',
   'Стая {0}': 'Room {0}',
   'Няма стая с такъв код. Провери цифрите.': 'No room with that code. Check the digits.',
   'Стаята е пълна, вече сте петима.': 'The room is full, there are five of you already.',
@@ -561,7 +561,7 @@ export function bind(root) {
 export function setLang(v) {
   en = v === 'en';
   document.documentElement.lang = v;
-  document.title = t('Fifth Gear');
+  document.title = t('Sixth Gear');
   for (const [n, k, s] of fixed)
     if (k) n.setAttribute(k, t(s));
     else n.nodeValue = t(s);

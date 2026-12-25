@@ -63,10 +63,10 @@ header .purse { margin-left: auto; }
 .gear i { order: 2; width: 3.5rem; height: 3.5rem; border-radius: 50%; border: .26rem solid #b9a9ad; background: var(--dusk); display: grid; place-items: center; font: 800 1.55rem/1 var(--d); }
 .gear span { order: 1; height: 1.6rem; white-space: nowrap; } .gear.dn { flex-direction: column-reverse; } .gear.dn span { padding-top: .55rem; }
 .gear.up { bottom: calc(78% - 1.75rem); justify-content: flex-end; } .gear.dn { top: calc(78% - 1.75rem); justify-content: flex-end; }
-#h-solo { color: var(--red); font-size: 2rem; } #h-solo i { visibility: hidden; } #h-solo span { height: 3.15rem; }
+#h-solo { color: var(--red); font-size: 2rem; } #h-solo i { visibility: hidden; } #h-solo span { height: 3.15rem; padding-top: 1.15rem; }
 .gear.ok i { border-color: var(--red); color: var(--red); } .gear:active i { background: #613844; }
 #knob { position: absolute; width: 5.2rem; height: 5.2rem; margin: -2.6rem 0 0 -2.6rem; border-radius: 50%; background: var(--red); color: var(--dusk); display: grid; place-items: center; font: 800 2.9rem/1 var(--d); pointer-events: none; }
-#h-low { position: absolute; left: 66%; right: 2%; top: 57%; display: grid; justify-items: center; gap: .45rem; } #h-low .bt { height: 2.75rem; padding: 0 .9rem; font-size: 1.2rem; background: rgba(243, 233, 234, .13); }
+#h-low { position: absolute; left: calc(100% + 1rem); bottom: calc(var(--sb) + .9rem); display: grid; justify-items: start; gap: .45rem; } #h-low .bt { height: 2.75rem; padding: 0 .9rem; font-size: 1.2rem; background: rgba(61, 12, 27, .86); white-space: nowrap; }
 #home h1 { position: absolute; right: 0; bottom: 0; width: calc(18rem + var(--sr)); padding: 1rem calc(1.4rem + var(--sr)) calc(.9rem + var(--sb)) 1.4rem; background: var(--dusk); }
 #home .purse { position: absolute; right: calc(var(--sr) + 1.3rem); top: calc(var(--st) + 1rem); background: var(--dusk); border-radius: .35rem; padding: .5rem .85rem; }
 

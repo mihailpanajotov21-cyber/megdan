@@ -673,7 +673,7 @@ function commons(P) {
   const tr = P.slot(5.6, 1.5 * 4, 58);
   P.on(tr, '#ece9e2', [0, 0.55, 0]);
   [
-    ['FIFTH GEAR', '#3d0c1b', '#ffb21e'],
+    ['SIXTH GEAR', '#3d0c1b', '#ffb21e'],
     ['ЛИМОНАДА ГЛАРУС', '#1d7a4a', '#f0b429'],
     ['МЕБЕЛИ ДЪБРАВА', '#6b3f1f', '#c98a3a'],
     ['ХЛАДИЛЕН КРИВЕЦ', '#1a5fa8', '#7cc3ea'],
@@ -2721,7 +2721,7 @@ function bus(P, C) {
     '#4a4a4e',
     PAINT,
   );
-  P.text('FIFTH GEAR', 2.3, 0.74, 0.34, '#1b2436', [0, 0.4, 0], 2.4, 'italic 900');
+  P.text('SIXTH GEAR', 2.3, 0.74, 0.34, '#1b2436', [0, 0.4, 0], 2.4, 'italic 900');
   for (const z of [3.6, -3.3]) P.disc(z + hl, 0.49, 0.6, '#08080a', PLAST);
   P.rect(0, yb - 0.02, L, 0.1, '#16171a', PLAST);
   P.on((A.rear = P.slot(hw + 0.02, H + 0.04, 150)), '#ffffff', PAINT, true);
