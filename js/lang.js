@@ -269,6 +269,8 @@ const EN = {
   Металик: 'Metallic',
   Мат: 'Matte',
   Перла: 'Pearl',
+  Хамелеон: 'Chameleon',
+  'Само {0} го има': 'Only on {0}',
   Без: 'None',
   'Две ленти': 'Twin',
   'Една широка': 'Wide',

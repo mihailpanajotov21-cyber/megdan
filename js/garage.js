@@ -548,6 +548,17 @@ export class GarageUI {
       }
       L.push(w);
     } else if (this.tab === 'paint') {
+      if (c.hue) {
+        // цвят, който само тази кола има
+        const b = el('button', 'hue');
+        b.append(el('b', '', t(c.hue)), el('span', '', t('Само {0} го има', c.name)));
+        b.setAttribute('aria-pressed', !d.paint);
+        b.onclick = () => {
+          delete d.fin;
+          this.set('paint', undefined);
+        };
+        L.push(b);
+      }
       L.push(
         this.opts(
           FINS.map(f => ({ id: f.id, name: t(f.name), sub: got('fin' + f.id, f.price) })),
@@ -567,7 +578,7 @@ export class GarageUI {
             if (!v) delete d.fin;
             this.set('paint', v);
           },
-          c.c,
+          c.hue ? undefined : c.c,
         ),
       );
       L.push(
@@ -675,6 +686,7 @@ export class GarageUI {
       const b = P.querySelector('[aria-pressed=true]');
       if (b) P.scrollTop = b.offsetTop - P.offsetTop - (P.clientHeight - b.offsetHeight) / 2;
     } // отваря се на твоята кола
+    else P.scrollTop = 0;
     this.foot();
   }
 
