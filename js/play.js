@@ -97,6 +97,7 @@ export class Play {
       this.silent = 0; // от колко секунди няма вест за тях
       this.bots = this.cars.filter(k => k.bot !== undefined).sort((a, b) => a.bot - b.bot);
       this.racers = this.cars.map(k => k.r);
+      if (this.me) G.snd.warm(this.me.r.c.id, new Set(this.cars.filter(k => !k.me).map(k => k.r.c.id)));
       this.voices = [];
       this.lineOn(!!o.line);
       this.t = -9;
@@ -120,6 +121,7 @@ export class Play {
       this.me.c.root.add((this.glow = glow()));
     }
     this.racers = this.cars.map(k => k.r);
+    G.snd.warm(o.car, new Set(this.cars.filter(k => !k.me).map(k => k.r.c.id)));
     this.voices = [];
     this.lineOn(!!o.line);
     this.watch = new Watch(this); // мисии и задача за деня
@@ -174,7 +176,7 @@ export class Play {
     };
     k.pos.set(r.x, r.y, r.z); // камерата гледа колата още от първия кадър
     r.bit = 1 << this.cars.length;
-    if (o.me) k.eng = snd.engine(carOf(id).snd);
+    if (o.me) k.eng = snd.engine(id);
     this.cars.push(k);
     return k;
   }
@@ -828,7 +830,7 @@ export class Play {
     }
 
     const m = me.r;
-    me.eng?.set(m.rpm, m.thr, Math.abs(m.sp), m.slip + (m.spin > 0 ? 0.8 : 0), m.off && Math.abs(m.sp) > 2);
+    me.eng?.set(m.rpm, Math.max(m.thr, m.rev || 0), Math.abs(m.sp), m.slip + (m.spin > 0 ? 0.8 : 0), m.off && Math.abs(m.sp) > 2, 1, 0, m);
     // чуват се и двете най-близки чужди коли
     if ((this.voiceT = (this.voiceT || 0) - dt) < 0 && snd.on && !this.still) {
       this.voiceT = 0.5;
@@ -839,7 +841,7 @@ export class Play {
       this.voices = this.voices.filter(v => near.includes(v.k) || (v.e.stop(), false));
       for (const k of near)
         if (!this.voices.some(v => v.k === k)) {
-          const e = snd.engine(k.r.c.snd);
+          const e = snd.engine(k.r.c.id, true);
           if (e) this.voices.push({ k, e });
         }
     }
@@ -847,7 +849,7 @@ export class Play {
       const r = k.r,
         d = Math.hypot(r.x - m.x, r.z - m.z),
         sd = (r.x - m.x) * Math.cos(this.cam.yaw) - (r.z - m.z) * Math.sin(this.cam.yaw);
-      e.set(r.rpm, r.thr, Math.abs(r.sp), r.slip, false, clamp(1.1 - d / 46, 0, 0.75), clamp(-sd / 12, -0.8, 0.8));
+      e.set(r.rpm, Math.max(r.thr, r.rev || 0), Math.abs(r.sp), r.slip, false, clamp(1.1 - d / 46, 0, 0.75), clamp(-sd / 12, -0.8, 0.8));
     }
   }
 
@@ -914,7 +916,7 @@ export class Play {
       C = this.me.c.cabin,
       v = Math.round(Math.abs(m.sp) * 3.6);
     C.turn(clamp((m.steer * 1.7) / (1 + Math.abs(m.sp) * 0.014) - clamp(m.b, -0.6, 0.6) * 2.4, -1.9, 1.9));
-    C.show(v, m.sp < -0.5 ? 'R' : m.c.snd.ev ? 'D' : m.gear, m.rpm, m.boost, m.burn);
+    C.show(v, m.sp < -0.5 ? 'R' : m.gear, m.rpm, m.boost, m.burn);
   }
 
   // Камерата: отзад, близо и ниско, или по избрания изглед

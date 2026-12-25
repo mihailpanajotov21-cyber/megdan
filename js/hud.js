@@ -330,7 +330,7 @@ export class Hud {
       held = i.held || {};
     e.race.classList.toggle('cab', p.view === 3 && !m.done && !m.wreck); // отвътре скоростта е на таблото
     this.set('spd', String(Math.round(Math.abs(m.sp) * 3.6)));
-    this.set('gear', tr(m.sp < -0.5 ? 'назад' : m.c.snd.ev ? 'на ток' : ['', '1-ва', '2-ра', '3-та', '4-та', '5-а', '6-а'][m.gear]));
+    this.set('gear', tr(m.sp < -0.5 ? 'назад' : ['', '1-ва', '2-ра', '3-та', '4-та', '5-а', '6-а'][m.gear]));
     if (p.traffic) {
       e.flash.classList.toggle('rdy', !m.done && !!p.traffic.aim(m)); // свети, когато колата отпред ще го види
       this.set('pos', money(p.traffic.score));

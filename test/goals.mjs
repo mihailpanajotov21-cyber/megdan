@@ -52,7 +52,8 @@ const setDay = (y, m, d, h = 12) => { globalThis.Date = class extends RealDate {
 // --- задача за деня: поредица, прекъсване, седмица, полунощ
 {
   const track = () => { const q = G.today(); return { S: { id: q.st }, traffic: q.st === 'magistralata' ? { score: 0, combo: 0, k: 1, dist: 0 } : null }; };
-  const doIt = () => { const p = track(), w = new G.Watch(p), q = G.today(); if (p.traffic) { p.traffic.score = 9e4; p.traffic.dist = 1e6; p.traffic.combo = 9; w.s.near = 99; return w.road(.01, { sp: 50, inp: { b: 0 } }, p.traffic, [], {}).filter(a => a.day); } Object.assign(w.s, { drift: 999, pick: 99, wall: 0 }); return w.finish(1, q.riv || 7); };
+  let jobs = 0; // понякога в същото каране излиза и мисия
+  const doIt = () => { jobs = 0; const p = track(), w = new G.Watch(p), q = G.today(); if (p.traffic) { p.traffic.score = 9e4; p.traffic.dist = 1e6; p.traffic.combo = 9; w.s.near = 99; return w.road(.01, { sp: 50, inp: { b: 0 } }, p.traffic, [], {}).filter(a => a.day || ((jobs += a.coins), false)); } Object.assign(w.s, { drift: 999, pick: 99, wall: 0 }); return w.finish(1, q.riv || 7); };
   save.day = { no: 0, n: 0 };
   const seen = new Set();
   let line = '';
@@ -62,7 +63,7 @@ const setDay = (y, m, d, h = 12) => { globalThis.Date = class extends RealDate {
     must(!G.dayDone(), 'денят започва готов');
     if (d === 12) continue; // пропуснат ден
     const c = save.coins, a = doIt();
-    must(a.length === 1 && save.coins - c === 500 + (a[0].extra || 0), 'награда на ' + d);
+    must(a.length === 1 && save.coins - c === 500 + (a[0].extra || 0) + jobs, 'награда на ' + d);
     line += a[0].n + (a[0].extra ? '! ' : ' ');
     must(G.dayDone() && doIt().length === 0, 'задачата се плати два пъти');
   }

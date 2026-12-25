@@ -24,7 +24,6 @@ export const CARS = [
     g: 1.298,
     o: 0.7,
     w: 1.19,
-    snd: { cyl: 4, hi: 7400, tone: 0.3, rasp: 0.95 },
   },
   {
     id: 'tenekiata',
@@ -43,7 +42,6 @@ export const CARS = [
     g: 1.333,
     o: 0.59,
     w: 0.54,
-    snd: { cyl: 4, hi: 12500, tone: 0.9, rasp: 0.6 },
   },
   {
     id: 'sharkolia',
@@ -62,7 +60,6 @@ export const CARS = [
     o: 0.58,
     w: 1.74,
     dapple: 1,
-    snd: { cyl: 8, hi: 6600, tone: 0.15, rasp: 0.6 },
   },
   {
     id: 'brasnach',
@@ -81,7 +78,6 @@ export const CARS = [
     g: 1.317,
     o: 0.51,
     w: 1.28,
-    snd: { cyl: 10, hi: 8800, tone: 0.6, rasp: 0.55 },
   },
   {
     id: 'donka',
@@ -99,7 +95,6 @@ export const CARS = [
     g: 1.307,
     o: 0.6,
     w: 0.86,
-    snd: { cyl: 6, hi: 8000, tone: 0.35, rasp: 0.8 },
   },
   {
     id: 'vihren',
@@ -117,7 +112,6 @@ export const CARS = [
     g: 1.317,
     o: 0.62,
     w: 1.28,
-    snd: { cyl: 6, hi: 8800, tone: 0.55, rasp: 0.5 },
   },
   {
     id: 'krivets',
@@ -135,7 +129,6 @@ export const CARS = [
     g: 1.339,
     o: 0.49,
     w: 1.36,
-    snd: { cyl: 8, hi: 8400, tone: 0.75, rasp: 0.7 },
   },
   {
     id: 'tok',
@@ -153,7 +146,6 @@ export const CARS = [
     g: 1.297,
     o: 0.6,
     w: 1.98,
-    snd: { ev: 1, cyl: 0, hi: 9000, tone: 1, rasp: 0 },
   },
   {
     id: 'smyana',
@@ -172,7 +164,6 @@ export const CARS = [
     o: 0.6,
     w: 0.98,
     aero: 1,
-    snd: { cyl: 6, hi: 9200, tone: 0.6, rasp: 0.25 },
   },
   {
     id: 'glarus',
@@ -190,7 +181,6 @@ export const CARS = [
     g: 1.325,
     o: 0.56,
     w: 1.24,
-    snd: { cyl: 10, hi: 9000, tone: 0.7, rasp: 0.45 },
   },
   {
     id: 'trakia',
@@ -208,7 +198,6 @@ export const CARS = [
     g: 1.33,
     o: 0.52,
     w: 1.62,
-    snd: { cyl: 12, hi: 8600, tone: 0.85, rasp: 0.35 },
   },
   {
     id: 'sokol',
@@ -227,7 +216,6 @@ export const CARS = [
     g: 1.336,
     o: 0.5,
     w: 1.32,
-    snd: { cyl: 8, hi: 9000, tone: 0.8, rasp: 0.35 },
   },
   {
     id: 'zmey',
@@ -246,7 +234,6 @@ export const CARS = [
     g: 1.299,
     o: 0.66,
     w: 1.58,
-    snd: { cyl: 12, hi: 8200, tone: 0.35, rasp: 0.65 },
   },
   {
     id: 'hala',
@@ -266,7 +253,6 @@ export const CARS = [
     o: 0.54,
     w: 1.36,
     aero: 1,
-    snd: { cyl: 16, hi: 8400, tone: 0.5, rasp: 0.5 },
   },
   {
     id: 'musala',
@@ -285,7 +271,6 @@ export const CARS = [
     g: 1.318,
     o: 0.53,
     w: 1.44,
-    snd: { cyl: 12, hi: 9600, tone: 0.95, rasp: 0.3 },
   },
   {
     // тайната кола: не се купува, дава се от админ или на победител по име (winners.json)
@@ -309,7 +294,6 @@ export const CARS = [
     o: 0.6,
     w: 1.3,
     aero: 1,
-    snd: { cyl: 16, hi: 9800, tone: 0.9, rasp: 0.45 },
   },
 ];
 

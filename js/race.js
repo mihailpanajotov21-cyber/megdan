@@ -478,7 +478,7 @@ export class Racer {
   }
 
   gears(dt, go, gas) {
-    const N = this.c.snd.ev ? 1 : 6,
+    const N = 6,
       r = clamp(this.sp / (this.c.v * 1.06), 0, 1.1),
       at = k => Math.pow(k / N, 0.82);
     let g = Math.min(this.gear, N);
