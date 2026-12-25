@@ -612,7 +612,7 @@ export function makeCabin(car, { paint, suit }) {
     x.textAlign = 'left';
     x.font = '700 36px SofiaX,"Arial Narrow",sans-serif';
     x.fillStyle = burn ? '#1b2436' : '#fbf5f1';
-    x.fillText(t('Вихър'), 368, 51);
+    x.fillText(t('Турбо'), 368, 51);
     tx.needsUpdate = true;
   };
   show(0, 1, 0, 0, 0);

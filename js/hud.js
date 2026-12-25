@@ -1,4 +1,4 @@
-// Екранът по време на каране: място, обиколка, скорост, вихър, карта, бутони
+// Екранът по време на каране: място, обиколка, скорост, турбо, карта, бутони
 import { clamp } from './race.js';
 import { money } from './store.js';
 import { jobs, jobText, jobPart, jobPay, nextDay } from './goals.js';
@@ -155,7 +155,7 @@ export class Hud {
     e.arr.hidden = st !== 'arrows' && !(st === 'tilt' && !this.input.tiltOn);
     e.whl.hidden = st !== 'wheel';
     e.flash.hidden = !this.input.road;
-    e.race.classList.toggle('bigp', this.input.opt.pad > 1.05); // при големи бутони камерата е до паузата, за да не опира във вихъра
+    e.race.classList.toggle('bigp', this.input.opt.pad > 1.05); // при големи бутони камерата е до паузата, за да не опира в турбото
     // точките от разминаване са под поредицата, а ако фаровете са точно там, застават до нея
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     e.race.classList.toggle('beside', !!this.input.road && this.input.q.st + rem * 11.3 > z.flash.y); // 11,3rem: дотам стига надписът под поредицата
@@ -251,7 +251,7 @@ export class Hud {
       );
     else if (a.big)
       this.note(
-        a.next ? tr('Следва: {0} точки за още {1}', money(a.next[0]), money(a.next[1])) : tr('Нова награда в {0}', nextDay()),
+        a.next ? tr('Следва: {0} точки за още {1}', money(a.next[0]), money(a.next[1])) : tr('Нова награда след {0}', nextDay()),
         T,
         tr('{0} точки: +{1} монети', money(a.big), money(a.coins)),
       );

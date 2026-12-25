@@ -76,7 +76,7 @@ header .purse { margin-left: auto; }
 /* задача за деня: горе, между логото и монетите */
 #h-day { position: absolute; left: calc(52% + var(--sl) * .5 + 1rem); right: calc(var(--sr) + 9.6rem); max-width: 23rem; top: calc(var(--st) + 1rem); text-align: left; background: rgba(38, 6, 15, .84); border-radius: .35rem; padding: .5rem .85rem .65rem; display: grid; gap: .15rem; }
 #h-day b { font: 700 1.3rem/1.05 var(--x); display: flex; align-items: center; } #h-day b .coin { margin: 0 .3rem 0 auto; }
-#h-day span { font: 500 1.02rem/1.15 var(--c); }
+#h-day span { font: 500 1.02rem/1.15 var(--c); } .left { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .week { display: flex; gap: .3rem; margin-top: .25rem; } .week i { flex: 1; height: .42rem; border-radius: .2rem; background: rgba(243, 233, 234, .22); } .week i.y { background: var(--red); }
 
 #upd { display: none; position: absolute; z-index: 3; left: 50%; top: calc(var(--st) + .75rem); transform: translateX(-50%) skewX(0deg); background: var(--gold); color: var(--dusk); }

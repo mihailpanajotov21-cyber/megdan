@@ -31,7 +31,7 @@ export const JOBS = {
   flash: { n: [5, 10, 15, 25], say: n => t('Накарай {0} коли да се дръпнат с фаровете', n) },
   big: { n: [2, 4, 6, 9], say: n => t('Размини се на косъм с {0} камиона или автобуса', n) },
   gate: { n: [2, 4, 7, 10], say: n => t('Мини {0} пъти между две коли', n) },
-  boost: { n: [5, 10, 20, 30], say: n => t('Пусни вихъра {0} пъти', n) },
+  boost: { n: [5, 10, 20, 30], say: n => t('Пусни турбото {0} пъти', n) },
   anti: { n: [1, 2, 4, 6], run: 1, km: 1, two: 1, say: n => t('Карай {0} км в насрещното в едно каране', n) },
   face: { n: [5, 10, 18, 30], two: 1, say: n => t('Размини се на косъм с {0} насрещни коли', n) },
 };
@@ -120,13 +120,12 @@ export const dayNo = (d = new Date()) => {
   const ms = +d;
   return Math.floor((ms + (sofia(ms) - RESET) * HOUR) / (24 * HOUR));
 };
-// Кога е следващото обновяване, по часовника на самия телефон: „10:00“ в България, „09:00“ в Дания
+// Колко остава до следващото обновяване: „13:05:09“
 export function nextDay(d = new Date()) {
-  const n = dayNo(d) + 1,
-    noon = n * 24 * HOUR + RESET * HOUR,
-    q = new Date(noon - sofia(noon - 2 * HOUR) * HOUR),
+  const noon = (dayNo(d) + 1) * 24 * HOUR + RESET * HOUR,
+    s = Math.max(0, Math.ceil((noon - sofia(noon - 2 * HOUR) * HOUR - d) / 1000)),
     z = v => String(v).padStart(2, '0');
-  return z(q.getHours()) + ':' + z(q.getMinutes());
+  return z(Math.floor(s / 3600)) + ':' + z(Math.floor(s / 60) % 60) + ':' + z(s % 60);
 }
 export const today = () => DAYS[dayNo() % DAYS.length];
 export const opened = id => hasTrack(id) || (!dayDone() && today().st === id); // трасето на задачата за деня днес е отворено за всички

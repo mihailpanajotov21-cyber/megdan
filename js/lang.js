@@ -1,7 +1,7 @@
 // Двата езика на играта. В кода стои българският текст, тук е английският му вариант.
 // {0}, {1} са стойностите. След | е пояснение за еднакви думи с различен превод, то не се показва.
 const EN = {
-  Задача: 'Challenge',
+  Задачи: 'Tasks',
   Меню: 'Menu',
   // начало и общи
   'Зареждам колите': 'Loading the cars',
@@ -57,8 +57,8 @@ const EN = {
   Околовръстното: 'The Ring Road',
   'Нощ и пълна газ.': 'Night and full throttle.',
   Магистралата: 'The Motorway',
-  'Вихърът не свършва. Над 200 км/ч и между две коли точките са двойни.':
-    'Your Vortex never runs out. Double points above 200 km/h and between two cars.',
+  'Турбото не свършва. Над 200 км/ч и между две коли точките са двойни.':
+    'Your Turbo never runs out. Double points above 200 km/h and between two cars.',
   Насрещно: 'Oncoming',
   'Двете леви ленти идват срещу теб. Монетите са двойни, а насрещно и точките.':
     'The two left lanes come at you. Double coins, and double points on that side.',
@@ -78,7 +78,7 @@ const EN = {
   'Накарай {0} коли да се дръпнат с фаровете': 'Flash {0} cars out of your way',
   'Размини се на косъм с {0} камиона или автобуса': 'Brush past {0} trucks or buses',
   'Мини {0} пъти между две коли': 'Slip between two cars {0} times',
-  'Пусни вихъра {0} пъти': 'Use the Vortex {0} times',
+  'Пусни турбото {0} пъти': 'Use the Turbo {0} times',
   'Карай {0} км в насрещното в едно каране': 'Drive {0} km on the oncoming side in one run',
   'Размини се на косъм с {0} насрещни коли': 'Brush past {0} oncoming cars',
   'Мисията е готова: +{0}': 'Mission done: +{0}',
@@ -99,19 +99,19 @@ const EN = {
   'Всеки ден: точки на „Магистралата“': 'Every day: points on The Motorway',
   '{0} точки: +{1} монети': '{0} points: +{1} coins',
   'Следва: {0} точки за още {1}': 'Next: {0} points for {1} more',
-  'Нова награда в {0}': 'New reward at {0}',
+  'Нова награда след {0}': 'New reward in {0}',
   'Край|бутон': 'Finish run',
   Край: 'Finished',
   '{0} км, насрещно {1}': '{0} km, {1} oncoming',
   '{0}, до {1} поред': '{0}, up to {1} in a row',
-  'Задача за днес': "Today's challenge",
-  'Задачата за днес е готова': "Today's challenge is done",
-  'Нова в {0}. Седем дни поред носят още {1}.': 'A new one at {0}. Seven days in a row earn {1} more.',
-  'Задачата за деня е готова: +{0}': "Today's challenge done: +{0}",
+  'Задача за днес': "Today's task",
+  'Задачата за днес е готова': "Today's task is done",
+  'Нова след {0}. Седем дни поред носят още {1}.': 'New one in {0}. Seven days in a row earn {1} more.',
+  'Задачата за деня е готова: +{0}': "Today's task done: +{0}",
   '{0} от {1} дни поред': '{0} of {1} days in a row',
   '{0} дни поред: още {1} монети!': '{0} days in a row: {1} more coins!',
-  'Задача за деня': "Today's challenge",
-  'Задача за деня, 7 дни поред': "Today's challenge, 7 days in a row",
+  'Задача за деня': "Today's task",
+  'Задача за деня, 7 дни поред': "Today's task, 7 days in a row",
   'Завърши в първите трима на „{0}“ срещу 7 съперници': 'Finish in the top three at {0} against 7 rivals',
   'Спечели на „{0}“ срещу поне 5 съперници': 'Win at {0} against 5 or more rivals',
   'Плъзгай се общо {0} секунди в едно състезание на „{1}“': 'Drift for {0} seconds in total in one race at {1}',
@@ -145,7 +145,7 @@ const EN = {
   'Отключи за {0}': 'Unlock for {0}',
   'Още {0} монети': '{0} more coins',
   'Още 1 монета': '1 more coin',
-  'Днес е отворено за задачата': 'Open today for the challenge',
+  'Днес е отворено за задачата': 'Open today for the task',
   Трофеи: 'Trophies',
   'Бронзов трофей': 'Bronze Trophy',
   'Сребърен трофей': 'Silver Trophy',
@@ -296,6 +296,7 @@ const EN = {
   Двуцветна: 'Two-tone',
   Наклонени: 'Slanted',
   Вихър: 'Vortex',
+  Турбо: 'Turbo',
   Мълния: 'Bolt',
   Пламък: 'Flame',
   Връх: 'Peak',
@@ -392,12 +393,12 @@ const EN = {
   'Точен старт': 'Perfect start',
   'Дръж „Плъзгане“ и завий навътре: колата минава завоя, без да пускаш газта.':
     'Hold “Drift” and steer into the corner: the car goes round without lifting off the gas.',
-  'Вихрушките по пътя пълнят вихъра. Плъзгането също.': 'Whirlwinds on the road fill your Vortex. So does drifting.',
+  'Вихрушките по пътя пълнят турбото. Плъзгането също.': 'Whirlwinds on the road fill your Turbo. So does drifting.',
   'Натисни газта точно на „Давай!“ и тръгваш първи.': 'Press the gas right on “Go!” to launch ahead.',
-  'Залепи се зад друга кола: въздушната струя те дърпа и пълни вихъра.':
-    'Tuck in behind another car: the slipstream pulls you along and fills your Vortex.',
-  'Стрелките завиват, нагоре е газ, надолу е спирачка. Shift пуска вихъра, V сменя изгледа.':
-    'Arrows steer, up is gas, down is brake. Shift fires the Vortex, V changes the view.',
+  'Залепи се зад друга кола: въздушната струя те дърпа и пълни турбото.':
+    'Tuck in behind another car: the slipstream pulls you along and fills your Turbo.',
+  'Стрелките завиват, нагоре е газ, надолу е спирачка. Shift пуска турбото, V сменя изгледа.':
+    'Arrows steer, up is gas, down is brake. Shift fires the Turbo, V changes the view.',
   'Триъгълникът е над колата, която е на пътя ти: заобиколи я или ѝ присветни, за да се дръпне. Колкото по-близо минеш, толкова повече точки. Тежък удар е край.':
     'The triangle marks the car in your way: go around it or flash your lights and it moves over. The closer you pass, the more points. A hard crash ends the run.',
   Лунапаркът: 'The Funfair',
@@ -411,8 +412,8 @@ const EN = {
   'По ръба на пътя са с половината повече. Удар в стената взима половината серия.':
     'Along the edge of the road you get half as much again. Hitting the wall costs half the streak.',
   'Днес: {0} от {1} монети': 'Today: {0} of {1} coins',
-  'Взе всичките {0} монети за днес. Нови в {1}.': 'You took all {0} coins for today. New ones at {1}.',
-  'Днес: {0} от {1} монети, нови в {2}': 'Today: {0} of {1} coins, new ones at {2}',
+  'Взе всичките {0} монети за днес. Нови след {1}.': 'You took all {0} coins for today. New ones in {1}.',
+  'Днес: {0} от {1} монети, нови след {2}': 'Today: {0} of {1} coins, new ones in {2}',
   'Дръж газта и завий: колата тръгва настрани и се плъзга, докато не пуснеш газта. Задържиш ли другата стрелка, се прехвърля. Близо до ръба точките са повече.':
     'Hold the gas and steer: the car goes sideways and keeps drifting until you let go of the gas. Hold the other arrow and it swings over. Near the edge you score more.',
   'Най-добра серия': 'Best streak',
@@ -427,13 +428,13 @@ const EN = {
   'Как се играе, за минута': 'How to play, in a minute',
   'Как се играе': 'How to play',
   Обучение: 'Tutorial',
-  'Газ, завиване, спиране, плъзгане и вихър, за около минута.': 'Gas, steering, braking, drifting and Vortex, in about a minute.',
+  'Газ, завиване, спиране, плъзгане и турбо, за около минута.': 'Gas, steering, braking, drifting and Turbo, in about a minute.',
   Пусни: 'Start',
   'Дръж газта.': 'Hold the gas.',
   'Завий малко наляво, после надясно.': 'Steer a little left, then right.',
   'Сега спри със спирачката.': 'Now slow down with the brake.',
   'В завоя дръж „Плъзгане“ и завий навътре.': 'In a corner hold “Drift” and steer into the bend.',
-  'Плъзгането пълни вихъра. Пусни го!': 'Drifting fills the Vortex. Fire it!',
+  'Плъзгането пълни турбото. Пусни го!': 'Drifting fills the Turbo. Use it!',
   'Клавиши: {0}': 'Keys: {0}',
   'Стъпка {0} от {1}': 'Step {0} of {1}',
   'Точно така!': 'That’s it!',
@@ -443,7 +444,7 @@ const EN = {
   'С монетите купуваш коли, трасета, боя и части.': 'Coins buy cars, tracks, paint and parts.',
   'До петима в стая с код или линк.': 'Up to five in a room with a code or a link.',
   'Всеки ден': 'Every day',
-  'Има задача за 500 монети.': 'There is a challenge for 500 coins.',
+  'Има задача за 500 монети.': 'There is a task for 500 coins.',
   Начало: 'Home',
   // настройки
   Език: 'Language',

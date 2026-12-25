@@ -44,10 +44,14 @@ import { wake } from './account.js';
 import { save, store, load, cloudSave, admin, money, can, TRACKS, buyTrack, hasTrack, tuneOf, upOf, gift, adminKey, adminMake, adminTry, adopt } from './store.js';
 
 const $ = i => document.getElementById(i);
+const CLOCK = '\u0001'; // в текста: тук тиктака колко остава до новия ден
 const el = (t, c, x) => {
   const e = document.createElement(t);
   if (c) e.className = c;
-  if (x != null) e.textContent = x;
+  if (typeof x === 'string' && x.includes(CLOCK)) {
+    const [a, b] = x.split(CLOCK);
+    e.append(a, el('time', 'left', nextDay()), b);
+  } else if (x != null) e.textContent = x;
   return e;
 };
 const btn = (c, t, fn) => {
@@ -234,7 +238,7 @@ function dayCard() {
   for (let i = 0; i < WEEK; i++) m.append(el('i', i < n ? 'y' : ''));
   const r = el('b', '', done ? t('Задачата за днес е готова') : t('Задача за днес'));
   if (!done) r.append(el('i', 'coin'), money(DAY_COINS));
-  b.replaceChildren(r, el('span', '', done ? t('Нова в {0}. Седем дни поред носят още {1}.', nextDay(), money(3000)) : q.say()), m);
+  b.replaceChildren(r, el('span', '', done ? t('Нова след {0}. Седем дни поред носят още {1}.', CLOCK, money(3000)) : q.say()), m);
   m.title = t('{0} от {1} дни поред', n, WEEK);
   $('h-task').classList.toggle('ok', done);
   $('h-task').querySelector('i').textContent = done ? '✓' : '1';
@@ -249,11 +253,12 @@ function dayCard() {
   };
 }
 setInterval(() => {
-  // новият ден започва и на отворен екран
+  // отброяването тиктака, а новият ден започва и на отворен екран
+  for (const e of document.getElementsByClassName('left')) e.textContent = nextDay();
   if (dayCard.no === dayNo()) return;
   if (mode === 'home' || mode === 'solo') dayCard();
   if (mode === 'solo') solo(true);
-}, 15000);
+}, 1000);
 // Менюто е скоростен лост: топката минава по релсите до избраната предавка и екранът се отваря
 const GEARS = { 1: [17, 22], 2: [17, 78], 3: [49.5, 22], 4: [49.5, 78], 5: [82, 22], 6: [82, 78] };
 function knob(n) {
@@ -472,8 +477,8 @@ function slideInfo() {
   row(t('По ръба на пътя са с половината повече. Удар в стената взима половината серия.'));
   row(
     had < SLIDE_CAP
-      ? t('Днес: {0} от {1} монети, нови в {2}', money(had), money(SLIDE_CAP), nextDay())
-      : t('Взе всичките {0} монети за днес. Нови в {1}.', money(SLIDE_CAP), nextDay()),
+      ? t('Днес: {0} от {1} монети, нови след {2}', money(had), money(SLIDE_CAP), CLOCK)
+      : t('Взе всичките {0} монети за днес. Нови след {1}.', money(SLIDE_CAP), CLOCK),
     had / SLIDE_CAP,
   );
   return box;
@@ -991,7 +996,7 @@ function settings() {
     rows.push(
       row(
         t('Обучение'),
-        t('Газ, завиване, спиране, плъзгане и вихър, за около минута.'),
+        t('Газ, завиване, спиране, плъзгане и турбо, за около минута.'),
         btn('bt', t('Пусни'), () => {
           snd.tick();
           lesson();
@@ -1238,11 +1243,11 @@ const friends = online({
 // --- състезание ---
 const TIPS = [
   'Дръж „Плъзгане“ и завий навътре: колата минава завоя, без да пускаш газта.',
-  'Вихрушките по пътя пълнят вихъра. Плъзгането също.',
+  'Вихрушките по пътя пълнят турбото. Плъзгането също.',
   'Натисни газта точно на „Давай!“ и тръгваш първи.',
-  'Залепи се зад друга кола: въздушната струя те дърпа и пълни вихъра.',
+  'Залепи се зад друга кола: въздушната струя те дърпа и пълни турбото.',
 ];
-const KEYTIPS = ['Стрелките завиват, нагоре е газ, надолу е спирачка. Shift пуска вихъра, V сменя изгледа.', ...TIPS.slice(1)];
+const KEYTIPS = ['Стрелките завиват, нагоре е газ, надолу е спирачка. Shift пуска турбото, V сменя изгледа.', ...TIPS.slice(1)];
 const ROADTIP =
     'Триъгълникът е над колата, която е на пътя ти: заобиколи я или ѝ присветни, за да се дръпне. Колкото по-близо минеш, толкова повече точки. Тежък удар е край.',
   TWOTIP = 'Твоите ленти са двете вдясно. Отвъд двойната линия колите идват срещу теб и не се дръпват, но там точките са двойни.';
@@ -1658,7 +1663,7 @@ function result() {
     rec =
       slideDay() < SLIDE_CAP
         ? t('Днес: {0} от {1} монети', money(slideDay()), money(SLIDE_CAP))
-        : t('Взе всичките {0} монети за днес. Нови в {1}.', money(SLIDE_CAP), nextDay());
+        : t('Взе всичките {0} монети за днес. Нови след {1}.', money(SLIDE_CAP), CLOCK);
   } else if (r.net) {
     const won = r.place === 1 && !r.cut,
       first = r.rows[0];
