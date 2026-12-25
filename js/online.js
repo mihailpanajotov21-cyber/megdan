@@ -2,7 +2,7 @@
 import { Net } from './net.js';
 import { Play, NAMES, crew } from './play.js';
 import { STAGES } from './track.js';
-import { CARS, carOf, rivalsFor } from './cars.js';
+import { CARS, carOf, rivalsFor, fair } from './cars.js';
 import { save, store, tuneOf, upOf } from './store.js';
 import { tidyTune, tidyName } from './tidy.js';
 import { opened } from './goals.js';
@@ -10,7 +10,7 @@ import { t } from './lang.js';
 
 export const DUO = STAGES.filter(s => s.mode === 'laps' || s.mode === 'race');
 export const SEATS = 5;
-const VER = 8; // версия на уговорката между телефоните: с различна не могат да се карат заедно
+const VER = 9; // версия на уговорката между телефоните: с различна не могат да се карат заедно
 const NONET = 'Няма връзка със сървъра. Провери интернета и пробвай пак.';
 const RULES = { eq: 'Равни', real: 'Истински' }; // равни: всички коли са с класа на най-бързата, частите не важат
 const BOTS = ['Без|места', 'Неделни шофьори', 'Таксиджии', 'Рали пилоти']; // кой заема празните места
@@ -211,7 +211,7 @@ export function online(A) {
   }
   async function share() {
     snd.tick();
-    const text = t('Ела да караме в „Пети ход“. Стая {0}', room.code),
+    const text = t('Ела да караме в „Fifth Gear“. Стая {0}', room.code),
       url = `${location.origin}${location.pathname}?s=${room.code}`,
       b = $('duo-link').firstChild;
     try {
@@ -621,7 +621,7 @@ export function online(A) {
       men = [room.you, ...[...room.men].filter(([, m]) => m?.v === VER).map(([id]) => id)],
       car = id => (id === room.you ? save.car : room.men.get(id).car);
     const best = men.map(id => carOf(car(id))).sort((a, b) => b.cls - a.cls)[0],
-      cls = S.rule === 'eq' ? best.cls : undefined,
+      cls = S.rule === 'eq' ? fair(best.cls) : undefined,
       who = crew(SEATS - men.length);
     const bots = S.bots ? rivalsFor(best.id, SEATS - men.length, A.has).map((c, i) => ({ bot: i, car: c.id, cls: cls ?? c.cls, who: who[i] })) : [];
     const v = {

@@ -44,7 +44,7 @@ function enter(ws, code, r) {
 
 const server = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
-  r.end('Пети ход: буден съм\n');
+  r.end('Fifth Gear: буден съм\n');
 });
 const wss = new WebSocketServer({ server, maxPayload: MAX_MSG, verifyClient: ({ origin }) => !ALLOW.length || ALLOW.includes(origin) });
 
@@ -94,4 +94,4 @@ wss.on('connection', (ws, q) => {
 
 setInterval(() => { for (const ws of wss.clients) ws.n = 0; }, 1000);
 setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 5000); // изчезналият телефон освобождава мястото си до 10 секунди
-server.listen(PORT, () => console.log('Пети ход слуша на порт', PORT));
+server.listen(PORT, () => console.log('Fifth Gear слуша на порт', PORT));

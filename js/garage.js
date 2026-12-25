@@ -219,6 +219,7 @@ const RIMN = {
   zmey: 'Нокти',
   hala: 'Вихрушка',
   musala: 'Върхове',
+  overkill: 'Ghost',
 };
 const PRICE = { paint: 100, rim: 500, rimC: 80, cal: 60, strC: 60, num: 100, part: [800, 1600, 2600] };
 // Частите струват повече при по-скъпите коли: безплатните плащат основната цена, най-скъпата три пъти по толкова
@@ -231,7 +232,7 @@ const PART = {
 // Админ: всички коли, бои, джанти, ленти, стикери и части стават твои наведнъж.
 // save.adm помни кои коли вече са получили частите, за да остане свалената после степен
 export function unlock() {
-  save.cars = CARS.map(c => c.id);
+  save.cars = CARS.filter(c => !c.secret || admin.fixed || save.cars.includes(c.id)).map(c => c.id); // тайната иска истинската парола от admin.json
   if (Object.keys(TRACKS).length) save.tracks = Object.keys(TRACKS);
   for (const c of CARS) {
     save.own[c.id] = [
@@ -525,6 +526,7 @@ export class GarageUI {
     if (this.tab === 'cars') {
       const w = el('div');
       for (const k of CARS) {
+        if (k.secret && !save.cars.includes(k.id)) continue;
         const has = save.cars.includes(k.id),
           b = el('button', 'carrow', t(k.name)),
           s = el('span', '', has ? (save.car === k.id ? t('караш я') : t('твоя')) : '');
@@ -580,7 +582,7 @@ export class GarageUI {
       const th = this.P.rims();
       L.push(
         this.opts(
-          CARS.filter(k => this.P.fleet.by[k.id]).map(k => {
+          CARS.filter(k => this.P.fleet.by[k.id] && (!k.secret || save.cars.includes(k.id))).map(k => {
             const pic = el('img');
             pic.src = th[k.id];
             pic.alt = '';

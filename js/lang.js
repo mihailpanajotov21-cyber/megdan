@@ -1,7 +1,6 @@
 // Двата езика на играта. В кода стои българският текст, тук е английският му вариант.
 // {0}, {1} са стойностите. След | е пояснение за еднакви думи с различен превод, то не се показва.
 const EN = {
-  'Пети ход': 'Peti Hod',
   Задача: 'Challenge',
   Меню: 'Menu',
   // начало и общи
@@ -139,10 +138,10 @@ const EN = {
   'Обиколка {0}': 'Lap {0}',
   'По линията се минава най-бързо: зелено е за газ, червено за спирачка. Прозрачната кола е времето, което гониш.':
     'The line is the fastest way round: green for gas, red for brakes. The see-through car is the time you are chasing.',
-  Призрак: 'Ghost',
+  Призрак: 'Shadow',
   'Прозрачна кола повтаря най-доброто ти каране на трасето.': 'A see-through car repeats your best run on the track.',
-  '{0} сек пред призрака': '{0} s ahead of the ghost',
-  '{0} сек след призрака': '{0} s behind the ghost',
+  '{0} сек пред призрака': '{0} s ahead of your shadow',
+  '{0} сек след призрака': '{0} s behind your shadow',
   'Отключи за {0}': 'Unlock for {0}',
   'Още {0} монети': '{0} more coins',
   'Още 1 монета': '1 more coin',
@@ -189,6 +188,15 @@ const EN = {
   'Тежък и силен, стъпва здраво и на мокро': 'Heavy and strong, sure-footed in the wet too',
   'Засили ли се, вятърът я притиска': 'Get it going and the wind pins it down',
   'По-бърза няма: 380 на права': 'Nothing beats it: 380 on the straight',
+  'Не се продава. 500 на права': 'Not for sale. 500 on the straight',
+  'Спечели кола?': 'Won a car?',
+  'Напиши името, с което коментира.': 'Type the name you commented with.',
+  'Името от коментара ти': 'The name from your comment',
+  Вземи: 'Claim',
+  '{0} е в гаража ти!': '{0} is in your garage!',
+  'Вече е в гаража ти.': 'It is already in your garage.',
+  'Това име не е сред победителите. Напиши го точно както в коментара.': 'That name is not on the winners list. Type it exactly as in your comment.',
+  'Няма връзка. Пробвай пак.': 'No connection. Try again.',
   // гараж
   Коли: 'Cars',
   Боя: 'Paint',
@@ -468,7 +476,7 @@ const EN = {
     'The server is waking up. After a break the first connection takes about a minute. {0} s so far.',
   'Кодът от приятеля ти:': 'The code from your friend:',
   'Прати линк': 'Send link',
-  'Ела да караме в „Пети ход“. Стая {0}': 'Come race me in Peti Hod. Room {0}',
+  'Ела да караме в „Fifth Gear“. Стая {0}': 'Come race me in Fifth Gear. Room {0}',
   'Стая {0}': 'Room {0}',
   'Няма стая с такъв код. Провери цифрите.': 'No room with that code. Check the digits.',
   'Стаята е пълна, вече сте петима.': 'The room is full, there are five of you already.',
@@ -553,7 +561,7 @@ export function bind(root) {
 export function setLang(v) {
   en = v === 'en';
   document.documentElement.lang = v;
-  document.title = t('Пети ход');
+  document.title = t('Fifth Gear');
   for (const [n, k, s] of fixed)
     if (k) n.setAttribute(k, t(s));
     else n.nodeValue = t(s);

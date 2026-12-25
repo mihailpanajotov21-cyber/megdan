@@ -1,7 +1,7 @@
 # Вътрешна обшивка на суперколите: пипа out/g_ID.bin след ./out/fleet и преди ./out/lod
 # 1) маха гърба на страничните въздухозаборници, който се виждаше през стъклата; 2) добавя под, врати, преградата отпред и отзад (материал cabtub)
 import json,struct,sys,numpy as np
-SILL={'sokol':.736,'brasnach':.762,'zmey':.750,'hala':.693,'musala':.750}
+SILL={'sokol':.736,'brasnach':.762,'zmey':.750,'hala':.693,'musala':.750,'overkill':.735}
 def load(f):
     d=open(f,'rb').read();L=struct.unpack('<I',d[:4])[0];J=json.loads(d[4:4+L]);o=4+L;V=[];I=[]
     for m in J: n=int(m['v']);V.append(np.frombuffer(d,np.float32,n*7,o).reshape(n,7).copy());o+=n*28

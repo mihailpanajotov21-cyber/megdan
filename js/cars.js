@@ -287,23 +287,47 @@ export const CARS = [
     w: 1.44,
     snd: { cyl: 12, hi: 9600, tone: 0.95, rasp: 0.3 },
   },
+  {
+    // тайната кола: не се купува, дава се от админ или на победител по име (winners.json)
+    id: 'overkill',
+    name: 'Ghost',
+    tag: 'Не се продава. 500 на права',
+    price: 1e6,
+    secret: 1,
+    cls: 34.317,
+    two: 1,
+    c: '#2a0a6e', // прелива от лилаво през синьо до тюркоаз; само тази кола го има
+    e: '#19ffd0',
+    m: 0.75,
+    r: 0.16,
+    c2: '#0d0d10',
+    rim: '#1c1d21',
+    a: 13.5,
+    g: 1.33,
+    o: 0.6,
+    w: 1.3,
+    aero: 1,
+    snd: { cyl: 16, hi: 9800, tone: 0.9, rasp: 0.45 },
+  },
 ];
 
 // Колата такава, каквато е в даден клас: всяко стъпало вдига максималната скорост, ускорението и сцеплението
 const TOP = 7,
-  KMH = [299, 340];
+  KMH = [299, 340],
+  LAST = 13.83; // най-бързата, която се купува; над нея расте само скоростта, иначе колата е неуправляема
 export const at = (c, k) => ({
   ...c,
   cls: k,
   v: (KMH[0] + ((KMH[1] - KMH[0]) * k) / TOP) / 3.6,
-  a: c.a0 * (1 + (0.18 * k) / TOP),
-  g: c.g0 * (1 + (0.095 * k) / TOP),
+  a: c.a0 * (1 + (0.18 * Math.min(k, 18)) / TOP),
+  g: c.g0 * (1 + (0.095 * Math.min(k, 18)) / TOP),
 });
 for (const c of CARS) {
   c.a0 = c.a;
   c.g0 = c.g;
   Object.assign(c, at(c, c.cls));
 }
+export const fair = cls => Math.min(cls, LAST); // класът, с който се мерят съперниците: срещу тайната кола карат най-много с 380
 export const carOf = id => CARS.find(c => c.id === id);
 export const rimOf = id => carOf(id)?.rims || id; // от коя кола са фабричните джанти: през плътните на първите две спирачките не се виждат
 export const kmh = (c, e = 0) => Math.round(c.v * (1 + 0.01 * e) * 3.6); // e: степен на двигателя
@@ -316,7 +340,8 @@ export const bossCar = cars => at(carOf(BOSS), Math.max(...cars.map(c => c.cls))
 export function rivalsFor(id, n, ready = () => true) {
   // ready: свалена ли е мрежата ѝ
   const me = carOf(id),
-    far = c => Math.abs(c.cls - me.cls),
+    top = fair(me.cls),
+    far = c => Math.abs(c.cls - top),
     mix = L => {
       for (let i = L.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -324,14 +349,14 @@ export function rivalsFor(id, n, ready = () => true) {
       }
       return L;
     };
-  const near = mix(CARS.filter(c => c !== me && c.id !== BOSS && ready(c)))
+  const near = mix(CARS.filter(c => c !== me && c.id !== BOSS && !c.secret && ready(c)))
     .sort((a, b) => far(a) - far(b))
     .slice(0, Math.max(n, 4));
   if (n < 1) return [];
   const L = mix(near)
     .slice(0, n - 1)
-    .map(c => (far(c) > 2 ? at(c, me.cls) : c));
-  return [...L, bossCar(L.length ? L : [me])];
+    .map(c => (far(c) > 2 ? at(c, top) : c));
+  return [...L, bossCar(L.length ? L : [{ cls: top }])];
 }
 
 // Къде застават номерът и стикерът: врата [z, y, половин ширина], покрив или капак [z, половин ширина], калник [z, y, половин ширина]
@@ -352,6 +377,7 @@ const PLACE = {
   zmey: { door: [0.0, 0.55, 0.26], top: [-0.65, 0.33], fen: [-1.91, 0.69, 0.24] },
   hala: { door: [0.35, 0.48, 0.23], top: [-0.17, 0.33], fen: [-1.9, 0.66, 0.23] },
   musala: { door: [0.11, 0.52, 0.27], top: [-0.18, 0.33], fen: [-2.01, 0.68, 0.24] },
+  overkill: { door: [0.2, 0.47, 0.17], top: [-0.2, 0.33], fen: [-1.95, 0.67, 0.23] },
 };
 
 // Материали от модела: цвят, метал, грапавост, лак, вид (1 боя, 2 втора боя, 3 джанта, 4 костюм, 5 каска, 6 спирачка, 7 гола ламарина, 8 отразителни ленти, 9 подложка под боята, 10 седалки и табло, които се крият, когато се гледа отвътре)
@@ -648,7 +674,7 @@ export const STICKERS = [
   { id: 3, name: 'Пламък', price: 200 },
   { id: 4, name: 'Връх', price: 200 },
   { id: 5, name: 'Звезда', price: 150 },
-  { id: 6, name: 'Пети ход', price: 250 },
+  { id: 6, name: 'Fifth Gear', price: 250 },
 ];
 
 const FONT = 'SofiaX,"Arial Narrow",sans-serif';
@@ -740,8 +766,8 @@ export function drawSticker(x, id, s, c1 = '#fff', c2 = '#d3261c') {
     x.textAlign = 'center';
     let f = 44;
     do x.font = `italic 900 ${f}px ${FONT}`;
-    while (x.measureText('Пети ход').width > 90 && --f > 10);
-    x.fillText('Пети ход', 49, 60);
+    while (x.measureText('Fifth Gear').width > 90 && --f > 10);
+    x.fillText('Fifth Gear', 49, 60);
     x.fillStyle = c2;
     x.fillRect(12, 70, 76, 7);
   }

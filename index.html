@@ -2,9 +2,9 @@
 <html lang="bg">
 <head>
 <meta charset="utf-8">
-<title>Пети ход</title>
-<meta name="description" content="„Пети ход“ е аркадна 3D състезателна игра за телефон, държан хоризонтално. Сам срещу 1 до 7 коли на компютъра: обиколки на три писти, пет трасета от точка до точка и каране между колите по магистрала, и с насрещни. Три трофея, мисии и задача за всеки ден. Петнайсет оригинални коли, гараж с боя, джанти, ленти, номер и стикери, монети от състезанията. На български и английски (Peti Hod, racing game in Bulgarian and English). Нещо като arcade racing, drift, traffic racer.">
-<meta property="og:title" content="Пети ход">
+<title>Fifth Gear</title>
+<meta name="description" content="„Fifth Gear“ е аркадна 3D състезателна игра за телефон, държан хоризонтално. Сам срещу 1 до 7 коли на компютъра: обиколки на три писти, пет трасета от точка до точка и каране между колите по магистрала, и с насрещни. Три трофея, мисии и задача за всеки ден. Петнайсет оригинални коли, гараж с боя, джанти, ленти, номер и стикери, монети от състезанията. На български и английски (Fifth Gear, racing game in Bulgarian and English). Нещо като arcade racing, drift, traffic racer.">
+<meta property="og:title" content="Fifth Gear">
 <meta property="og:image" content="https://mihailpanajotov21-cyber.github.io/megdan/thumb.jpg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="version" content="25.12.2026, 00:26" data-at="2026-12-24T22:26:00Z">
+<meta name="version" content="25.12.2026, 11:37" data-at="2026-12-25T09:37:00Z">
 <meta name="theme-color" content="#3d0c1b">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
@@ -23,7 +23,7 @@
   <canvas id="c" aria-label="Игра"></canvas>
 
   <section id="load" role="status">
-    <h1><img src="logo.svg" alt="Пети ход"></h1>
+    <h1><img src="logo.svg" alt="Fifth Gear"></h1>
     <p id="ld-t">Зареждам колите</p>
     <i class="bar"><i id="ld"></i></i>
   </section>
@@ -47,7 +47,7 @@
     </div>
     <button id="h-day"></button>
     <div class="purse"></div>
-    <h1><img src="logo.svg" alt="Пети ход"></h1>
+    <h1><img src="logo.svg" alt="Fifth Gear"></h1>
   </section>
 
   <section id="solo" class="sheet">
@@ -136,7 +136,7 @@
   let l = '', up = false;
   try { l = JSON.parse(localStorage.getItem('megdan2') || '{}').opt?.lang; up = sessionStorage.getItem('up'); } catch { /* няма памет */ }
   const en = (l || (/^bg\b/i.test(navigator.languages?.[0] || navigator.language || 'bg') ? 'bg' : 'en')) === 'en', p = document.getElementById('ld-t');
-  if (en) { document.documentElement.lang = 'en'; document.title = 'Peti Hod'; p.textContent = 'Loading the cars'; }
+  if (en) { document.documentElement.lang = 'en'; document.title = 'Fifth Gear'; p.textContent = 'Loading the cars'; }
   if (up) p.textContent = en ? 'Updating the game' : 'Обновявам играта';
 }</script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>

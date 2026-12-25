@@ -1,4 +1,4 @@
-// Пети ход: екрани, меню, цикъл на играта
+// Fifth Gear: екрани, меню, цикъл на играта
 import * as THREE from 'three';
 import { loadFleet, CARS, carOf, rimOf, kmh, dropGeo } from './cars.js';
 import { STAGES, makePath } from './track.js';
@@ -39,7 +39,7 @@ import {
   bigDone,
 } from './goals.js';
 import { tidy } from './tidy.js';
-import { save, store, load, cloudSave, admin, money, can, TRACKS, buyTrack, hasTrack, tuneOf, upOf, adminKey, adminMake, adminTry } from './store.js';
+import { save, store, load, cloudSave, admin, money, can, TRACKS, buyTrack, hasTrack, tuneOf, upOf, gift, adminKey, adminMake, adminTry } from './store.js';
 
 const $ = i => document.getElementById(i);
 const el = (t, c, x) => {
@@ -681,7 +681,10 @@ const parked = async () => {
 }; // разопаковането накъсва картината, затова изчаква края на състезанието
 const rest = f => {
   if (f) rest.f = f;
-  return (rest.p ||= loadFleet('data/cars2.txt', x => rest.f?.(x), fleet, parked).catch(e => {
+  return (rest.p ||= (async () => {
+    if (!fleet.by.musala) await loadFleet('data/cars2.txt', x => rest.f?.(x * 0.82), fleet, parked);
+    await loadFleet('data/cars3.txt', x => rest.f?.(0.82 + x * 0.18), fleet, parked);
+  })().catch(e => {
     rest.p = null;
     throw e;
   }));
@@ -982,6 +985,41 @@ function settings() {
         }),
       ),
     );
+  if (!live) {
+    const who = el('input'),
+      say = el('p', 'dim'),
+      ask = btn('bt', t('Вземи'), async () => {
+        snd.tick();
+        if (!who.value.trim()) return who.focus();
+        ask.disabled = true;
+        try {
+          const got = (await gift(who.value)).filter(carOf),
+            now = got.filter(id => !save.cars.includes(id));
+          if (now.length) {
+            save.cars.push(...now);
+            store();
+            snd.coins();
+          }
+          say.textContent = now.length
+            ? t('{0} е в гаража ти!', now.map(id => carOf(id).name).join(', '))
+            : got.length
+              ? t('Вече е в гаража ти.')
+              : t('Това име не е сред победителите. Напиши го точно както в коментара.');
+        } catch {
+          say.textContent = t('Няма връзка. Пробвай пак.');
+        }
+        ask.disabled = false;
+      });
+    Object.assign(who, { type: 'text', maxLength: 40, placeholder: t('Твоето име'), autocomplete: 'off', spellcheck: false });
+    who.setAttribute('aria-label', t('Името от коментара ти'));
+    who.onkeydown = e => {
+      e.stopPropagation();
+      if (e.key === 'Enter') ask.click();
+    };
+    const w = el('div', 'inline');
+    w.append(who, ask);
+    rows.push(row(t('Спечели кола?'), t('Напиши името, с което коментира.'), w), say);
+  }
   if (!live)
     rows.push(
       row(
@@ -1854,7 +1892,7 @@ function loop(now) {
     [fleet] = await Promise.all([
       loadFleet('data/cars.txt', f => bar(two ? f * 0.64 : f)),
       ...['800 40px Tektur', '800 40px SofiaX', '700 40px SofiaX', '500 16px SofiaC', 'italic 900 40px SofiaX'].map(f =>
-        Promise.race([document.fonts.load(f, 'Пети ход Peti Hod 29'), new Promise(r => setTimeout(r, 6000))]).catch(() => {}),
+        Promise.race([document.fonts.load(f, 'Пети Fifth Gear 29'), new Promise(r => setTimeout(r, 6000))]).catch(() => {}),
       ), // и без шрифтове се играе
     ]);
     if (two) await allCars(f => bar(0.64 + f * 0.36));

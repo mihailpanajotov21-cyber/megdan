@@ -48,4 +48,5 @@ inline Spec superBase(double wb){Spec s=tpl(wb);s.rf=345;s.rr=362;s.wf=265;s.wr=
 inline std::function<double(double,double,double)> blackTop(const Spec&s,double x1,double k){auto B=std::make_shared<Body>();B->S=s;return [=](double x,double y,double z){if(z<600||x<B->S.cx0-60)return 60.0;return max(clampd(B->cabin(x,y,z)-B->lower(x,y,z),-60,60),(x-(x1+k*(z-900)))*0.8);};}
 inline bool superCar(const string&id,Car&c){Feat&f=c.f;Spec s;GSpec&g=c.g;g.id=id;auto wh=[&](int st,int n,double tw,double d){f.wf=WS(g.s,false,st,n,tw,d);f.wr=WS(g.s,true,st,n,tw,d);};
  #include "super7.inc"
+ #include "over.inc"
  return false;}

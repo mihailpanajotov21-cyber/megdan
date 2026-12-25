@@ -41,7 +41,7 @@ const fresh = () => ({
 });
 
 export const save = fresh(); // всичко, което се пази
-export const admin = { on: false }; // само до затваряне на играта
+export const admin = { on: false, fixed: false }; // само до затваряне на играта
 
 function take(d) {
   // save.opt остава същият обект, защото управлението го чете направо
@@ -133,6 +133,15 @@ export const owns = (id, what) => (save.own[id] || []).includes(what);
 export function own(id, what) {
   if (!owns(id, what)) (save.own[id] ||= []).push(what);
 }
+// Подаръци: winners.json пази за всяка кола отпечатъците на имената на победителите, не самите имена
+export const plain = v => String(v).toLowerCase().replace(/[\s@]+/g, '');
+export async function gift(name) {
+  const r = await fetch('winners.json', { cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status);
+  const L = await r.json(),
+    h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(plain(name))))].map(x => x.toString(16).padStart(2, '0')).join('');
+  return Object.keys(L).filter(id => L[id].includes(h));
+}
 export const upOf = id => ({ e: 0, t: 0, b: 0, ...(save.up[id] || {}) });
 
 // --- админ парола: пази се само отпечатък (PBKDF2), не самата парола
@@ -179,5 +188,6 @@ export async function adminTry(pass) {
   const k = await adminKey();
   if (!k) return false;
   admin.on = (await print(pass, un(k.salt))) === k.hash;
+  admin.fixed = admin.on && !!k.fixed; // паролата е от admin.json, не измислена на този телефон
   return admin.on;
 }
