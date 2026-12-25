@@ -46,16 +46,44 @@ function send(mail, bg) {
     C.put('c' + id, JSON.stringify({ h: hash(mail + ':' + code), n: 0, t: now }), LIVE);
   });
   if (no) return { error: no };
-  var text = bg
-    ? 'Твоят код за Sixth Gear: ' + code + '\n\nВажи 10 минути. Не го давай на никого.\nАко не си го искал ти, не прави нищо.'
-    : 'Your Sixth Gear code: ' + code + "\n\nIt works for 10 minutes. Don't share it with anyone.\nIf you didn't ask for it, just ignore this email.";
+  var w = words(bg);
   try {
-    MailApp.sendEmail({ to: mail, name: 'Sixth Gear', subject: bg ? code + ' е твоят код за Sixth Gear' : code + ' is your Sixth Gear code', body: text });
+    MailApp.sendEmail({
+      to: mail, name: 'Sixth Gear', subject: w.subject.replace('#', code),
+      body: w.title + ': ' + code + '\n\n' + w.valid + '\n' + w.ignore, // за пощи, които не показват картинки
+      htmlBody: letter(code, w),
+    });
   } catch (x) {
     console.error(x);
     return { error: 'MAIL' };
   }
   return { ok: true };
+}
+
+function words(bg) {
+  return bg
+    ? { lang: 'bg', subject: '# е твоят код за Sixth Gear', title: 'Твоят код', how: 'Напиши го в играта, за да продължиш.', valid: 'Важи 10 минути и само веднъж. Не го давай на никого.', ignore: 'Ако не си го искал ти, просто не обръщай внимание на това писмо.', game: 'Към играта', law: 'Поверителност' }
+    : { lang: 'en', subject: '# is your Sixth Gear code', title: 'Your code', how: 'Type it in the game to continue.', valid: "It works once, for 10 minutes. Don't share it with anyone.", ignore: "If you didn't ask for this code, you can safely ignore this email.", game: 'Open the game', law: 'Privacy' };
+}
+function letter(code, w) {
+  var site = 'https://mihailpanajotov21-cyber.github.io/megdan/', font = 'font-family:Helvetica,Arial,sans-serif;';
+  return '<!doctype html><html lang="' + w.lang + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>' +
+    '<body style="margin:0;padding:0;background:#f3eef0">' +
+    '<div style="display:none;max-height:0;overflow:hidden">' + w.how + '</div>' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f3eef0"><tr><td align="center" style="padding:24px 12px">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px">' +
+    '<tr><td align="center" bgcolor="#3d0c1b" style="background:#3d0c1b;border-radius:12px 12px 0 0;padding:28px 24px 24px">' +
+    '<img src="' + site + 'icons/icon-192.png" width="72" height="72" alt="" style="display:block;border:0;border-radius:16px">' +
+    '<div style="' + font + 'font-size:22px;line-height:28px;font-weight:900;letter-spacing:2px;color:#ffffff;padding-top:12px">SIXTH GEAR</div></td></tr>' +
+    '<tr><td align="center" bgcolor="#ffffff" style="background:#ffffff;border-radius:0 0 12px 12px;padding:32px 24px 30px">' +
+    '<div style="' + font + 'font-size:24px;line-height:30px;font-weight:700;color:#26060f">' + w.title + '</div>' +
+    '<div style="' + font + 'font-size:16px;line-height:24px;color:#5d4a50;padding-top:6px">' + w.how + '</div>' +
+    '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px auto"><tr><td align="center" bgcolor="#ffb21e" style="background:#ffb21e;border-radius:10px;padding:16px 18px 16px 26px;' + font + 'font-size:38px;line-height:44px;font-weight:700;letter-spacing:8px;color:#26060f">' + code + '</td></tr></table>' +
+    '<div style="' + font + 'font-size:15px;line-height:22px;color:#5d4a50">' + w.valid + '</div>' +
+    '<div style="' + font + 'font-size:15px;line-height:22px;color:#5d4a50;padding-top:10px">' + w.ignore + '</div></td></tr>' +
+    '<tr><td align="center" style="padding:20px 24px;' + font + 'font-size:13px;line-height:20px;color:#6f5c62">' +
+    '<a href="' + site + '" style="color:#6f5c62">' + w.game + '</a> &nbsp;·&nbsp; <a href="' + site + 'privacy.html' + (w.lang === 'bg' ? '#bg' : '') + '" style="color:#6f5c62">' + w.law + '</a></td></tr>' +
+    '</table></td></tr></table></body></html>';
 }
 
 function enter(mail, code, make) {
