@@ -38,8 +38,10 @@ import {
   BIG_ON,
   bigDone,
 } from './goals.js';
-import { tidy } from './tidy.js';
-import { save, store, load, cloudSave, admin, money, can, TRACKS, buyTrack, hasTrack, tuneOf, upOf, gift, adminKey, adminMake, adminTry } from './store.js';
+import { tidy, tidyMail } from './tidy.js';
+import { profile } from './profile.js';
+import { wake } from './account.js';
+import { save, store, load, cloudSave, admin, money, can, TRACKS, buyTrack, hasTrack, tuneOf, upOf, gift, adminKey, adminMake, adminTry, adopt } from './store.js';
 
 const $ = i => document.getElementById(i);
 const el = (t, c, x) => {
@@ -213,6 +215,7 @@ function home() {
   look();
   purses();
   dayCard();
+  $('h-me').firstChild.textContent = save.opt.name || t('Профил');
   $('h-learn').hidden = !!save.learn || save.races > 5;
   knob(6);
   plaza.show(save.car, tuneOf(save.car));
@@ -1070,12 +1073,27 @@ function settings() {
   go('settings');
 }
 
+// --- профил ---
+const refit = () => {
+  // записът е сменен с този от акаунта
+  tidy();
+  snd.setMute(save.opt.mute);
+  setLang(save.opt.lang || auto());
+  purses();
+};
+const openProfile = profile({ $, el, btn, row, snd, go, money, fresh: refit });
+$('h-me').onclick = () => {
+  full();
+  snd.tick();
+  openProfile();
+};
+
 // --- админ ---
 async function adminUi(msg = '') {
   go('admin');
   const n = go.n,
     w = $('adm'),
-    k = await adminKey(),
+    k = admin.on ? null : await adminKey().catch(() => undefined),
     note = el('p', '', msg);
   if (n !== go.n) return;
   if (admin.on) {
@@ -1100,77 +1118,78 @@ async function adminUi(msg = '') {
       row(t('Монети'), '', coins),
       row(t('Скорост|кадри'), t('Кадри в секунда и колко тежи картината, по време на каране.'), fps),
     ];
-    if (k && !k.fixed) {
-      const ta = el('textarea');
-      ta.readOnly = true;
-      ta.value = JSON.stringify({ salt: k.salt, hash: k.hash });
-      ta.setAttribute('aria-label', t('Отпечатък на паролата'));
-      const cp = btn('bt', t('Копирай'), async () => {
-          try {
-            await navigator.clipboard.writeText(ta.value);
-          } catch {
-            ta.select();
-            document.execCommand('copy');
-          }
-          cp.firstChild.textContent = t('Копирано');
-        }),
-        op = el('a', 'bt link'),
-        rw = row(
-          t('Само твоята парола'),
-          t('Сложи този код в admin.json в GitHub и в приложението никой друг няма да може да влезе. Това е отпечатък, не паролата.'),
-          ta,
-          cp,
-          op,
-        );
-      op.href = 'https://github.com/mihailpanajotov21-cyber/megdan/edit/main/admin.json';
-      op.target = '_blank';
-      op.rel = 'noopener';
-      op.append(el('span', '', t('Отвори файла')));
-      list.push(rw);
-    }
     list.push(row('', '', out));
     if (msg) list.unshift(note);
     w.replaceChildren(...list);
     return;
   }
+  if (k === undefined) return w.replaceChildren(el('p', '', t('Няма връзка. Пробвай пак.')));
   const f = el('form', 'inline'),
+    m = el('input'),
     a = el('input'),
     b = el('input'),
-    ok = btn('go red', k ? t('Влез') : t('Запази'), () => {});
+    ok = btn('go red', k ? t('Влез') : t('Направи код'), () => {});
+  m.type = 'email';
+  m.autocomplete = 'username';
+  m.autocapitalize = 'none';
   a.type = b.type = 'password';
   a.autocomplete = k ? 'current-password' : 'new-password';
   b.autocomplete = 'new-password';
-  a.setAttribute('aria-label', t('Парола'));
-  a.placeholder = t('Парола');
-  b.placeholder = t('Още веднъж|парола');
-  b.setAttribute('aria-label', t('Паролата още веднъж'));
-  f.append(a, ...(k ? [] : [b]), ok);
+  for (const [i, n] of [
+    [m, t('Имейл')],
+    [a, t('Парола')],
+    [b, t('Още веднъж|парола')],
+  ]) {
+    i.placeholder = n;
+    i.setAttribute('aria-label', n);
+    i.onkeydown = e => e.stopPropagation();
+  }
+  f.append(m, a, ...(k ? [] : [b]), ok);
   f.onsubmit = async e => {
     e.preventDefault();
+    if (!tidyMail(m.value)) return void (note.textContent = t('Този имейл не е изписан вярно.'));
     if (!k) {
-      if (a.value.length < 8) return void (note.textContent = t('Паролата трябва да е поне 8 знака.'));
+      if (a.value.length < 12) return void (note.textContent = t('Паролата трябва да е поне 12 знака.'));
       if (a.value !== b.value) return void (note.textContent = t('Двете пароли са различни.'));
       note.textContent = t('Момент…');
-      await adminMake(a.value);
+      const j = JSON.stringify(await adminMake(m.value, a.value));
+      if (n !== go.n) return;
+      const ta = el('textarea'),
+        cp = btn('go red', t('Копирай'), async () => {
+          try {
+            await navigator.clipboard.writeText(j);
+          } catch {
+            ta.select();
+            document.execCommand('copy');
+          }
+          cp.firstChild.textContent = t('Копирано');
+        });
+      ta.readOnly = true;
+      ta.value = j;
+      ta.setAttribute('aria-label', t('Код за admin.json'));
+      return w.replaceChildren(
+        el('p', '', t('Сложи този код в admin.json в GitHub. След това влизаш с този имейл и тази парола. В кода не се виждат нито паролата, нито имейлът.')),
+        row(t('Код за admin.json'), '', ta, cp),
+      );
     }
     note.textContent = t('Проверявам…');
     ok.disabled = true;
-    const good = await adminTry(a.value);
+    const good = await adminTry(k, m.value, a.value);
     if (good) unlock();
     if (n !== go.n) return purses(); // излязъл е, докато паролата се е проверявала
     if (good) {
       snd.coins();
       purses();
-      adminUi(k ? '' : t('Паролата е запазена. Не я забравяй, няма как да се види отново.'));
+      adminUi();
     } else {
       snd.no();
       ok.disabled = false;
       a.value = '';
-      note.textContent = t('Грешна парола.');
+      note.textContent = t('Грешен имейл или парола.');
     }
   };
   w.replaceChildren(
-    el('p', '', k ? t('Въведи паролата си.') : t('Още няма парола. Измисли я сега: поне 8 знака. Който я знае, отключва всичко.')),
+    el('p', '', k ? t('Въведи имейла и паролата си.') : t('Админът още е заключен за всички. Измисли парола от поне 12 знака и ще получиш код, с който само ти ще влизаш.')),
     f,
     note,
   );
@@ -1957,6 +1976,12 @@ function loop(now) {
     tidy();
     snd.setMute(save.opt.mute);
     setLang(save.opt.lang || auto());
+    if (mode === 'home') home();
+  }
+  const got = await wake();
+  if (got && !play) {
+    adopt(got);
+    refit();
     if (mode === 'home') home();
   }
 })();

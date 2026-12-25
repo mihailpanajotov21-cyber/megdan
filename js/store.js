@@ -35,13 +35,14 @@ const fresh = () => ({
     time: 60,
     bots: 0,
     name: '',
+    mail: '', // само на телефона
     lang: '',
     pad: 1,
   },
 });
 
 export const save = fresh(); // всичко, което се пази
-export const admin = { on: false, fixed: false }; // само до затваряне на играта
+export const admin = { on: false }; // само до затваряне на играта
 
 function take(d) {
   // save.opt остава същият обект, защото управлението го чете направо
@@ -60,8 +61,21 @@ export function load() {
 
 let cloud = null,
   timer = 0;
+export const sync = { fn: null }; // account.js: има промяна за качване
+// Записът от акаунта заменя този на телефона
+export function adopt(d) {
+  const mail = save.opt.mail;
+  take(d);
+  save.opt.mail = mail;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(save));
+  } catch {
+    /* няма място */
+  }
+}
 export function store() {
   save.t = Date.now();
+  sync.fn?.();
   try {
     localStorage.setItem(KEY, JSON.stringify(save));
   } catch {
@@ -144,50 +158,25 @@ export async function gift(name) {
 }
 export const upOf = id => ({ e: 0, t: 0, b: 0, ...(save.up[id] || {}) });
 
-// --- админ парола: пази се само отпечатък (PBKDF2), не самата парола
-const AK = 'megdan2.admin',
-  enc = new TextEncoder(),
+// --- админ: имейл и парола. В admin.json стои само отпечатък от двете заедно (PBKDF2). Няма ли го там, никой не може да влезе
+const enc = new TextEncoder(),
   b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))),
   un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-async function print(pass, salt) {
-  const k = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveBits']);
+async function print(mail, pass, salt) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(mail.trim().toLowerCase() + '\n' + pass), 'PBKDF2', false, ['deriveBits']);
   return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 310000 }, k, 256));
 }
-// Ако до страницата има admin.json, важи само паролата от него
+// Отпечатъкът от admin.json; null: още не е сложен; грешка: няма връзка
 export async function adminKey() {
-  if (adminKey.file === undefined) {
-    adminKey.file = null;
-    try {
-      const r = await fetch('admin.json', { cache: 'no-store' });
-      if (r.ok) {
-        const j = await r.json();
-        if (j.salt && j.hash) adminKey.file = j;
-      }
-    } catch {
-      /* няма файл */
-    }
-  }
-  if (adminKey.file) return { ...adminKey.file, fixed: true };
-  try {
-    return JSON.parse(localStorage.getItem(AK) || 'null');
-  } catch {
-    return null;
-  }
+  const r = await fetch('admin.json', { cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status);
+  const j = await r.json();
+  return j.v === 2 && j.salt && j.hash ? j : null;
 }
-export async function adminMake(pass) {
-  const salt = crypto.getRandomValues(new Uint8Array(16)),
-    k = { salt: b64(salt), hash: await print(pass, salt) };
-  try {
-    localStorage.setItem(AK, JSON.stringify(k));
-  } catch {
-    /* няма място */
-  }
-  return k;
+export async function adminMake(mail, pass) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return { v: 2, salt: b64(salt), hash: await print(mail, pass, salt) };
 }
-export async function adminTry(pass) {
-  const k = await adminKey();
-  if (!k) return false;
-  admin.on = (await print(pass, un(k.salt))) === k.hash;
-  admin.fixed = admin.on && !!k.fixed; // паролата е от admin.json, не измислена на този телефон
-  return admin.on;
+export async function adminTry(k, mail, pass) {
+  return (admin.on = (await print(mail, pass, un(k.salt))) === k.hash);
 }

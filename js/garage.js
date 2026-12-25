@@ -232,7 +232,7 @@ const PART = {
 // Админ: всички коли, бои, джанти, ленти, стикери и части стават твои наведнъж.
 // save.adm помни кои коли вече са получили частите, за да остане свалената после степен
 export function unlock() {
-  save.cars = CARS.filter(c => !c.secret || admin.fixed || save.cars.includes(c.id)).map(c => c.id); // тайната иска истинската парола от admin.json
+  save.cars = CARS.map(c => c.id);
   if (Object.keys(TRACKS).length) save.tracks = Object.keys(TRACKS);
   for (const c of CARS) {
     save.own[c.id] = [

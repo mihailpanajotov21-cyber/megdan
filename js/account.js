@@ -1,0 +1,165 @@
+// Акаунт с имейл и парола през Firebase (без тяхната библиотека, само четири адреса). Включва се, когато в account.json има
+// { "apiKey": "...", "projectId": "..." }. Докато е празен, профилът стои само на телефона.
+import { save, sync } from './store.js';
+
+const KEY = 'megdan2.acc',
+  AUTH = 'https://identitytoolkit.googleapis.com/v1/accounts:',
+  WAIT = 15000; // промените се качват най-много на толкова време: безплатният план има дневен лимит
+export const acc = { cfg: null, uid: '', email: '', state: '' }; // state: '' | 'ok' | 'wait' | 'off' (няма връзка)
+let refresh = '',
+  token = '',
+  until = 0,
+  timer = 0,
+  sent = 0;
+
+const keep = () => {
+  try {
+    if (acc.uid) localStorage.setItem(KEY, JSON.stringify({ uid: acc.uid, email: acc.email, refresh }));
+    else localStorage.removeItem(KEY);
+  } catch {
+    /* няма място */
+  }
+};
+async function call(url, body, o = {}) {
+  let r;
+  try {
+    r = await fetch(url, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), signal: AbortSignal.timeout?.(12000), ...o, headers: { 'Content-Type': 'application/json', ...o.headers } });
+  } catch {
+    throw new Error('NET');
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(String(j.error?.message || j.error?.status || r.status).split(' ')[0]), { status: r.status });
+  return j;
+}
+const auth = (what, body) => call(AUTH + what + '?key=' + acc.cfg.apiKey, body);
+const mine = j => {
+  acc.uid = j.localId || j.user_id || acc.uid;
+  acc.email = j.email || acc.email;
+  refresh = j.refreshToken || j.refresh_token;
+  token = j.idToken || j.id_token;
+  until = Date.now() + (+(j.expiresIn || j.expires_in) - 120) * 1000;
+  keep();
+};
+async function bearer() {
+  if (!token || Date.now() > until)
+    try {
+      mine(await call('https://securetoken.googleapis.com/v1/token?key=' + acc.cfg.apiKey, { grant_type: 'refresh_token', refresh_token: refresh }));
+    } catch (e) {
+      if (e.message !== 'NET' && e.status < 500) out(); // акаунтът е изтрит или паролата е сменена другаде
+      throw e;
+    }
+  return { Authorization: 'Bearer ' + token };
+}
+const doc = () => `https://firestore.googleapis.com/v1/projects/${acc.cfg.projectId}/databases/(default)/documents/players/${acc.uid}`;
+
+// Записът в акаунта: { t, save } или null
+export async function pull() {
+  try {
+    const f = (await call(doc(), null, { headers: await bearer() })).fields,
+      d = JSON.parse(f.save.stringValue);
+    acc.state = 'ok';
+    return { t: +f.t.integerValue || 0, save: d };
+  } catch (e) {
+    if (e.status === 404) return null;
+    acc.state = 'off';
+    throw e;
+  }
+}
+export async function push(last) {
+  clearTimeout(timer);
+  timer = 0;
+  if (!acc.uid) return;
+  const t = save.t || Date.now();
+  if (t === sent) return;
+  const { mail: _, ...opt } = save.opt, // имейлът е в самия вход, в записа не се повтаря
+    s = JSON.stringify({ ...save, opt });
+  try {
+    await call(doc(), null, {
+      method: 'PATCH',
+      headers: await bearer(),
+      keepalive: !!last && s.length < 50000,
+      body: JSON.stringify({ fields: { name: { stringValue: save.opt.name || '' }, t: { integerValue: String(t) }, save: { stringValue: s } } }),
+    });
+    sent = t;
+    acc.state = 'ok';
+  } catch {
+    acc.state = 'off'; // остава на телефона и се качва със следващата промяна
+  }
+}
+const watch = () => {
+  sync.fn = () => {
+    acc.state = acc.state === 'off' ? 'off' : 'wait';
+    timer ||= setTimeout(push, WAIT);
+  };
+};
+addEventListener('visibilitychange', () => {
+  if (document.hidden && timer) push(true);
+});
+
+export async function signUp(email, pass) {
+  mine(await auth('signUp', { email, password: pass, returnSecureToken: true }));
+}
+export async function signIn(email, pass) {
+  mine(await auth('signInWithPassword', { email, password: pass, returnSecureToken: true }));
+}
+export const begin = watch; // след избора кой запис остава
+export const forgot = email => auth('sendOobCode', { requestType: 'PASSWORD_RESET', email });
+export function out() {
+  clearTimeout(timer);
+  timer = sent = 0;
+  sync.fn = null;
+  Object.assign(acc, { uid: '', email: '', state: '' });
+  refresh = token = '';
+  keep();
+}
+export async function leave() {
+  await push();
+  out();
+}
+// Изтрива първо записа, после входа. Firebase иска скорошно влизане, затова паролата се пише пак
+export async function erase(pass) {
+  await signIn(acc.email, pass);
+  await call(doc(), null, { method: 'DELETE', headers: await bearer() });
+  await auth('delete', { idToken: token });
+  out();
+}
+// При отваряне на играта: чете настройките и връща по-новия запис от акаунта, ако има такъв
+export async function wake() {
+  try {
+    const r = await fetch('account.json', { cache: 'no-store' }),
+      j = r.ok ? await r.json() : null;
+    if (j?.apiKey && j.projectId) acc.cfg = j;
+  } catch {
+    /* няма връзка */
+  }
+  if (!acc.cfg) return null;
+  try {
+    const k = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!k?.uid || !k.refresh) return null;
+    Object.assign(acc, { uid: k.uid, email: k.email });
+    refresh = k.refresh;
+    const q = await pull();
+    if (q && q.t > (save.t || 0)) {
+      sent = q.t;
+      return q.save;
+    }
+    if (save.t && (!q || q.t < save.t)) push();
+  } catch {
+    /* кара се с това, което е на телефона */
+  } finally {
+    if (acc.uid) watch();
+  }
+  return null;
+}
+export const why = e =>
+  ({
+    NET: 'Няма връзка. Пробвай пак.',
+    EMAIL_EXISTS: 'С този имейл вече има акаунт. Влез с него.',
+    INVALID_EMAIL: 'Този имейл не е изписан вярно.',
+    MISSING_EMAIL: 'Този имейл не е изписан вярно.',
+    WEAK_PASSWORD: 'Паролата трябва да е поне 8 знака.',
+    INVALID_LOGIN_CREDENTIALS: 'Грешен имейл или парола.',
+    INVALID_PASSWORD: 'Грешен имейл или парола.',
+    EMAIL_NOT_FOUND: 'Грешен имейл или парола.',
+    TOO_MANY_ATTEMPTS_TRY_LATER: 'Твърде много опити. Изчакай малко и пробвай пак.',
+  })[e.message] || 'Не стана. Пробвай пак след малко.';

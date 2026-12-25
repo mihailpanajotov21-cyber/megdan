@@ -12,6 +12,8 @@ const one = (v, list, d) => (list.includes(v) ? v : d);
 
 // Име на играч: до 10 знака, без нови редове и управляващи знаци
 export const tidyName = v => (typeof v === 'string' ? [...v.replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, 10).join('').trim() : '');
+// имейл или нищо
+export const tidyMail = v => (typeof v === 'string' && v.length <= 80 && /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(v.trim()) ? v.trim() : '');
 
 // Боите от преди 24.12.2026 и по-ярките, които ги смениха
 const VIVID = {
@@ -112,6 +114,7 @@ export function tidy() {
   o.rule = one(o.rule, ['eq', 'real'], 'eq');
   o.bots = one(o.bots, [0, 1, 2, 3], 0);
   o.name = tidyName(o.name);
+  o.mail = tidyMail(o.mail);
   o.lang = one(o.lang, ['', 'bg', 'en'], '');
   o.riv = int(o.riv, 0, 7, 5);
   o.mute = !!o.mute;
