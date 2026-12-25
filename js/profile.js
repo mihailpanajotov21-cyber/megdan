@@ -2,11 +2,12 @@
 import { t } from './lang.js';
 import { save, store, adopt } from './store.js';
 import { tidyName, tidyMail } from './tidy.js';
-import { acc, signUp, signIn, forgot, leave, erase, pull, push, begin, why } from './account.js';
+import { acc, signUp, signIn, forgot, leave, erase, pull, push, begin, ask, enter, why } from './account.js';
 
 export function profile({ $, el, btn, row, snd, go, money, fresh }) {
   let make = true,
-    clash = null;
+    clash = null,
+    sent = null; // { mail, make } докато чакаме кода от писмото
   const field = (type, label, value, fn, o = {}) => {
     const i = el('input');
     Object.assign(i, { type, value: value || '', placeholder: label, spellcheck: false, ...o });
@@ -19,6 +20,29 @@ export function profile({ $, el, btn, row, snd, go, money, fresh }) {
     return i;
   };
   const mail = v => field('email', t('Имейл'), v, null, { maxLength: 80, autocomplete: 'email', inputMode: 'email', autocapitalize: 'none' });
+  const code = () => field('text', t('6-цифрен код'), '', null, { maxLength: 7, autocomplete: 'one-time-code', inputMode: 'numeric' });
+  const digits = i => {
+    const v = i.value.replace(/\D/g, '');
+    if (v.length !== 6) throw new Error('BAD_CODE');
+    return v;
+  };
+  // Влязъл е: взима записа от акаунта, качва този от телефона или пита кой да остане
+  const enterWith = async isNew => {
+    const q = isNew ? null : await pull();
+    if (q && save.t && save.races > 0 && q.t !== save.t) clash = q;
+    else {
+      if (q) {
+        adopt(q.save);
+        fresh();
+      }
+      begin();
+      if (!q) {
+        store();
+        await push();
+      }
+    }
+    snd.coins();
+  };
   const pass = nw => field('password', t('Парола'), '', null, { maxLength: 64, autocomplete: nw ? 'new-password' : 'current-password' });
 
   function open(msg = '') {
@@ -97,23 +121,102 @@ export function profile({ $, el, btn, row, snd, go, money, fresh }) {
         await leave();
         open(t('Излезе. Записът остава на този телефон.'));
       });
-      del.onclick = () => {
-        snd.tick();
-        const p = pass(),
-          yes = btn('go red', t('Изтрий завинаги'), () => {}),
+      const wipe = p => {
+        const yes = btn('go red', t('Изтрий завинаги'), () => {}),
           f = el('form', 'inline');
         f.append(p, yes);
         f.onsubmit = run(yes, async () => {
-          await erase(p.value);
+          await erase(acc.coded ? digits(p) : p.value);
           open(t('Акаунтът и записът в него са изтрити. На този телефон играта ти остава.'));
         });
         del.replaceWith(f);
         p.focus();
       };
+      del.onclick = acc.coded
+        ? run(del, async () => {
+            await ask(acc.email);
+            wipe(code());
+            tell(t('Пратих код на {0}. Напиши го, за да изтриеш акаунта.', acc.email));
+          })
+        : () => {
+            snd.tick();
+            wipe(pass());
+          };
       L.push(
         row(t('Акаунт'), acc.state === 'off' ? t('Няма връзка: пази се на телефона и ще се качи после.') : t('Монетите и колите ти се пазят и тук.'), el('b', 'mail', acc.email)),
         row('', '', bye, del),
       );
+    } else if (acc.cfg.code) {
+      const age = el('label', 'age'),
+        box = el('input');
+      box.type = 'checkbox';
+      box.checked = !!sent?.age;
+      age.append(box, el('span', '', t('На 16 или повече години съм, или родител ми помага.')));
+      const aged = () => !make || box.checked;
+      if (sent) {
+        const q = sent,
+          c = code(),
+          ok = btn('go red', make ? t('Направи акаунт') : t('Влез'), () => {}),
+          again = btn('bt', t('Прати нов код'), () => {}),
+          back = btn('bt', t('Друг имейл'), () => {
+            snd.tick();
+            sent = null;
+            open();
+          }),
+          f = el('form', 'inline');
+        f.append(c, ok);
+        f.onsubmit = run(ok, async () => {
+          const v = digits(c);
+          if (!aged()) return tell(t('Първо отметни възрастта.'));
+          let isNew;
+          try {
+            isNew = await enter(q.mail, v, make);
+          } catch (x) {
+            if (x.message !== 'NO_ACCOUNT') throw x;
+            // кодът още важи: само отмята възрастта и потвърждава
+            make = true;
+            q.code = v;
+            snd.no();
+            return open(t(why(x)));
+          }
+          sent = null;
+          save.opt.mail = q.mail;
+          await enterWith(isNew);
+          open(clash ? '' : isNew ? t('Акаунтът е готов.') : t('Влезе.'));
+        });
+        again.onclick = run(again, async () => {
+          await ask(q.mail);
+          c.value = '';
+          tell(t('Пратих нов код. Старият вече не важи.'));
+        });
+        if (q.code) c.value = q.code;
+        L.push(row(t('Код от имейла'), t('Пратих го на {0}. Виж и в спам.', q.mail), f));
+        if (make && !q.age) L.push(row('', '', age));
+        else box.checked = true;
+        L.push(row('', '', again, back));
+      } else {
+        const m = mail(save.opt.mail),
+          ok = btn('go red', t('Прати ми код'), () => {}),
+          f = el('form', 'inline'),
+          other = btn('bt', make ? t('Имам акаунт') : t('Нямам акаунт'), () => {
+            snd.tick();
+            make = !make;
+            save.opt.mail = tidyMail(m.value) || save.opt.mail;
+            open();
+          });
+        f.append(m, ok);
+        f.onsubmit = run(ok, async () => {
+          const v = tidyMail(m.value).toLowerCase();
+          if (!v) throw new Error('INVALID_EMAIL');
+          if (!aged()) return tell(t('Първо отметни възрастта.'));
+          await ask(v);
+          sent = { mail: v, age: make };
+          open();
+        });
+        L.push(row(make ? t('Нов акаунт') : t('Влизане'), make ? t('По желание. Пази монетите и колите ти и на друг телефон. Без парола.') : t('Пращам ти код на имейла. Без парола.'), f));
+        if (make) L.push(row('', '', age));
+        L.push(row('', '', other));
+      }
     } else {
       const m = mail(save.opt.mail),
         p = pass(make),
@@ -136,20 +239,7 @@ export function profile({ $, el, btn, row, snd, go, money, fresh }) {
         if (make && p.value.length < 8) throw new Error('WEAK_PASSWORD');
         if (make && !box.checked) return tell(t('Първо отметни възрастта.'));
         await (make ? signUp : signIn)(v, p.value);
-        const q = make ? null : await pull();
-        if (q && save.t && save.races > 0 && q.t !== save.t) clash = q;
-        else {
-          if (q) {
-            adopt(q.save);
-            fresh();
-          }
-          begin();
-          if (!q) {
-            store();
-            await push();
-          }
-        }
-        snd.coins();
+        await enterWith(make);
         open(clash ? '' : make ? t('Акаунтът е готов.') : t('Влезе.'));
       });
       L.push(row(make ? t('Нов акаунт') : t('Влизане'), t('По желание. Пази монетите и колите ти и на друг телефон.'), f));

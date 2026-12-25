@@ -1,11 +1,13 @@
 // Акаунт с имейл и парола през Firebase (без тяхната библиотека, само четири адреса). Включва се, когато в account.json има
 // { "apiKey": "...", "projectId": "..." }. Докато е празен, профилът стои само на телефона.
+// С "code": адресът на mail/codes.gs, вместо с парола се влиза с 6-цифрен код по имейл.
 import { save, sync } from './store.js';
+import { isEn } from './lang.js';
 
 const KEY = 'megdan2.acc',
   AUTH = 'https://identitytoolkit.googleapis.com/v1/accounts:',
   WAIT = 15000; // промените се качват най-много на толкова време: безплатният план има дневен лимит
-export const acc = { cfg: null, uid: '', email: '', state: '' }; // state: '' | 'ok' | 'wait' | 'off' (няма връзка)
+export const acc = { cfg: null, uid: '', email: '', state: '', coded: false }; // coded: влязъл е с код; state: '' | 'ok' | 'wait' | 'off' (няма връзка)
 let refresh = '',
   token = '',
   until = 0,
@@ -14,7 +16,7 @@ let refresh = '',
 
 const keep = () => {
   try {
-    if (acc.uid) localStorage.setItem(KEY, JSON.stringify({ uid: acc.uid, email: acc.email, refresh }));
+    if (acc.uid) localStorage.setItem(KEY, JSON.stringify({ uid: acc.uid, email: acc.email, refresh, coded: acc.coded }));
     else localStorage.removeItem(KEY);
   } catch {
     /* няма място */
@@ -34,7 +36,7 @@ async function call(url, body, o = {}) {
 const auth = (what, body) => call(AUTH + what + '?key=' + acc.cfg.apiKey, body);
 const mine = j => {
   acc.uid = j.localId || j.user_id || acc.uid;
-  acc.email = j.email || acc.email;
+  if (!acc.coded) acc.email = j.email || acc.email; // с код имейлът във Firebase е шифър, помни се написаният
   refresh = j.refreshToken || j.refresh_token;
   token = j.idToken || j.id_token;
   until = Date.now() + (+(j.expiresIn || j.expires_in) - 120) * 1000;
@@ -102,13 +104,27 @@ export async function signUp(email, pass) {
 export async function signIn(email, pass) {
   mine(await auth('signInWithPassword', { email, password: pass, returnSecureToken: true }));
 }
+// Сървърът с кодовете. text/plain, защото той не отговаря на предварителната проверка на браузъра
+async function codes(body) {
+  const j = await call(acc.cfg.code, body, { headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: AbortSignal.timeout?.(30000) });
+  if (j.error) throw new Error(j.error);
+  return j;
+}
+export const ask = mail => codes({ what: 'send', mail, lang: isEn() ? 'en' : 'bg' });
+export async function enter(mail, code, make) {
+  const j = await codes({ what: 'enter', mail, code, make });
+  acc.coded = true;
+  acc.email = mail;
+  mine(j);
+  return j.fresh;
+}
 export const begin = watch; // след избора кой запис остава
 export const forgot = email => auth('sendOobCode', { requestType: 'PASSWORD_RESET', email });
 export function out() {
   clearTimeout(timer);
   timer = sent = 0;
   sync.fn = null;
-  Object.assign(acc, { uid: '', email: '', state: '' });
+  Object.assign(acc, { uid: '', email: '', state: '', coded: false });
   refresh = token = '';
   keep();
 }
@@ -116,9 +132,9 @@ export async function leave() {
   await push();
   out();
 }
-// Изтрива първо записа, после входа. Firebase иска скорошно влизане, затова паролата се пише пак
-export async function erase(pass) {
-  await signIn(acc.email, pass);
+// Изтрива първо записа, после входа. Firebase иска скорошно влизане, затова паролата или нов код се пише пак
+export async function erase(word) {
+  await (acc.coded ? enter(acc.email, word) : signIn(acc.email, word));
   await call(doc(), null, { method: 'DELETE', headers: await bearer() });
   await auth('delete', { idToken: token });
   out();
@@ -136,7 +152,7 @@ export async function wake() {
   try {
     const k = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (!k?.uid || !k.refresh) return null;
-    Object.assign(acc, { uid: k.uid, email: k.email });
+    Object.assign(acc, { uid: k.uid, email: k.email, coded: !!k.coded });
     refresh = k.refresh;
     const q = await pull();
     if (q && q.t > (save.t || 0)) {
@@ -161,5 +177,13 @@ export const why = e =>
     INVALID_LOGIN_CREDENTIALS: 'Грешен имейл или парола.',
     INVALID_PASSWORD: 'Грешен имейл или парола.',
     EMAIL_NOT_FOUND: 'Грешен имейл или парола.',
+    BAD_CODE: 'Кодът не е верен. Виж го пак в писмото.',
+    OLD_CODE: 'Този код вече не важи. Поискай нов.',
+    TOO_MANY_TRIES: 'Твърде много грешни кодове. Поискай нов.',
+    NO_ACCOUNT: 'Няма акаунт с този имейл. Направи си нов.',
+    WAIT: 'Току-що пратих код. Изчакай минута за нов.',
+    TOO_MANY: 'Твърде много кодове за този имейл. Пробвай пак след час.',
+    FULL: 'За днес кодовете свършиха. Пробвай пак утре.',
+    MAIL: 'Не успях да пратя писмо на този имейл.',
     TOO_MANY_ATTEMPTS_TRY_LATER: 'Твърде много опити. Изчакай малко и пробвай пак.',
   })[e.message] || 'Не стана. Пробвай пак след малко.';
