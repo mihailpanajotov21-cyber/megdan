@@ -1,6 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
+    // ранговете ги пише само сървърът на Ranked, а играчът може само да изтрие своя
+    match /ranks/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == 'СЪРВЪР';
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
     // всеки играч чете, пише и трие само своя запис
     match /players/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;

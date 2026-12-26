@@ -642,7 +642,7 @@ export class GarageUI {
         const b = el('button'),
           has = admin.on || unlocked(f.rank),
           n = RANKS[f.rank].id;
-        b.style.backgroundImage = `linear-gradient(115deg, ${f.c} 25%, ${f.e} 50%, ${f.c} 75%)`;
+        b.style.setProperty('--g', `linear-gradient(115deg, ${f.c} 25%, ${f.e} 50%, ${f.c} 75%)`);
         b.append(el('b', '', n), el('span', '', has ? t('имаш') : t('от {0}', n)));
         b.disabled = !has;
         b.setAttribute('aria-pressed', d.fin === f.id);

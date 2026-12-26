@@ -1,6 +1,6 @@
 // Ranked 1 срещу 1: екранът с ранга, търсенето, двубоят, резултатът и световната класация. Правилата са в server/rank.js
 import { Net } from './net.js';
-import { CARS, carOf } from './cars.js';
+import { carOf, RKFIN } from './cars.js';
 import { save, store, tuneOf, upOf, money } from './store.js';
 import { tidyName, tidyRank } from './tidy.js';
 import { acc, pass } from './account.js';
@@ -37,10 +37,7 @@ const nameOf = pts => RANKS[rankOf(pts)].id;
 const sign = d => (d > 0 ? '+' + d : d < 0 ? '−' + -d : '±0');
 
 // Рангът на телефона; без интернет и той минава в новия месец
-export function mine() {
-  save.rk = tidyRank(save.rk);
-  return save.rk;
-}
+export const mine = () => (save.rk ||= tidyRank(null)); // при отваряне го е прегледал tidy()
 const keep = q => {
   Object.assign(mine(), { pts: q.pts, s: q.s, w: q.w, l: q.l, best: Math.max(save.rk.best, q.best) });
   store();
@@ -288,7 +285,19 @@ export function ranked(A, O) {
         }),
       ),
     );
-    show('home', won, big, two, line);
+    // всички рангове: от колко точки са, колко носи победата и коя боя отключват
+    const steps = el('div', 'rksteps');
+    RANKS.forEach((r, k) => {
+      const d = el('div', k === i ? 'on' : k > q.best && k > i ? 'off' : ''),
+        c = el('small'),
+        f = RKFIN[k];
+      c.append(el('i', 'coin'), money(r.win));
+      const p = el('i', 'dot');
+      if (f) p.style.backgroundImage = `linear-gradient(115deg, ${f.c} 25%, ${f.e} 55%, ${f.c} 80%)`;
+      d.append(badge(k, 2.6), el('b', '', r.id), el('span', '', t('{0} т.', money(r.at))), c, p);
+      steps.append(d);
+    });
+    show('home', won, big, steps, two, line);
   }
   function warn() {
     show(

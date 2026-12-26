@@ -78,6 +78,7 @@ const EN = {
   'Нагоре се стига само с победи срещу хора.': 'Only wins against people take you higher.',
   '{0} точки, имаш {1}': '{0} points, you have {1}',
   'Търси пак': 'Find another',
+  '{0} т.': '{0} pts',
   'Един срещу един с непознат.': 'One on one with a stranger.',
   'До петима в стая с код или линк.': 'Up to five in a room with a code or a link.',
   'Бои от Ranked': 'Ranked paints',

@@ -728,11 +728,11 @@ export const FINS = [
 ];
 // Боите от Ranked: не се купуват, отключва ги стигнатият ранг (rank). e е отблясъкът
 export const RKFIN = [
-  { id: 'rk0', rank: 0, c: '#8a451c', e: '#ffb27a', m: 0.85, r: 0.26, cc: 1 },
-  { id: 'rk1', rank: 1, c: '#aeb9c6', e: '#ffffff', m: 0.95, r: 0.15, cc: 1 },
-  { id: 'rk2', rank: 2, c: '#d99a0c', e: '#fff2a8', m: 0.95, r: 0.17, cc: 1 },
-  { id: 'rk3', rank: 3, c: '#39b9ff', e: '#e9d6ff', m: 0.8, r: 0.08, cc: 1 },
-  { id: 'rk4', rank: 4, c: '#c4001a', e: '#ffc400', m: 0.85, r: 0.12, cc: 1 },
+  { id: 'rk0', rank: 0, c: '#b4581f', e: '#ffc18a', m: 0.5, r: 0.24, cc: 1 },
+  { id: 'rk1', rank: 1, c: '#cfd9e4', e: '#ffffff', m: 0.6, r: 0.14, cc: 1 },
+  { id: 'rk2', rank: 2, c: '#f0ad10', e: '#fff2a8', m: 0.55, r: 0.16, cc: 1 },
+  { id: 'rk3', rank: 3, c: '#33b4ff', e: '#f0ddff', m: 0.45, r: 0.1, cc: 1 },
+  { id: 'rk4', rank: 4, c: '#d8001c', e: '#ffc400', m: 0.5, r: 0.12, cc: 1 },
 ];
 export const STRIPES = [
   { id: 0, name: 'Без', price: 0 },

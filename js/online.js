@@ -6,7 +6,7 @@ import { CARS, carOf, rivalsFor, fair } from './cars.js';
 import { save, store, tuneOf, upOf } from './store.js';
 import { tidyTune, tidyName } from './tidy.js';
 import { opened } from './goals.js';
-import { ranked, badge, mine } from './ranked.js';
+import { ranked, badge, mine as myRank } from './ranked.js';
 import { RANKS, rankOf, coinsFor, LOSS } from '../server/rank.js';
 import { t } from './lang.js';
 
@@ -51,7 +51,7 @@ export function online(A) {
   };
   const title = x => {
     $('duo-t').textContent = x;
-    $('duo-link').hidden = !room;
+    $('duo-link').hidden = !room || !!room.rank;
   };
   const hangUp = () => {
     const n = net;
@@ -76,7 +76,7 @@ export function online(A) {
     asked++;
     A.plaza.show(save.car, tuneOf(save.car));
     title(t('Онлайн'));
-    const q = mine(),
+    const q = myRank(),
       box = el('div', 'hub'),
       tile = (pic, name, sub, fn) => {
         const b = el('button'),
@@ -713,7 +713,7 @@ export function online(A) {
             run: R,
             claim,
             rank: !!room?.rank,
-            pay: room?.rank ? [coinsFor(mine().pts, true), LOSS] : null,
+            pay: room?.rank ? [coinsFor(myRank().pts, true), LOSS] : null,
             car: save.car,
             rule: v.rule,
             lvl: v.lvl,
