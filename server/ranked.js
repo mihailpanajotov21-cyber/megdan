@@ -21,7 +21,7 @@ const least = id => (STAGES[id] ? (FAST ? 0.1 : STAGES[id]) : Infinity);
 const day = () => Math.floor(now() / 864e5);
 
 // Колко не си пасват: рангът и колата тежат еднакво
-export const apart = (a, b) => Math.abs(a.q.pts - b.q.pts) / 300 + Math.abs(a.pace - b.pace) / 2;
+export const apart = (a, b) => Math.abs(a.q.pts - b.q.pts) / 120 + Math.abs(a.pace - b.pace) / 2;
 export const allowed = sec => (sec < 4 ? 1.2 : sec < 9 ? 2.5 : sec < 15 ? 5 : 99);
 
 const num = (v, a, b) => (Number.isFinite(+v) ? clamp(Math.round(+v), a, b) : a);

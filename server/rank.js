@@ -2,10 +2,10 @@
 // at: от колко точки; win: монети за победа срещу човек; end: монети в края на сезона. Нов ранг (Mythic) се добавя накрая
 export const RANKS = [
   { id: 'Bronze', at: 0, win: 400, end: 2000 },
-  { id: 'Silver', at: 300, win: 600, end: 4000 },
-  { id: 'Gold', at: 700, win: 800, end: 6000 },
-  { id: 'Diamond', at: 1200, win: 1000, end: 10000 },
-  { id: 'Legend', at: 1800, win: 1200, end: 20000 },
+  { id: 'Silver', at: 100, win: 600, end: 4000 },
+  { id: 'Gold', at: 250, win: 800, end: 6000 },
+  { id: 'Diamond', at: 450, win: 1000, end: 10000 },
+  { id: 'Legend', at: 700, win: 1200, end: 20000 },
 ];
 export const LOSS = 100; // монети за загуба срещу човек
 export const BOTTOP = 3; // срещу компютър не се влиза в този ранг и нагоре
