@@ -18,8 +18,22 @@ export class Sound {
       m = (this.master = c.createGain()),
       k = c.createDynamicsCompressor();
     m.gain.value = this.mute ? 0 : 0.8;
+    // силно, но без пращене: притиска върховете, а последното ги заобля
+    k.threshold.value = -15;
+    k.knee.value = 12;
+    k.ratio.value = 5;
+    k.attack.value = 0.004;
+    k.release.value = 0.14;
+    const soft = c.createWaveShaper(),
+      up = c.createGain(),
+      curve = new Float32Array(1025);
+    for (let i = 0; i < 1025; i++) curve[i] = Math.tanh(((i - 512) / 512) * 2) * 0.97;
+    soft.curve = curve;
+    up.gain.value = 0.62;
     m.connect(k);
-    k.connect(c.destination);
+    k.connect(up);
+    up.connect(soft);
+    soft.connect(c.destination);
     this.bus = c.createGain(); // двигателите, гумите и вятърът: в пауза млъкват, а бутоните пак щракат
     this.bus.gain.value = this.hushed ? 0 : 1;
     this.bus.connect(m);
@@ -157,7 +171,8 @@ export class Sound {
     const ty = hiss('bandpass', 1050, 3.2),
       wi = hiss('lowpass', 500, 0.4),
       gv = hiss('bandpass', 240, 0.7),
-      tu = s.turbo && !far ? hiss('bandpass', 4000, 1.4) : null;
+      tu = s.turbo && !far ? hiss('bandpass', 4000, 1.4) : null,
+      ar = far ? null : hiss('bandpass', 900, 0.5); // въздухът, който нахлува с „Турбо“
     let dead = false,
       M = null, // записите, щом се заредят
       X = null,
@@ -177,14 +192,14 @@ export class Sound {
         .then(m => {
           if (dead) return;
           X = m;
-          if (s.jet) je = reel(m.jet[0], vol);
+          if (s.jet && m.jet) je = reel(m.jet[0], vol);
         })
         .catch(() => {});
     const thump = (t, g, rate) => {
       if (!X) return;
       const n = c.createBufferSource(),
         a = c.createGain();
-      n.buffer = X.bang[0].b;
+      n.buffer = X.bang[Math.floor(Math.random() * X.bang.length)].b;
       n.playbackRate.value = rate;
       a.gain.value = g;
       n.connect(a);
@@ -215,6 +230,7 @@ export class Sound {
       load = 0, // колко е натоварен двигателят, с малко закъснение
       spool = 0,
       idle = 1, // от колко време газта е пусната
+      cut = false, // сменя ли предавка
       hot = 0, // колко силно се е въртял, преди да я пусне
       wob = 0;
     return {
@@ -244,10 +260,18 @@ export class Sound {
           mix(on, far ? 0.5 + 0.5 * load : Math.sqrt(load));
           mix(off, Math.sqrt(1 - load) * 0.85);
         }
-        to(out.gain, (0.42 + 0.62 * rpm) * (0.5 + 0.5 * load) * s.vol * (x.burn ? 1.25 : 1), 0.04);
-        to(lp.frequency, far ? 3600 : 3200 + 8000 * load + 3000 * rpm, 0.05);
+        to(out.gain, (0.6 + 0.75 * rpm) * (far ? 0.5 : 1) * (0.55 + 0.45 * load) * s.vol * (x.burn ? 1.3 : 1) * (x.shift > 0 ? 0.3 : 1) * (1 + wob * 4), x.shift > 0 ? 0.012 : 0.03);
+        if (ar) {
+          to(ar.g, x.burn ? 0.5 : 0, x.burn ? 0.12 : 0.05);
+          to(ar.f, 700 + rpm * 1100, 0.06);
+        }
+        to(lp.frequency, far ? 4200 : 4500 + 7500 * load + 3000 * rpm, 0.05);
 
         if (!far) {
+          // смяна на предавка: ревът прекъсва, изстрел и пак започва
+          const now = x.shift > 0;
+          if (now && !cut && rpm > 0.45) thump(t + 0.01, 0.5 * s.vol, 0.75 + Math.random() * 0.4);
+          cut = now;
           if (thr > 0.4) {
             idle = 0;
             hot = rpm;
@@ -257,8 +281,8 @@ export class Sound {
             // 0.17 сек: смяната на предавка е по-кратка, затова там не пука
             if (was < 0.17 && idle >= 0.17 && hot > 0.6) {
               if (tu && spool > 0.4) blow(t, spool * s.turbo);
-              const n = s.pop ? Math.floor(Math.random() * 2.2 + s.pop) : 0;
-              for (let i = 0, a = t + 0.05; i < n; i++, a += 0.09 + Math.random() * 0.25) thump(a, (0.35 + Math.random() * 0.3) * s.pop * hot, 0.62 + Math.random() * 0.3);
+              const n = 1 + Math.floor(Math.random() * 1.6 + (s.pop || 0.3) * 1.4);
+              for (let i = 0, a = t + 0.04; i < n; i++, a += 0.13 + Math.random() * 0.3) thump(a, (0.45 + Math.random() * 0.35) * hot * s.vol, 0.6 + Math.random() * 0.3);
             }
           }
         }
