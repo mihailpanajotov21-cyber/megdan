@@ -46,6 +46,7 @@ import { RANKS } from '../server/rank.js';
 import { tidy, tidyMail } from './tidy.js';
 import { profile } from './profile.js';
 import { wake } from './account.js';
+import { landed, leave } from './move.js';
 import { save, store, load, cloudSave, admin, money, can, TRACKS, buyTrack, hasTrack, tuneOf, upOf, gift, adminKey, adminMake, adminTry, adopt } from './store.js';
 
 const $ = i => document.getElementById(i);
@@ -80,6 +81,7 @@ const MODES = [
   LEVELS = ['Лесно', 'Средно', 'Трудно'],
   PLACES = ['Първо', 'Второ', 'Трето', 'Четвърто', 'Пето', 'Шесто', 'Седмо', 'Осмо'].map(x => x + ' място');
 
+if (landed) await landed;
 load();
 tidy();
 bind(app);
@@ -2094,6 +2096,7 @@ function loop(now) {
     /* няма памет */
   }
   window.ready = 1;
+  leave(() => mode === 'home' && !play);
   setTimeout(async () => {
     await allCars();
     if (mode === 'home' && plaza.id !== save.car) plaza.show(save.car, tuneOf(save.car));
