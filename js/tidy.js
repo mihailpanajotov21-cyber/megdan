@@ -1,9 +1,10 @@
 // Преглежда запазеното и това, което праща другият телефон: повредено или непознато (от по-нова версия) става нормално, вместо да спре играта
-import { CARS, carOf, FINS, STRIPES, STICKERS } from './cars.js';
+import { CARS, carOf, FINS, RKFIN, STRIPES, STICKERS } from './cars.js';
 import { STAGES } from './track.js';
 import { CUPS, BIG } from './goals.js';
 import { save, TRACKS } from './store.js';
 import { TIMES, SLIDE_CAP } from './slide.js';
+import { RANKS, seasonOf } from '../server/rank.js';
 
 const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const int = (v, a, b, d) => (v === null || v === '' || !Number.isFinite(+v) ? d : Math.max(a, Math.min(b, Math.round(+v))));
@@ -36,7 +37,9 @@ export function tidyTune(t) {
   const o = {};
   if (hex(t.paint)) {
     o.paint = VIVID[t.paint] || t.paint;
-    if (FINS.some(f => f.id === t.fin)) o.fin = t.fin;
+    const rk = RKFIN.find(f => f.id === t.fin);
+    if (rk) Object.assign(o, { paint: rk.c, fin: rk.id });
+    else if (FINS.some(f => f.id === t.fin)) o.fin = t.fin;
   }
   if (carOf(t.rim)) o.rim = t.rim;
   for (const k of ['rimC', 'cal', 'strC']) if (hex(t[k])) o[k] = (k === 'strC' && VIVID[t[k]]) || t[k];
@@ -45,6 +48,25 @@ export function tidyTune(t) {
   if (t.num !== undefined) o.num = int(t.num, -1, 99, -1);
   if (t.plate !== undefined) o.plate = one(t.plate, [0, 1, 2], 1);
   return o;
+}
+
+// Рангът: повреденото става начало. no: случаен номер на телефона; live: колко губя, ако двубоят прекъсне; got: последният сезон с взета награда;
+// pend: резултат срещу компютър, който чака връзка; warn: предупреден е, че е без акаунт
+export function tidyRank(q) {
+  const n = seasonOf(Date.now());
+  q = obj(q) ? q : {};
+  return {
+    pts: int(q.pts, 0, 99999, 0),
+    s: int(q.s, 0, n + 1, n),
+    w: int(q.w, 0, 1e6, 0),
+    l: int(q.l, 0, 1e6, 0),
+    best: int(q.best, -1, RANKS.length - 1, -1),
+    no: int(q.no, 1, 1e9, 0) || 1 + Math.floor(Math.random() * 1e9),
+    live: int(q.live, 0, 45, 0),
+    got: int(q.got, 0, n + 1, 0),
+    warn: q.warn ? 1 : 0,
+    pend: obj(q.pend) ? { win: q.pend.win ? 1 : 0, time: +q.pend.time || 0, stage: String(q.pend.stage) } : null,
+  };
 }
 
 export function tidy() {
@@ -74,6 +96,7 @@ export function tidy() {
   }
   if (!Array.isArray(save.adm)) save.adm = [];
   save.learn = save.learn ? 1 : 0;
+  save.rk = tidyRank(save.rk);
   // купените трасета; където вече има рекорд, остава отворено
   if (Array.isArray(save.tracks)) save.tracks = [...new Set(save.tracks)].filter(id => STAGES.some(s => s.id === id));
   else save.tracks = Object.keys(TRACKS).length ? STAGES.map(s => s.id).filter(id => save.rec[id] || save.adm.length) : null; // а който е влизал в админ, има всичко

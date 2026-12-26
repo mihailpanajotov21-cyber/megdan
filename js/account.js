@@ -52,6 +52,11 @@ async function bearer() {
     }
   return { Authorization: 'Bearer ' + token };
 }
+// Пропускът за сървъра на Ranked: с него Google му потвърждава кой съм
+export const pass = async () => {
+  await bearer();
+  return token;
+};
 const doc = () => `https://firestore.googleapis.com/v1/projects/${acc.cfg.projectId}/databases/(default)/documents/players/${acc.uid}`;
 
 // Записът в акаунта: { t, save } или null
@@ -136,6 +141,7 @@ export async function leave() {
 export async function erase(word) {
   await (acc.coded ? enter(acc.email, word) : signIn(acc.email, word));
   await call(doc(), null, { method: 'DELETE', headers: await bearer() });
+  await call(doc().replace('/players/', '/ranks/'), null, { method: 'DELETE', headers: await bearer() }).catch(() => {}); // и от класацията на Ranked
   await auth('delete', { idToken: token });
   out();
 }

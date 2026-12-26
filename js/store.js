@@ -21,6 +21,7 @@ const fresh = () => ({
   cups: {},
   adm: [],
   learn: 0,
+  rk: null, // Ranked: { pts, s, w, l, best } и дребните неща от tidyRank
   tracks: null, // мисии, задача за деня, започнати купи и най-добро място в тях
   opt: {
     steer: 'arrows',

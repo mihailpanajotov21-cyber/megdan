@@ -1,7 +1,7 @@
 // Гаражът: площадката с колата и панелът за смяна на вида
 import * as THREE from 'three';
 import { makeWorld } from './world.js';
-import { CARS, carOf, rimOf, kmh, makeCar, dropGeo, FINS, STRIPES, STICKERS, drawSticker } from './cars.js';
+import { CARS, carOf, rimOf, kmh, makeCar, dropGeo, FINS, RKFIN, STRIPES, STICKERS, drawSticker } from './cars.js';
 import { shade } from './fx.js';
 import { clamp, stopFrom } from './race.js';
 import { t } from './lang.js';
@@ -305,8 +305,9 @@ export class GarageUI {
       id = this.id,
       L = [],
       add = (n, p, k) => L.push({ n, p, k });
-    if (d.paint && d.paint !== b.paint && d.paint !== carOf(id).c) add(t('Боя'), PRICE.paint); // фабричният цвят е безплатен
-    if (d.paint && d.fin && d.fin !== 'gloss' && d.fin !== b.fin && !owns(id, 'fin' + d.fin)) {
+    const rk = RKFIN.some(f => f.id === d.fin); // боите от Ranked не се плащат
+    if (d.paint && d.paint !== b.paint && d.paint !== carOf(id).c && !rk) add(t('Боя'), PRICE.paint); // фабричният цвят е безплатен
+    if (d.paint && d.fin && !rk && d.fin !== 'gloss' && d.fin !== b.fin && !owns(id, 'fin' + d.fin)) {
       const f = FINS.find(f => f.id === d.fin);
       add(t(f.name), f.price, 'fin' + d.fin);
     }
@@ -565,7 +566,7 @@ export class GarageUI {
           FINS.map(f => ({ id: f.id, name: t(f.name), sub: got('fin' + f.id, f.price) })),
           d.paint ? d.fin || 'gloss' : null,
           v => {
-            if (!d.paint) d.paint = c.c;
+            if (!d.paint || String(d.fin).startsWith('rk')) d.paint = c.c;
             this.set('fin', v);
           },
           'four',
@@ -576,7 +577,7 @@ export class GarageUI {
           PAINTS,
           d.paint,
           v => {
-            if (!v) delete d.fin;
+            if (!v || String(d.fin).startsWith('rk')) delete d.fin;
             this.set('paint', v);
           },
           c.hue ? undefined : c.c,
@@ -585,11 +586,29 @@ export class GarageUI {
       L.push(
         el('p', 'lbl', t('Или свой цвят')),
         this.mixer(d.paint || c.c, v => {
+          if (String(d.fin).startsWith('rk')) delete d.fin;
           d.paint = v;
           this.P.show(id, d);
           this.foot();
         }),
       );
+      // боите от Ranked: заключените показват от кой ранг са
+      const w = el('div', 'rkpaint');
+      for (const f of RKFIN) {
+        const b = el('button'),
+          has = admin.on || unlocked(f.rank),
+          n = RANKS[f.rank].id;
+        b.style.backgroundImage = `linear-gradient(115deg, ${f.c} 25%, ${f.e} 50%, ${f.c} 75%)`;
+        b.append(el('b', '', n), el('span', '', has ? t('имаш') : t('от {0}', n)));
+        b.disabled = !has;
+        b.setAttribute('aria-pressed', d.fin === f.id);
+        b.onclick = () => {
+          d.fin = f.id;
+          this.set('paint', f.c);
+        };
+        w.append(b);
+      }
+      L.push(el('p', 'lbl', t('Бои от Ranked')), w);
     } else if (this.tab === 'rims') {
       const th = this.P.rims();
       L.push(

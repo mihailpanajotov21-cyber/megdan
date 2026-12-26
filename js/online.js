@@ -6,6 +6,8 @@ import { CARS, carOf, rivalsFor, fair } from './cars.js';
 import { save, store, tuneOf, upOf } from './store.js';
 import { tidyTune, tidyName } from './tidy.js';
 import { opened } from './goals.js';
+import { ranked, badge, mine } from './ranked.js';
+import { RANKS, rankOf, coinsFor, LOSS } from '../server/rank.js';
 import { t } from './lang.js';
 
 export const DUO = STAGES.filter(s => s.mode === 'laps' || s.mode === 'race');
@@ -23,6 +25,7 @@ export function online(A) {
   let net = null,
     room = null,
     asked = 0,
+    where = 'hub', // hub: избор между двете; friends: стаите; rank: Ranked
     last = '';
   // room: { code, you, host, men: Map място -> { name, car, tune, v }, at: кога е дошъл всеки, set: { stage, rule, bots }, run: състезанието, on: кара ли се }
   // run: { no, me: заредил съм, ready: кои са заредили, rest: на кои телефонът е заспал, in: кои са в състезанието, still: кои още карат, till: докога се чакат,
@@ -52,6 +55,7 @@ export function online(A) {
   };
   const hangUp = () => {
     const n = net;
+    RK.reset();
     net = room = null;
     if (n) {
       n.raw({ t: 'leave' });
@@ -63,8 +67,48 @@ export function online(A) {
   const isHost = () => room && room.you === room.host;
   const hi = () => ({ name: save.opt.name || '', car: save.car, tune: tuneOf(save.car), v: VER });
 
+  // --- онлайн: Ranked или с приятели ---
+  function hub() {
+    A.end();
+    hangUp();
+    typing = false;
+    where = 'hub';
+    asked++;
+    A.plaza.show(save.car, tuneOf(save.car));
+    title(t('Онлайн'));
+    const q = mine(),
+      box = el('div', 'hub'),
+      tile = (pic, name, sub, fn) => {
+        const b = el('button'),
+          tx = el('span');
+        tx.append(el('b', '', name), el('small', '', sub));
+        b.append(pic, tx);
+        b.onclick = () => {
+          A.full();
+          snd.tick();
+          fn();
+        };
+        return b;
+      },
+      two = el('span', 'pals');
+    two.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><circle cx="34" cy="34" r="15"/><circle cx="68" cy="38" r="12"/><path d="M6 84c0-18 11-30 28-30s28 12 28 30z"/><path d="M68 84h27c0-16-10-27-26-27-4 0-7 1-10 2 6 6 9 15 9 25z"/></g></svg>';
+    box.append(
+      tile(badge(rankOf(q.pts), 6), 'Ranked', `${RANKS[rankOf(q.pts)].id}, ${t('{0} точки', q.pts)}. ${t('Един срещу един с непознат.')}`, () => rank()),
+      tile(two, t('С приятели'), t('До петима в стая с код или линк.'), () => open()),
+    );
+    view(box);
+  }
+  const rank = msg => {
+    where = 'rank';
+    typing = false;
+    asked++;
+    RK.open(msg);
+  };
+  const oops = msg => (where === 'rank' ? RK.open(msg) : open(msg));
+
   // --- вход ---
   async function open(msg = '') {
+    where = 'friends';
     A.end();
     hangUp();
     A.plaza.show(save.car, tuneOf(save.car));
@@ -249,11 +293,12 @@ export function online(A) {
         host: d.host,
         men: new Map(men.map(i => [i, null])),
         at: new Map(men.map(i => [i, now])),
-        set: { stage: allowed(o.duo), rule: o.rule, bots: o.bots },
+        rank: d.rank || null, // Ranked: { stage, foe, win, loss }
+        set: d.rank ? { stage: d.rank.stage, rule: 'real', bots: 0 } : { stage: allowed(o.duo), rule: o.rule, bots: o.bots },
         run: null,
         on: false,
       };
-      last = d.code;
+      if (!d.rank) last = d.code;
       net.follow(d.host, d.you);
       net.send('hi', hi());
       net.sync();
@@ -264,7 +309,7 @@ export function online(A) {
     if (e === 'lost') {
       const why = t('Връзката прекъсна.');
       net = null;
-      if (!A.play?.net || A.mode === 'wait') return open(why);
+      if (!A.play?.net || A.mode === 'wait') return oops(why);
       room = null;
       A.play.alone(why);
       return shown();
@@ -311,6 +356,10 @@ export function online(A) {
       const fresh = !room.men.get(from);
       room.men.set(from, { name: tidyName(v?.name), car: carOf(v?.car) ? v.car : CARS[0].id, tune: tidyTune(v?.tune), v: +v?.v || 0 });
       if (fresh && A.mode === 'duo') snd.tick();
+      if (room.rank && fresh) {
+        if (+v?.v !== VER) return rank(t('Съперникът е с друга версия на играта. Ако се повтаря, затвори своята и пак я отвори.'));
+        RK.begin(isHost());
+      }
       return again();
     }
     const R = room.run,
@@ -484,7 +533,8 @@ export function online(A) {
     lobby();
   }
   function lobby() {
-    if (!room) return open();
+    if (!room) return oops();
+    if (room.rank) return RK.versus();
     const h = isHost(),
       S = room.set,
       box = el('div', 'strip'),
@@ -648,7 +698,7 @@ export function online(A) {
       if (q.id === undefined) return { bot: q.bot, car: carOf(q.car) ? q.car : CARS[0].id, cls: +q.cls || 0, boss: q.who === 0, name: NAMES[q.who] || NAMES[1] };
       const me = q.id === room.you,
         m = me ? hi() : room.men.get(q.id) || { car: CARS[0].id, tune: {} };
-      return { id: q.id, me, car: m.car, tune: m.tune, cls: v.cls, name: me ? t('Ти') : nameOf(q.id) };
+      return { id: q.id, me, car: m.car, tune: m.tune, cls: room.rank ? fair(carOf(m.car).cls) : v.cls, name: me ? t('Ти') : room.rank ? room.rank.foe.name : nameOf(q.id) };
     });
     if (!grid.some(q => q.me)) return again();
     net.follow(R.boss, room.you);
@@ -662,6 +712,8 @@ export function online(A) {
             grid,
             run: R,
             claim,
+            rank: !!room?.rank,
+            pay: room?.rank ? [coinsFor(mine().pts, true), LOSS] : null,
             car: save.car,
             rule: v.rule,
             lvl: v.lvl,
@@ -738,10 +790,16 @@ export function online(A) {
         if (mine() && net.peer === by && net.best < 1e8) fix();
       }); // докато тече броенето, часовниците се сверяват още веднъж
     if (A.mode === 'wait') A.begin();
+    if (room.rank && !R.told) {
+      R.told = true;
+      RK.live();
+    }
   }
   // Финиширах: ако някой много се бави, след половин минута домакинът пак може да пуска
   function finished() {
-    const R = room?.run;
+    const R = room?.run,
+      m = A.play?.me.r;
+    if (room?.rank && R && m?.done && !m.quit) RK.done(R, m.done);
     if (!R || !R.still.delete(room.you)) return;
     net?.send('out', R.no);
     R.till = performance.now() + LATE;
@@ -752,6 +810,7 @@ export function online(A) {
 
   // Бутоните под резултата
   function buttons() {
+    if (A.play?.o.rank || A.play?.o.duel) return RK.buttons();
     const out = btn('bt', t('Излез'), () => A.home());
     if (!room)
       return [
@@ -777,13 +836,51 @@ export function online(A) {
 
   // Връщане от гаража: другите научават с каква кола съм
   function back() {
+    if (where === 'rank') return RK.open();
     if (!room) return open();
     net.send('hi', hi());
     lobby();
   }
 
+  const RK = ranked(A, {
+    info,
+    view,
+    title,
+    signal,
+    start,
+    hangUp,
+    plug(n) {
+      net = n;
+    },
+    // стаята вече я няма, връзката остава
+    empty() {
+      room = null;
+    },
+    leave() {
+      if (room) net?.raw({ t: 'leave' });
+      room = null;
+    },
+    get net() {
+      return net;
+    },
+    get room() {
+      return room;
+    },
+  });
+  // Стрелката назад: от стая към „С приятели“, от подекран към Ranked, оттам към избора, а от него към началото
+  function up() {
+    if (where === 'hub') return false;
+    if (where === 'rank') {
+      if (!RK.back()) hub();
+    } else room || typing ? open() : hub();
+    return true;
+  }
   return {
-    open,
+    hub,
+    up,
+    rk: RK,
+    rank,
+    open: () => (where === 'rank' ? RK.open() : open()),
     lobby,
     back,
     invited,

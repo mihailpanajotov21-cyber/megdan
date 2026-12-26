@@ -319,13 +319,13 @@ $('h-cups').onclick = () =>
   });
 $('h-garage').onclick = () => shift(3, () => garage('home'));
 $('h-settings').onclick = () => shift(2, () => settings());
-$('h-duo').onclick = () => shift(4, () => friends.open());
+$('h-duo').onclick = () => shift(4, () => friends.hub());
 $('h-task').onclick = $('h-day').onclick = () => shift(1, () => dayCard.go());
 for (const b of document.querySelectorAll('.back'))
   b.onclick = () => {
     snd.tick();
     if (mode === 'garage' && garage.from !== 'home') garage.from === 'duo' ? friends.back() : solo();
-    else if (mode === 'duo' && (friends.room || friends.typing)) friends.open();
+    else if (mode === 'duo' && friends.up()) return;
     else if (mode === 'admin') settings();
     else if (mode === 'settings' && play) go('pause');
     else home();
@@ -1238,6 +1238,7 @@ async function adminUi(msg = '') {
 const info = () => `${Math.round(R.info.render.triangles / 1000)}к, ${R.info.render.calls} р, x${dpr.toFixed(2)}`;
 
 // --- с приятели ---
+let dueling = false; // Ranked срещу компютър
 const friends = online({
   $,
   el,
@@ -1258,6 +1259,8 @@ const friends = online({
   prepare: (...a) => prepare(...a),
   go: m => go(m),
   has: c => !!fleet.by[c.id],
+  duel: o => duel(o),
+  profile: () => openProfile(),
   begin() {
     // „Давай!“ е насрочено, излиза се от екрана за изчакване
     hud.open(play, save.races > 3 ? '' : t((touched ? TIPS : KEYTIPS)[0]));
@@ -1320,7 +1323,7 @@ async function prepare(st, make, sub, need = []) {
     $('w-b').style.transform = `scaleX(${f})`;
   };
   bar(0);
-  away = friends.room ? () => friends.open() : solo;
+  away = friends.room || dueling ? () => friends.open() : solo;
   go('wait');
   const n = go.n,
     stale = () => n !== go.n;
@@ -1420,6 +1423,24 @@ async function start() {
   go('race');
   last = performance.now();
 }
+// Ranked срещу компютър: един съперник с моята скорост; pay: монетите за победа и загуба
+async function duel(o) {
+  cup = null;
+  dueling = true;
+  const ok = await prepare(
+    stageOf(o.stage),
+    S =>
+      new Play(ctx(), S, { car: save.car, tune: tuneOf(save.car), up: upOf(save.car), rivals: 1, lvl: o.lvl, pay: o.pay, duel: true, view: save.opt.view, line: save.opt.line }),
+    t('Ranked срещу Grandpa Pencho'),
+  );
+  dueling = false;
+  if (!ok) return;
+  input.clear();
+  hud.open(play);
+  friends.rk.started();
+  go('race');
+  last = performance.now();
+}
 // Краткото обучение
 async function lesson() {
   cup = null;
@@ -1450,6 +1471,7 @@ let away = home; // накъде води „Откажи“ от екрана �
 let busy = null; // докато материалите се компилират, трасето не бива да се изхвърля
 function end() {
   if (!play) return;
+  if (play.o.duel) friends.rk.botDone(false, 0); // излязъл е по средата: загуба (след края вече е отчетено)
   const p = play,
     b = busy;
   play = busy = null;
@@ -1468,8 +1490,9 @@ function pause() {
   go('pause');
   $('pause').classList.remove('asking');
   input.clear();
-  $('p-again').hidden = !!play?.net;
-  $('p-n').textContent = play?.net ? t('Другите карат, играта не спира.') : '';
+  const rk = play?.o.rank || play?.o.duel; // в Ranked се кара докрай
+  $('p-again').hidden = !!play?.net || !!rk;
+  $('p-n').textContent = [play?.net ? t('Другите карат, играта не спира.') : '', rk ? t('Излезеш ли, губиш.') : ''].filter(Boolean).join(' ');
   $('p-jobs').replaceChildren(...(play?.traffic ? [jobList(play.watch)] : []));
   $('p-home').hidden = !play?.net && !ends();
   $('p-home').firstChild.textContent = play?.net ? t('Излез') : play?.slide && !play.slide.of ? t('Край|бутон') : t('Приключи');
@@ -1703,8 +1726,23 @@ function result() {
     const won = r.place === 1 && !r.cut,
       first = r.rows[0];
     friends.finished();
-    box.append(el('h2', '', won ? t('Победа') : r.cut ? t('Няма победител') : t(PLACES[r.place - 1])));
-    box.classList.toggle('win', won);
+    const rk = play.o.rank,
+      v = rk && friends.rk.last;
+    box.append(
+      el(
+        'h2',
+        '',
+        rk
+          ? t(v ? (v.why === 'void' ? 'Няма победител' : v.win ? 'Победа' : 'Загуба') : r.cut ? 'Връзката прекъсна: загуба' : 'Чакам резултата…')
+          : won
+            ? t('Победа')
+            : r.cut
+              ? t('Няма победител')
+              : t(PLACES[r.place - 1]),
+      ),
+    );
+    box.classList.toggle('win', rk ? !!v?.win : won);
+    if (v) r.coins = v.coins;
     const l = el('ol');
     r.rows.forEach((q, i) => {
       const n = el('li', q.me ? 'me' : ''),
@@ -1771,6 +1809,13 @@ function result() {
     box.append(l);
     rec = [rec, r.lap ? t('Най-бърза обиколка {0}', clock(r.lap, 2)) : t('Най-много {0} км/ч', r.top)].filter(Boolean).join('. ');
   }
+  const duo = play.o.rank || play.o.duel;
+  if (play.o.duel && had === undefined) {
+    const win = r.place === 1 && !!play.me.r.done;
+    friends.rk.botDone(win, r.time);
+    box.querySelector('h2').textContent = t(win ? 'Победа' : 'Загуба');
+  }
+  if (duo) box.append(...[friends.rk.verdict()].filter(Boolean));
   const alone = !r.traffic && !r.net && !r.slide && !r.learn && !r.trial && r.rows.length === 1,
     coins = r.coins + from;
   save.coins += coins - (had || 0) - (r.won || 0);
@@ -1801,7 +1846,7 @@ function result() {
       btn('bt', t('Гараж'), () => garage('home')),
       btn('bt', t('Начало'), () => home()),
     );
-  } else if (r.net) {
+  } else if (r.net || play.o.duel) {
     p.append(...friends.buttons());
   } else
     p.append(

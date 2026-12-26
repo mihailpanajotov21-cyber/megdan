@@ -313,6 +313,9 @@ for (const c of CARS) {
   c.g0 = c.g;
   Object.assign(c, at(c, c.cls));
 }
+// Тайната кола с ограничена скорост (в стая с равни коли и в Ranked) не тръгва по-рязко от най-бързата, която се купува
+const BEST = CARS.filter(c => !c.secret).sort((a, b) => b.cls - a.cls)[0];
+export const tame = (c, k) => (c.secret && k <= LAST ? { ...at(c, k), a: at(BEST, k).a, g: at(BEST, k).g, hook: 1 } : at(c, k));
 export const fair = cls => Math.min(cls, LAST); // класът, с който се мерят съперниците: срещу тайната кола карат най-много с 380
 export const carOf = id => CARS.find(c => c.id === id);
 export const rimOf = id => carOf(id)?.rims || id; // от коя кола са фабричните джанти: през плътните на първите две спирачките не се виждат
@@ -645,6 +648,14 @@ export const FINS = [
   { id: 'matte', name: 'Мат', price: 400, m: 0.12, r: 0.62, cc: 0 },
   { id: 'pearl', name: 'Перла', price: 600, m: 0.42, r: 0.26, cc: 1 },
 ];
+// Боите от Ranked: не се купуват, отключва ги стигнатият ранг (rank). e е отблясъкът
+export const RKFIN = [
+  { id: 'rk0', rank: 0, c: '#8a451c', e: '#ffb27a', m: 0.85, r: 0.26, cc: 1 },
+  { id: 'rk1', rank: 1, c: '#aeb9c6', e: '#ffffff', m: 0.95, r: 0.15, cc: 1 },
+  { id: 'rk2', rank: 2, c: '#d99a0c', e: '#fff2a8', m: 0.95, r: 0.17, cc: 1 },
+  { id: 'rk3', rank: 3, c: '#39b9ff', e: '#e9d6ff', m: 0.8, r: 0.08, cc: 1 },
+  { id: 'rk4', rank: 4, c: '#c4001a', e: '#ffc400', m: 0.85, r: 0.12, cc: 1 },
+];
 export const STRIPES = [
   { id: 0, name: 'Без', price: 0 },
   { id: 1, name: 'Две ленти', price: 200 },
@@ -903,12 +914,14 @@ export function applyTune(mat, car, t) {
   const U = mat.userData.U,
     set = (u, h) => u.value.set(h);
   if (t?.paint) {
-    const f = FINS.find(q => q.id === (t.fin || 'gloss')),
+    const rk = RKFIN.find(q => q.id === t.fin),
+      f = rk || FINS.find(q => q.id === (t.fin || 'gloss')),
       c = new THREE.Color(t.paint),
       hsl = {};
     set(U.p1, t.paint);
     c.getHSL(hsl);
-    if (f.id === 'pearl') U.pe.value.setHSL((hsl.h + 0.22) % 1, Math.min(1, hsl.s + 0.35), Math.min(0.8, hsl.l + 0.3));
+    if (rk) set(U.pe, rk.e);
+    else if (f.id === 'pearl') U.pe.value.setHSL((hsl.h + 0.22) % 1, Math.min(1, hsl.s + 0.35), Math.min(0.8, hsl.l + 0.3));
     else if (f.id === 'metal') U.pe.value.copy(c).lerp(new THREE.Color('#ffffff'), 0.45);
     else U.pe.value.copy(c).lerp(new THREE.Color('#ffffff'), 0.12);
     U.pm.value.set(f.m, f.r, f.cc);

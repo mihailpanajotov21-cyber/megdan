@@ -1,0 +1,548 @@
+// Ranked 1 срещу 1: екранът с ранга, търсенето, двубоят, резултатът и световната класация. Правилата са в server/rank.js
+import { Net } from './net.js';
+import { CARS, carOf } from './cars.js';
+import { save, store, tuneOf, upOf, money } from './store.js';
+import { tidyName, tidyRank } from './tidy.js';
+import { acc, pass } from './account.js';
+import { STAGES } from './track.js';
+import { t } from './lang.js';
+import { RANKS, LOSS, rankOf, change, coinsFor, apply, roll, seasonOf, seasonEnd, STAGES as TIMES } from '../server/rank.js';
+
+const WAIT = 20; // сек: после пита дали да е срещу компютър
+const TINT = [
+  ['#c77a3f', '#5a2c10'],
+  ['#d5dde6', '#5d6b7a'],
+  ['#ffcf4a', '#8a5a06'],
+  ['#8fe9ff', '#2a5fa8'],
+  ['#ff5a3c', '#7a0418'],
+];
+// Значка: шайба със зъби, а в нея толкова стрелки, колкото е рангът
+export function badge(i, size = 3) {
+  const [a, b] = TINT[Math.max(0, i)],
+    n = Math.max(0, i) + 1,
+    s = document.createElement('span');
+  let g = '';
+  for (let k = 0; k < 12; k++) g += `<rect x="44" y="1" width="12" height="16" rx="3" transform="rotate(${k * 30} 50 50)"/>`;
+  let v = '';
+  for (let k = 0; k < n; k++) {
+    const y = 50 + (n - 1) * 5.5 - k * 11;
+    v += `<path d="M31 ${y + 7} 50 ${y - 6} 69 ${y + 7}"/>`;
+  }
+  s.className = 'badge';
+  s.style.cssText = `width:${size}rem;height:${size}rem`;
+  s.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="${b}">${g}<circle cx="50" cy="50" r="42"/></g><circle cx="50" cy="50" r="36" fill="${a}"/><circle cx="50" cy="50" r="30" fill="none" stroke="${b}" stroke-opacity=".35" stroke-width="2"/><g fill="none" stroke="${b}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${v}</g></svg>`;
+  return s;
+}
+const nameOf = pts => RANKS[rankOf(pts)].id;
+const sign = d => (d > 0 ? '+' + d : d < 0 ? '−' + -d : '±0');
+
+// Рангът на телефона; без интернет и той минава в новия месец
+export function mine() {
+  save.rk = tidyRank(save.rk);
+  return save.rk;
+}
+const keep = q => {
+  Object.assign(mine(), { pts: q.pts, s: q.s, w: q.w, l: q.l, best: Math.max(save.rk.best, q.best) });
+  store();
+};
+export const unlocked = i => mine().best >= i;
+
+// A: помощните функции от main.js; O: връзката и стаята от online.js
+export function ranked(A, O) {
+  const { $, el, btn, row, snd } = A;
+  let ready = false, // сървърът вече знае кой съм
+    find = null, // { t0, ask }: търся от t0, след ask секунди питам за компютър
+    last = null, // последният резултат: { win, d, was, pts, coins, bot, why, same }
+    bot = null, // { stage } докато карам срещу компютър
+    told = 0, // номерът на състезанието, за което вече казах времето си
+    pos = 0,
+    note = '',
+    gift = null,
+    list = null,
+    page = '',
+    line = null, // редът за връзката
+    clock = 0;
+
+  const up = () => ready && O.net?.open;
+  const say = x => {
+    note = x;
+    if (line) line.textContent = x;
+  };
+  const show = (name, ...n) => {
+    page = name;
+    clearInterval(clock);
+    O.title('Ranked');
+    O.view(...n.filter(Boolean));
+    $('duo-rows').scrollTop = 0;
+  };
+
+  // --- връзка: започва още с отварянето на екрана, защото безплатният сървър се буди бавно
+  async function link() {
+    if (O.net) return;
+    const q = await O.info(),
+      here = A.mode === 'duo' || A.mode === 'race' || A.mode === 'result';
+    if (O.net || !here) return;
+    if (!q.url) return say(t(q.off ? 'Няма връзка със сървъра. Провери интернета и пробвай пак.' : 'Ranked работи в приложението.'));
+    say(t('Свързвам се…'));
+    const n = new Net(q.url, (e, d) => {
+      if (O.net === n) got(e, d);
+    });
+    O.plug(n);
+    if (!(await n.connect())) {
+      if (O.net === n) {
+        O.plug(null);
+        say(t('Няма връзка със сървъра. Провери интернета и пробвай пак.'));
+        if (find) stop();
+      }
+      return;
+    }
+    if (O.net === n) hello();
+  }
+  async function hello() {
+    const q = mine(),
+      n = O.net;
+    if (q.live) {
+      // последният двубой е прекъснат по средата: с акаунт го е отчел сървърът, без акаунт го отчитам тук
+      if (!acc.uid) keep(apply(q, -Math.min(q.pts, q.live), false));
+      q.live = 0;
+      store();
+    }
+    let tok = '';
+    if (acc.uid)
+      try {
+        tok = await pass();
+      } catch {
+        if (O.net === n) {
+          O.hangUp();
+          say(t('Няма връзка със сървъра. Провери интернета и пробвай пак.'));
+        }
+        return;
+      }
+    if (O.net === n) n.raw({ t: 'rkin', tok, no: q.no, name: save.opt.name || '', me: { pts: q.pts, s: q.s, w: q.w, l: q.l, best: q.best } });
+  }
+
+  function got(e, d) {
+    if (e === 'state') return say(t('Събуждам сървъра. След почивка това отнема до минута. Минаха {0} сек.', d));
+    if (e === 'rkme') {
+      const q = mine();
+      ready = true;
+      pos = d.pos;
+      say('');
+      keep(d.q);
+      if (d.q.gift) {
+        if (d.q.gift.s > q.got) {
+          q.got = d.q.gift.s;
+          save.coins += d.q.gift.coins;
+          gift = d.q.gift;
+          store();
+          snd.coins();
+        }
+        O.net.raw({ t: 'rkgift', s: d.q.gift.s });
+      }
+      if (q.pend) {
+        O.net.raw({ t: 'rkbot', late: 1, ...q.pend });
+        q.pend = null;
+        store();
+      }
+      if (find) ask();
+      else if (A.mode === 'duo' && page === 'home') home();
+      return;
+    }
+    if (e === 'rkbad') {
+      if (d.why === 'NET') {
+        O.hangUp();
+        ready = false;
+        if (find) stop();
+        say(t('Рангът ти не се отваря в момента. Пробвай пак след малко.'));
+      }
+      return;
+    }
+    if (e === 'rktop') {
+      list = d;
+      pos = d.pos;
+      if (page === 'top') top();
+      return;
+    }
+    if (e === 'rkoff') {
+      O.empty();
+      A.end();
+      search(t('Съперникът се отказа преди старта. Търся друг.'));
+      return;
+    }
+    if (e === 'rkend') {
+      keep(d.q);
+      if (d.bot) return; // сметнато е и тук, веднага след финала
+      mine().live = 0;
+      store();
+      last = { ...d, pts: d.q.pts };
+      if (A.mode === 'result' && A.play?.o.rank) A.result();
+      else if (A.mode === 'race' && A.play?.o.rank && !A.play.me.r.done) A.hud.say(t(d.win ? 'Победа!' : 'Загуба'), 3);
+      return;
+    }
+    if (e === 'lost') {
+      ready = false;
+      if (O.room) return O.signal(e, d);
+      O.plug(null);
+      if (find) {
+        say(t('Връзката прекъсна.'));
+        return link();
+      }
+      if (A.mode === 'duo') say(t('Връзката прекъсна.'));
+      return;
+    }
+    if (e === 'room') find = null;
+    O.signal(e, d);
+  }
+
+  // --- екрани ---
+  function open(msg = '') {
+    A.end();
+    if (O.room || (O.net && !ready)) O.hangUp();
+    if (O.net) O.net.raw({ t: 'rkstop' });
+    find = bot = null;
+    if (!O.net) ready = false;
+    note = msg;
+    A.plaza.show(save.car, tuneOf(save.car));
+    home();
+    link();
+  }
+  function meter(pts) {
+    const i = rankOf(pts),
+      next = RANKS[i + 1],
+      w = el('div', 'rkbar'),
+      b = el('i');
+    b.style.width = `${next ? ((pts - RANKS[i].at) / (next.at - RANKS[i].at)) * 100 : 100}%`;
+    b.style.background = TINT[i][0];
+    w.append(b);
+    return w;
+  }
+  function home() {
+    const s = seasonOf(Date.now()),
+      q = roll(mine(), s),
+      i = rankOf(q.pts),
+      next = RANKS[i + 1],
+      days = Math.max(1, Math.ceil((seasonEnd(s) - Date.now()) / 864e5));
+    const big = el('div', 'rkme'),
+      tx = el('div'),
+      side = el('div', 'rkside');
+    tx.append(
+      el('b', 'rkname', RANKS[i].id),
+      el('span', '', next ? t('{0} точки, още {1} до {2}', q.pts, next.at - q.pts, next.id) : t('{0} точки', money(q.pts))),
+      meter(q.pts),
+      el(
+        'span',
+        'dim',
+        [t('Победи {0}, загуби {1}', q.w, q.l), pos ? t('{0} място в света', pos) : '', t(days === 1 ? 'Сезонът свършва днес' : 'Сезонът свършва след {0} дни', days)]
+          .filter(Boolean)
+          .join(' · '),
+      ),
+    );
+    big.append(badge(i, 7), tx);
+    const go = btn('go red', t('Търси съперник'), () => {
+      A.full();
+      snd.tick();
+      if (!acc.uid && !mine().warn) return warn();
+      search();
+    });
+    const pay = el('small');
+    pay.append(el('i', 'coin'), t('победа {0}', money(RANKS[i].win)));
+    go.append(pay);
+    go.classList.add('tall');
+    side.append(
+      go,
+      btn('bt', t('Топ 100'), () => {
+        snd.tick();
+        top();
+      }),
+    );
+    big.append(side);
+    const name = el('input');
+    Object.assign(name, { type: 'text', maxLength: 10, value: save.opt.name || '', placeholder: t('Без име'), autocomplete: 'off', spellcheck: false });
+    name.setAttribute('aria-label', t('Прякор'));
+    name.onchange = () => {
+      name.value = save.opt.name = tidyName(name.value);
+      store();
+      if (up()) hello();
+    };
+    name.onkeydown = e => {
+      e.stopPropagation();
+      if (e.key === 'Enter') name.blur();
+    };
+    line = el('p', 'dim', note);
+    line.setAttribute('role', 'status');
+    let won = null;
+    if (gift) {
+      won = el('p', 'rkgift');
+      won.append(el('i', 'coin'), t('Награда за сезона, {0}: +{1}', RANKS[gift.rank].id, money(gift.coins)));
+      gift = null;
+    }
+    const two = el('div', 'rktwo');
+    two.append(
+      row(t('Прякор'), t('Виждат го всички. Без истинско име.'), name),
+      row(
+        t('Твоята кола'),
+        t('Карат се истинските скорости и части.'),
+        btn('bt', t(carOf(save.car).name), () => {
+          snd.tick();
+          A.garage('duo');
+        }),
+      ),
+    );
+    show('home', won, big, two, line);
+  }
+  function warn() {
+    show(
+      'warn',
+      el('h2', '', t('Караш без акаунт')),
+      el('p', '', t('Рангът ти ще стои само на този телефон: смениш ли го или изчистиш браузъра, изчезва. Няма да влезеш и в световната класация.')),
+      (() => {
+        const w = el('div', 'inline');
+        w.append(
+          btn('go red', t('Направи акаунт'), () => {
+            snd.tick();
+            O.hangUp();
+            A.profile();
+          }),
+          btn('go white', t('Карай без акаунт'), () => {
+            snd.tick();
+            mine().warn = 1;
+            store();
+            search();
+          }),
+        );
+        return w;
+      })(),
+    );
+  }
+  const stop = () => {
+    find = null;
+    O.net?.raw({ t: 'rkstop' });
+    if (A.mode === 'duo') home();
+  };
+  const ask = () => O.net.raw({ t: 'rkfind', cls: carOf(save.car).cls, eng: upOf(save.car).e });
+  function search(msg = '') {
+    find = { t0: performance.now(), ask: WAIT };
+    note = msg;
+    look();
+    if (up()) ask();
+    else link();
+  }
+  function look() {
+    const n = el('b', 'rkclock', '0:00'),
+      w = el('div', 'inline'),
+      head = el('h2', '', t('Търся съперник')),
+      tx = el('p', '', ''),
+      sec = () => Math.floor((performance.now() - find.t0) / 1000);
+    line = el('p', 'dim', note);
+    line.setAttribute('role', 'status');
+    let asked = null;
+    const draw = () => {
+      if (!find) return;
+      const s = sec(),
+        q = s >= find.ask;
+      n.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      if (q === asked) return;
+      asked = q;
+      if (q) snd.tick();
+      head.textContent = q ? t('Засега няма друг играч') : t('Търся съперник');
+      tx.textContent = q
+        ? mine().pts >= RANKS[3].at
+          ? t('Можеш да чакаш или да караш срещу Grandpa Pencho. На твоя ранг той носи монети, но не и точки.')
+          : t('Можеш да чакаш или да караш срещу Grandpa Pencho за половината точки и монети.')
+        : t('Първо търся човек с твоя ранг и с близка кола, после всеки, който чака.');
+      w.replaceChildren(
+        ...(q
+          ? [
+              btn('go red', t('Срещу компютъра'), () => {
+                A.full();
+                snd.tick();
+                duel();
+              }),
+              btn('go white', t('Чакам още'), () => {
+                snd.tick();
+                find.ask = sec() + WAIT;
+                draw();
+              }),
+            ]
+          : []),
+        btn('bt', t('Откажи'), () => {
+          snd.tick();
+          stop();
+        }),
+      );
+    };
+    const top = el('div', 'rkfind');
+    top.append(badge(rankOf(mine().pts), 5), n);
+    show('find', top, head, tx, w, line);
+    draw();
+    clock = setInterval(draw, 250);
+  }
+  function top() {
+    const box = el('div', 'rktop');
+    if (!list) box.append(el('p', '', t('Момент…')));
+    else if (!list.on) box.append(el('p', '', t('Класацията още не е включена.')));
+    else if (!list.list.length) box.append(el('p', '', t('Още никой няма точки този месец. Бъди първи.')));
+    else
+      list.list.forEach((q, i) => {
+        const d = el('div', q.me ? 'me' : '');
+        d.append(el('b', '', i + 1), badge(rankOf(q.p), 1.7), el('span', '', q.n), el('em', '', money(q.p)));
+        box.append(d);
+      });
+    show(
+      'top',
+      el('h2', '', t('Топ 100 този месец')),
+      !acc.uid ? el('p', 'dim', t('В класацията влизат само играчи с акаунт.')) : pos > 100 ? el('p', 'dim', t('Ти си на {0} място.', money(pos))) : null,
+      box,
+    );
+    if (page === 'top' && !top.t) {
+      top.t = setTimeout(() => {
+        top.t = 0;
+      }, 5000);
+      if (up()) O.net.raw({ t: 'rktop' });
+    }
+  }
+
+  // --- срещу човек ---
+  // Двамата са намерени: кой срещу кого, на кое трасе и за колко
+  function versus() {
+    const R = O.room.rank,
+      him = [...O.room.men.values()][0],
+      st = STAGES.find(s => s.id === R.stage),
+      box = el('div', 'rkvs'),
+      man = (name, pts, car) => {
+        const d = el('div');
+        d.append(badge(rankOf(pts), 5), el('b', '', name), el('span', '', `${nameOf(pts)}, ${pts}`), el('span', 'dim', car ? t(carOf(car).name) : '…'));
+        return d;
+      };
+    box.append(man(save.opt.name || t('Ти'), mine().pts, save.car), el('em', '', 'VS'), man(R.foe.name, R.foe.pts, him?.car));
+    show(
+      'vs',
+      box,
+      el('h2', '', t(st.name)),
+      el('p', '', t('Победа {0} точки и {1} монети. Загуба {2} точки и {3} монети.', sign(R.win), money(coinsFor(mine().pts, true)), sign(R.loss), LOSS)),
+    );
+  }
+  // Домакинът пуска сам, щом другият се е представил
+  function begin(v) {
+    if (O.room.rank.go) return;
+    O.room.rank.go = true;
+    snd.coins();
+    if (v) setTimeout(O.start, 2600);
+  }
+  const live = () => {
+    // тръгнахме: ако изляза оттук нататък, губя
+    mine().live = Math.max(1, -O.room.rank.loss);
+    last = null;
+    store();
+    O.net?.raw({ t: 'rkgo' });
+  };
+  function done(run, time) {
+    if (told === run || !time) return;
+    told = run;
+    O.net?.raw({ t: 'rkdone', time });
+  }
+
+  // --- срещу компютър ---
+  function duel() {
+    const L = Object.keys(TIMES),
+      stage = L[Math.floor(Math.random() * L.length)],
+      p = mine().pts;
+    find = null;
+    clearInterval(clock);
+    if (up()) O.net.raw({ t: 'rkstop' });
+    bot = { stage, on: false };
+    last = null;
+    A.duel({ stage, lvl: Math.min(2, rankOf(p)), pay: [coinsFor(p, true, true), coinsFor(p, false, true)] });
+  }
+  // Състезанието е пред очите ми: започва да се брои
+  function started() {
+    if (!bot) return;
+    bot.on = true;
+    if (up()) O.net.raw({ t: 'rkbot', on: 1 });
+    else bot.late = true;
+  }
+  function botDone(win, time) {
+    if (!bot) return;
+    const b = bot,
+      q = mine(),
+      was = q.pts,
+      r = { win: win ? 1 : 0, time: time || 0, stage: b.stage };
+    bot = null;
+    if (!b.on) return;
+    const d = change(was, win, 0, true);
+    keep(apply(q, d, win));
+    last = { win: r.win, d, was, pts: save.rk.pts, coins: coinsFor(was, win, true), bot: 1 };
+    if (up() && !b.late) O.net.raw({ t: 'rkbot', ...r });
+    else save.rk.pend = r;
+    store();
+  }
+
+  // --- резултат ---
+  // Какво стана с ранга; сложено под класирането
+  function verdict() {
+    if (!last) return null;
+    const a = rankOf(last.was),
+      b = rankOf(last.pts),
+      w = el('div', 'rkend' + (last.win ? ' up' : '')),
+      tx = el('div');
+    tx.append(
+      el('b', '', a === b ? RANKS[b].id : b > a ? t('Нов ранг: {0}!', RANKS[b].id) : t('Падаш в {0}', RANKS[b].id)),
+      meter(last.pts),
+      el(
+        'span',
+        '',
+        last.same
+          ? t('Днес вече карахте 5 пъти един срещу друг, затова точките спират до утре.')
+          : last.bot && last.d === 0 && last.win
+            ? t('Нагоре се стига само с победи срещу хора.')
+            : t('{0} точки, имаш {1}', sign(last.d), money(last.pts)),
+      ),
+    );
+    w.append(badge(b, 4), tx);
+    if (b > a && !verdict.seen) snd.coins();
+    return w;
+  }
+  const buttons = () => [
+    btn('go white', t('Търси пак'), () => {
+      A.full();
+      snd.tick();
+      O.leave();
+      search();
+    }),
+    btn('bt', 'Ranked', () => {
+      snd.tick();
+      open();
+    }),
+    btn('bt', t('Излез'), () => A.home()),
+  ];
+  return {
+    open,
+    search,
+    versus,
+    begin,
+    live,
+    done,
+    started,
+    botDone,
+    verdict,
+    buttons,
+    top,
+    back() {
+      // от „Топ 100“, предупреждението или търсенето се връща в Ranked, а оттам към онлайн
+      if (page === 'home') return false;
+      open();
+      return true;
+    },
+    get last() {
+      return last;
+    },
+    get page() {
+      return page;
+    },
+    reset() {
+      ready = false;
+      find = null;
+      clearInterval(clock);
+    },
+  };
+}

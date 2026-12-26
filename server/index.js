@@ -5,9 +5,12 @@
 //   #… отива при всички други в стаята, @N… само при човека на място N.
 // Към телефона: {t:'room', code, you, host, men} влязъл си; {t:'come', id} дойде още някой; {t:'gone', id, lost, host} някой го няма;
 //   none няма такава стая, busy пълна е, full сървърът е пълен; #N… съобщение от човека на място N.
+// Съобщенията rk… са за Ranked (ranked.js): сървърът сам събира двама непознати в стая.
 // Който е влязъл пръв, е домакин. Излезе ли, домакин става този с най-малкото място.
 import http from 'node:http';
 import { WebSocketServer } from 'ws';
+import { ranked } from './ranked.js';
+import { start } from './base.js';
 
 const PORT = process.env.PORT || 8787;
 const ALLOW = (process.env.ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean); // празно: всички адреси
@@ -34,13 +37,30 @@ function leave(ws, lost) { // lost: връзката му е прекъснал�
   ws.code = null;
   for (const o of others(r, ws)) send(o, { t: 'gone', id, lost: lost ? 1 : 0, host: r.host });
 }
-function enter(ws, code, r) {
+function enter(ws, code, r, rank) { // rank: само в Ranked, срещу кого и на кое трасе
   ws.code = code;
   ws.seat = r.men.indexOf(null);
   r.men[ws.seat] = ws;
-  send(ws, { t: 'room', code, you: ws.seat, host: r.host, men: r.men.flatMap((o, i) => (o ? [i] : [])) });
+  send(ws, { t: 'room', code, you: ws.seat, host: r.host, men: r.men.flatMap((o, i) => (o ? [i] : [])), rank });
   for (const o of others(r, ws)) send(o, { t: 'come', id: ws.seat });
 }
+
+// Двамата от Ranked сядат в стая, в която никой друг не може да влезе
+const duel = ranked({
+  send,
+  seat(a, b, x, y) {
+    leave(a);
+    leave(b);
+    const k = rooms.size < MAX_ROOMS ? newCode() : null;
+    if (!k) return null;
+    const q = { men: [null, null], host: 0, duel: true };
+    rooms.set(k, q);
+    enter(a, k, q, x);
+    enter(b, k, q, y);
+    return k;
+  },
+  unseat: ws => leave(ws),
+});
 
 const server = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
@@ -61,7 +81,8 @@ wss.on('connection', (ws, q) => {
   ws.n = 0;
   ws.tries = 0;
   ws.on('pong', () => { ws.alive = true; });
-  ws.on('close', () => leave(ws, true));
+  ws.ip = ip;
+  ws.on('close', () => { duel.gone(ws); leave(ws, true); });
   ws.on('message', (data, bin) => {
     ws.alive = true;
     if (bin || ++ws.n > MAX_RATE) return;
@@ -71,7 +92,9 @@ wss.on('connection', (ws, q) => {
     let m;
     try { m = JSON.parse(s); } catch { return; }
     if (m?.t === 'ping') return send(ws, { t: 'pong' });
+    if (typeof m?.t === 'string' && m.t.startsWith('rk')) return void Promise.resolve(duel.got(ws, m)).catch(e => console.log('Ranked:', e.message));
     if (m?.t === 'make') {
+      duel.gone(ws);
       leave(ws);
       const k = rooms.size < MAX_ROOMS ? newCode() : null;
       if (!k) return send(ws, { t: 'full' });
@@ -82,16 +105,18 @@ wss.on('connection', (ws, q) => {
     if (m?.t === 'join') {
       if (++ws.tries > 30) return ws.close(); // който налучква кодове
       const k = String(m.code || '').slice(0, 4), q = rooms.get(k);
-      if (!q || q === r) return send(ws, { t: 'none' });
+      if (!q || q === r || q.duel) return send(ws, { t: 'none' });
       if (!q.men.includes(null)) return send(ws, { t: 'busy' });
+      duel.gone(ws);
       leave(ws);
       ws.tries = 0;
       return enter(ws, k, q);
     }
-    if (m?.t === 'leave') leave(ws);
+    if (m?.t === 'leave') { duel.gone(ws); leave(ws); }
   });
 });
 
 setInterval(() => { for (const ws of wss.clients) ws.n = 0; }, 1000);
 setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 5000); // изчезналият телефон освобождава мястото си до 10 секунди
+start();
 server.listen(PORT, () => console.log('Sixth Gear слуша на порт', PORT));

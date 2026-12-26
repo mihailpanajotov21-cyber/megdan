@@ -158,7 +158,7 @@ export class Play {
       S = this.S,
       dark = S.L.rain || S.L.night;
     const c = makeCar(fleet, id, { suit: o.suit, helmet: o.suit, tune: o.tune, lod: o.lod, cabin: o.me }),
-      r = new Racer(at(carOf(id), o.cls ?? carOf(id).cls), fleet.by[id].dim, S, slot, o.up);
+      r = new Racer(tame(carOf(id), o.cls ?? carOf(id).cls), fleet.by[id].dim, S, slot, o.up);
     c.root.rotation.order = 'YXZ';
     shade(fleet, c, id, dark ? 0.25 : 0.5);
     c.lamps(dark ? 1 : 0.15);
@@ -985,6 +985,7 @@ export class Play {
 
   // Монетите за това място; в трофеите и онлайн са по PRIZE
   prize(place) {
+    if (this.o.pay) return this.o.pay[Math.min(place, 2) - 1]; // Ranked: според ранга
     return this.net || this.o.cars ? PRIZE[place - 1] || 0 : soloPay(this.o.lvl, this.racers.length - 1, place);
   }
   // Колко монети ще се загубят, ако карането се започне отначало
@@ -1045,7 +1046,7 @@ export class Play {
         rows,
         time: end(this.me),
         lap: this.lapT.length ? Math.min(...this.lapT) : 0,
-        coins: end(this.me) ? PRIZE[place - 1] : 0,
+        coins: this.o.rank || !end(this.me) ? 0 : PRIZE[place - 1], // в Ranked ги казва сървърът
         top: Math.round(this.me.r.maxV * 3.6),
       };
     }
