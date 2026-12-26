@@ -845,6 +845,10 @@ const doInstall = async () => {
   putInstall(null);
   await p?.prompt();
 };
+// Без увеличаване с два пръста: в браузър с „Настолен сайт“ или уголемен текст забраната в <meta> не важи
+document.addEventListener('touchmove', e => e.touches.length > 1 && e.cancelable && e.preventDefault(), { passive: false });
+for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
+addEventListener('wheel', e => e.ctrlKey && e.preventDefault(), { passive: false });
 addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   putInstall(e);
