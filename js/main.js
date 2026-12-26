@@ -317,18 +317,12 @@ function shift(n, then) {
 }
 $('h-solo').onclick = () =>
   shift(5, () => {
-    if (save.opt.mode === 'cup') save.opt.mode = 'laps'; // трофеите са на шеста
-    solo();
-  });
-$('h-cups').onclick = () =>
-  shift(6, () => {
-    save.opt.mode = 'cup';
-    store();
     solo();
   });
 $('h-garage').onclick = () => shift(3, () => garage('home'));
 $('h-settings').onclick = () => shift(2, () => settings());
-$('h-duo').onclick = () => shift(4, () => friends.hub());
+$('h-rank').onclick = () => shift(4, () => friends.rank());
+$('h-duo').onclick = () => shift(6, () => friends.pals());
 $('h-task').onclick = $('h-day').onclick = () => shift(1, () => dayCard.go());
 for (const b of document.querySelectorAll('.back'))
   b.onclick = () => {

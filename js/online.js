@@ -26,7 +26,7 @@ export function online(A) {
   let net = null,
     room = null,
     asked = 0,
-    where = 'hub', // hub: избор между двете; friends: стаите; rank: Ranked
+    where = 'friends', // friends: стаите; rank: Ranked
     last = '';
   // room: { code, you, host, men: Map място -> { name, car, tune, v }, at: кога е дошъл всеки, set: { stage, rule, bots }, run: състезанието, on: кара ли се }
   // run: { no, me: заредил съм, ready: кои са заредили, rest: на кои телефонът е заспал, in: кои са в състезанието, still: кои още карат, till: докога се чакат,
@@ -69,36 +69,6 @@ export function online(A) {
   const hi = () => ({ name: save.opt.name || '', car: save.car, tune: tuneOf(save.car), v: VER, rk: myBadge() });
 
   // --- онлайн: Ranked или с приятели ---
-  function hub() {
-    A.end();
-    hangUp();
-    typing = false;
-    where = 'hub';
-    asked++;
-    A.plaza.show(save.car, tuneOf(save.car));
-    title(t('Онлайн'));
-    const q = myRank(),
-      box = el('div', 'hub'),
-      tile = (pic, name, sub, fn) => {
-        const b = el('button'),
-          tx = el('span');
-        tx.append(el('b', '', name), el('small', '', sub));
-        b.append(pic, tx);
-        b.onclick = () => {
-          A.full();
-          snd.tick();
-          fn();
-        };
-        return b;
-      },
-      two = el('span', 'pals');
-    two.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><circle cx="34" cy="34" r="15"/><circle cx="68" cy="38" r="12"/><path d="M6 84c0-18 11-30 28-30s28 12 28 30z"/><path d="M68 84h27c0-16-10-27-26-27-4 0-7 1-10 2 6 6 9 15 9 25z"/></g></svg>';
-    box.append(
-      tile(badge(rankOf(q.pts), 6), 'Ranked', `${RANKS[rankOf(q.pts)].id}, ${t('{0} точки', q.pts)}. ${t('Един срещу един с непознат.')}`, () => rank()),
-      tile(two, t('С приятели'), t('До петима в стая с код или линк.'), () => open()),
-    );
-    view(box);
-  }
   const rank = msg => {
     where = 'rank';
     typing = false;
@@ -870,20 +840,19 @@ export function online(A) {
       return room;
     },
   });
-  // Стрелката назад: от стая към „С приятели“, от подекран към Ranked, оттам към избора, а от него към началото
+  // Стрелката назад: от стая към „С приятели“, от подекран към Ranked, а оттам към началото
   function up() {
-    if (where === 'hub') return false;
-    if (where === 'rank') {
-      if (!RK.back()) hub();
-    } else room || typing ? open() : hub();
+    if (where === 'rank') return RK.back();
+    if (!room && !typing) return false;
+    open();
     return true;
   }
   return {
-    hub,
     up,
     rk: RK,
     rank,
     open: () => (where === 'rank' ? RK.open() : open()),
+    pals: () => open(),
     lobby,
     back,
     invited,
