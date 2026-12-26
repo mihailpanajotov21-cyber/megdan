@@ -1,6 +1,6 @@
 // Колите: данни, разопаковане на мрежите, боя, джанти, ленти, номер и стикери
-import * as THREE from "three";
-import { makeCabin, cutOf } from "./cabin.js";
+import * as THREE from 'three';
+import { makeCabin, cutOf } from './cabin.js';
 
 // c боя, e отблясък, m метал, r грапавост, c2 втора боя, rim джанти, price цена в монети
 // cls клас по цена, от него идва скоростта: 0 е 299 км/ч, 7 е 340, 13.83 е 380
@@ -8,53 +8,53 @@ import { makeCabin, cutOf } from "./cabin.js";
 // two: мрежата ѝ е във втория файл
 export const CARS = [
   {
-    id: "petrohan",
-    rims: "sharkolia",
-    name: "Grizzly",
-    tag: "Не усеща чакъл, дъжд и бабуни",
+    id: 'petrohan',
+    rims: 'sharkolia',
+    name: 'Grizzly',
+    tag: 'Не усеща чакъл, дъжд и бабуни',
     price: 0,
     cls: 0,
-    c: "#ecebe4",
-    e: "#ffffff",
+    c: '#ecebe4',
+    e: '#ffffff',
     m: 0,
     r: 0.36,
-    c2: "#e4531b",
-    rim: "#efeee8",
+    c2: '#e4531b',
+    rim: '#efeee8',
     a: 13.3,
     g: 1.298,
     o: 0.7,
     w: 1.19,
   },
   {
-    id: "tenekiata",
-    rims: "smyana",
-    name: "Tin Can",
-    tag: "Сгъната ламарина и нищо излишно",
+    id: 'tenekiata',
+    rims: 'smyana',
+    name: 'Tin Can',
+    tag: 'Сгъната ламарина и нищо излишно',
     price: 0,
     cls: 0.68,
-    c: "#f0b41c",
-    e: "#ffd86a",
+    c: '#f0b41c',
+    e: '#ffd86a',
     m: 0.1,
     r: 0.4,
-    c2: "#c9ccd1",
-    rim: "#f0b41c",
+    c2: '#c9ccd1',
+    rim: '#f0b41c',
     a: 12.4,
     g: 1.333,
     o: 0.59,
     w: 0.54,
   },
   {
-    id: "sharkolia",
-    name: "Outlaw",
-    tag: "Много сила, малко търпение, дълги плъзгания",
+    id: 'sharkolia',
+    name: 'Outlaw',
+    tag: 'Много сила, малко търпение, дълги плъзгания',
     price: 0,
     cls: 1.37,
-    c: "#5d636c",
-    e: "#aeb8c6",
+    c: '#5d636c',
+    e: '#aeb8c6',
     m: 0.5,
     r: 0.36,
-    c2: "#1b1d21",
-    rim: "#2b2d31",
+    c2: '#1b1d21',
+    rim: '#2b2d31',
     a: 13.4,
     g: 1.3,
     o: 0.58,
@@ -62,103 +62,103 @@ export const CARS = [
     dapple: 1,
   },
   {
-    id: "brasnach",
-    name: "Razor",
-    tag: "Реже правите, но на мокро е нервен",
+    id: 'brasnach',
+    name: 'Razor',
+    tag: 'Реже правите, но на мокро е нервен',
     price: 8000,
     cls: 2.05,
     two: 1,
-    c: "#aeb6bd",
-    e: "#eef4ff",
+    c: '#aeb6bd',
+    e: '#eef4ff',
     m: 0.92,
     r: 0.3,
-    c2: "#101113",
-    rim: "#d5d9de",
+    c2: '#101113',
+    rim: '#d5d9de',
     a: 12.95,
     g: 1.317,
     o: 0.51,
     w: 1.28,
   },
   {
-    id: "donka",
-    name: "Bubblegum",
-    tag: "Стара състезателка, лека и плъзгава",
+    id: 'donka',
+    name: 'Bubblegum',
+    tag: 'Стара състезателка, лека и плъзгава',
     price: 12000,
     cls: 2.9,
-    c: "#d4566b",
-    e: "#ff9aa2",
+    c: '#d4566b',
+    e: '#ff9aa2',
     m: 0.12,
     r: 0.26,
-    c2: "#f4eee2",
-    rim: "#d9c48a",
+    c2: '#f4eee2',
+    rim: '#d9c48a',
     a: 13.2,
     g: 1.307,
     o: 0.6,
     w: 0.86,
   },
   {
-    id: "vihren",
-    name: "Rookie",
-    tag: "Прощава грешки и държи навсякъде",
+    id: 'vihren',
+    name: 'Rookie',
+    tag: 'Прощава грешки и държи навсякъде',
     price: 16000,
     cls: 3.76,
-    c: "#d9cdc9",
-    e: "#f08a7a",
+    c: '#d9cdc9',
+    e: '#f08a7a',
     m: 0.28,
     r: 0.34,
-    c2: "#17181b",
-    rim: "#8d8a88",
+    c2: '#17181b',
+    rim: '#8d8a88',
     a: 12.8,
     g: 1.317,
     o: 0.62,
     w: 1.28,
   },
   {
-    id: "krivets",
-    name: "Frostbite",
-    tag: "Най-остър в завоите, нервен на мокро",
+    id: 'krivets',
+    name: 'Frostbite',
+    tag: 'Най-остър в завоите, нервен на мокро',
     price: 21000,
     cls: 4.61,
-    c: "#8fbdd3",
-    e: "#e8f7ff",
+    c: '#8fbdd3',
+    e: '#e8f7ff',
     m: 0.5,
     r: 0.3,
-    c2: "#101318",
-    rim: "#3a3d44",
+    c2: '#101318',
+    rim: '#3a3d44',
     a: 12.3,
     g: 1.339,
     o: 0.49,
     w: 1.36,
   },
   {
-    id: "tok",
-    name: "Voltage",
-    tag: "Тръгва, преди да мигнеш, тежи два тона",
+    id: 'tok',
+    name: 'Voltage',
+    tag: 'Тръгва, преди да мигнеш, тежи два тона',
     price: 26000,
     cls: 5.46,
-    c: "#b0552c",
-    e: "#ffb58a",
+    c: '#b0552c',
+    e: '#ffb58a',
     m: 0.88,
     r: 0.27,
-    c2: "#121214",
-    rim: "#b4bac2",
+    c2: '#121214',
+    rim: '#b4bac2',
     a: 13.7,
     g: 1.297,
     o: 0.6,
     w: 1.98,
   },
   {
-    id: "smyana",
-    name: "Night Shift",
-    tag: "Лепне за асфалта, щом се засили",
+    id: 'smyana',
+    name: 'Night Shift',
+    tag: 'Лепне за асфалта, щом се засили',
     price: 32000,
     cls: 6.49,
-    c: "#ff5412",
-    e: "#ffa26a",
+    c: '#ff5412',
+    e: '#ffa26a',
     m: 0,
     r: 0.42,
-    c2: "#d7dbe0",
-    rim: "#17181b",
+    c2: '#d7dbe0',
+    rim: '#17181b',
     a: 12.7,
     g: 1.317,
     o: 0.6,
@@ -166,88 +166,88 @@ export const CARS = [
     aero: 1,
   },
   {
-    id: "glarus",
-    name: "Sunburn",
-    tag: "Без покрив, обича открит път край морето",
+    id: 'glarus',
+    name: 'Sunburn',
+    tag: 'Без покрив, обича открит път край морето',
     price: 38000,
     cls: 7.51,
-    c: "#f2f2ef",
-    e: "#dfe9f2",
+    c: '#f2f2ef',
+    e: '#dfe9f2',
     m: 0.04,
     r: 0.28,
-    c2: "#7f8a96",
-    rim: "#c6cad0",
+    c2: '#7f8a96',
+    rim: '#c6cad0',
     a: 12.9,
     g: 1.325,
     o: 0.56,
     w: 1.24,
   },
   {
-    id: "trakia",
-    name: "Highway King",
-    tag: "Царят на магистралата, там е у дома",
+    id: 'trakia',
+    name: 'Highway King',
+    tag: 'Царят на магистралата, там е у дома',
     price: 50000,
     cls: 8.71,
-    c: "#4a0b20",
-    e: "#c0375a",
+    c: '#4a0b20',
+    e: '#c0375a',
     m: 0.5,
     r: 0.28,
-    c2: "#1a0a10",
-    rim: "#a37a4c",
+    c2: '#1a0a10',
+    rim: '#a37a4c',
     a: 12.6,
     g: 1.33,
     o: 0.52,
     w: 1.62,
   },
   {
-    id: "sokol",
-    name: "Yellowjacket",
-    tag: "Стрелва се в завоя и не изпуска линията",
+    id: 'sokol',
+    name: 'Yellowjacket',
+    tag: 'Стрелва се в завоя и не изпуска линията',
     price: 62000,
     cls: 9.9,
     two: 1,
-    c: "#f0b400",
-    e: "#fff0a0",
+    c: '#f0b400',
+    e: '#fff0a0',
     m: 0.12,
     r: 0.25,
-    c2: "#111214",
-    rim: "#1d1e21",
+    c2: '#111214',
+    rim: '#1d1e21',
     a: 12.35,
     g: 1.336,
     o: 0.5,
     w: 1.32,
   },
   {
-    id: "zmey",
-    name: "Dragon",
-    tag: "Тежък и силен, стъпва здраво и на мокро",
+    id: 'zmey',
+    name: 'Dragon',
+    tag: 'Тежък и силен, стъпва здраво и на мокро',
     price: 74000,
     cls: 11.1,
     two: 1,
-    c: "#0b5a35",
-    e: "#6cf0a4",
+    c: '#0b5a35',
+    e: '#6cf0a4',
     m: 0.62,
     r: 0.26,
-    c2: "#0e100f",
-    rim: "#b98a45",
+    c2: '#0e100f',
+    rim: '#b98a45',
     a: 13.5,
     g: 1.299,
     o: 0.66,
     w: 1.58,
   },
   {
-    id: "hala",
-    name: "Twister",
-    tag: "Засили ли се, вятърът я притиска",
+    id: 'hala',
+    name: 'Twister',
+    tag: 'Засили ли се, вятърът я притиска',
     price: 87000,
     cls: 12.46,
     two: 1,
-    c: "#4a2a8c",
-    e: "#c79bff",
+    c: '#4a2a8c',
+    e: '#c79bff',
     m: 0.66,
     r: 0.26,
-    c2: "#0f0e14",
-    rim: "#c4c8d0",
+    c2: '#0f0e14',
+    rim: '#c4c8d0',
     a: 12.7,
     g: 1.309,
     o: 0.54,
@@ -255,18 +255,18 @@ export const CARS = [
     aero: 1,
   },
   {
-    id: "musala",
-    name: "Lightspeed",
-    tag: "По-бърза няма: 380 на права",
+    id: 'musala',
+    name: 'Lightspeed',
+    tag: 'По-бърза няма: 380 на права',
     price: 100000,
     cls: 13.83,
     two: 1,
-    c: "#e6edf2",
-    e: "#a9d8ff",
+    c: '#e6edf2',
+    e: '#a9d8ff',
     m: 0.18,
     r: 0.25,
-    c2: "#14181d",
-    rim: "#5f7890",
+    c2: '#14181d',
+    rim: '#5f7890',
     a: 13.15,
     g: 1.318,
     o: 0.53,
@@ -274,20 +274,20 @@ export const CARS = [
   },
   {
     // тайната кола: не се купува, дава се от админ или на победител по име (winners.json)
-    id: "overkill",
-    name: "Ghost",
-    tag: "Не се продава. 500 на права",
+    id: 'overkill',
+    name: 'Ghost',
+    tag: 'Не се продава. 500 на права',
     price: 1e6,
     secret: 1,
-    hue: "Хамелеон", // името на фабричния ѝ цвят: показва се като голям бутон в „Боя“
+    hue: 'Хамелеон', // името на фабричния ѝ цвят: показва се като голям бутон в „Боя“
     cls: 34.317,
     two: 1,
-    c: "#2a0a6e", // прелива от лилаво през синьо до тюркоаз; само тази кола го има
-    e: "#19ffd0",
+    c: '#2a0a6e', // прелива от лилаво през синьо до тюркоаз; само тази кола го има
+    e: '#19ffd0',
     m: 0.75,
     r: 0.16,
-    c2: "#0d0d10",
-    rim: "#1c1d21",
+    c2: '#0d0d10',
+    rim: '#1c1d21',
     a: 33.2, // сама си е: 300 за 3 секунди, 490 за 8
     hook: 1.3, // гумите ѝ хващат по-добре на права, затова тръгва по-рязко; в завоите е същата
     g: 1.33,
@@ -313,38 +313,35 @@ for (const c of CARS) {
   c.g0 = c.g;
   Object.assign(c, at(c, c.cls));
 }
-export const fair = (cls) => Math.min(cls, LAST); // класът, с който се мерят съперниците: срещу тайната кола карат най-много с 380
-export const carOf = (id) => CARS.find((c) => c.id === id);
-export const rimOf = (id) => carOf(id)?.rims || id; // от коя кола са фабричните джанти: през плътните на първите две спирачките не се виждат
+export const fair = cls => Math.min(cls, LAST); // класът, с който се мерят съперниците: срещу тайната кола карат най-много с 380
+export const carOf = id => CARS.find(c => c.id === id);
+export const rimOf = id => carOf(id)?.rims || id; // от коя кола са фабричните джанти: през плътните на първите две спирачките не се виждат
 export const kmh = (c, e = 0) => Math.round(c.v * (1 + 0.01 * e) * 3.6); // e: степен на двигателя
 
 // Grandpa Pencho: винаги е в състезанието, винаги с тази кола, а тя е колкото най-бързата от другите съперници
-export const BOSS = "tenekiata";
-export const bossCar = (cars) =>
-  at(carOf(BOSS), Math.max(...cars.map((c) => c.cls)));
+export const BOSS = 'tenekiata';
+export const bossCar = cars => at(carOf(BOSS), Math.max(...cars.map(c => c.cls)));
 
 // n съперника с коли, близки до твоята, последният е Grandpa Pencho. Когато няма толкова близки, по-далечните карат с твоята скорост.
 export function rivalsFor(id, n, ready = () => true) {
   // ready: свалена ли е мрежата ѝ
   const me = carOf(id),
     top = fair(me.cls),
-    far = (c) => Math.abs(c.cls - top),
-    mix = (L) => {
+    far = c => Math.abs(c.cls - top),
+    mix = L => {
       for (let i = L.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [L[i], L[j]] = [L[j], L[i]];
       }
       return L;
     };
-  const near = mix(
-    CARS.filter((c) => c !== me && c.id !== BOSS && !c.secret && ready(c)),
-  )
+  const near = mix(CARS.filter(c => c !== me && c.id !== BOSS && !c.secret && ready(c)))
     .sort((a, b) => far(a) - far(b))
     .slice(0, Math.max(n, 4));
   if (n < 1) return [];
   const L = mix(near)
     .slice(0, n - 1)
-    .map((c) => (far(c) > 1 ? at(c, top) : c));
+    .map(c => (far(c) > 1 ? at(c, top) : c));
   return [...L, bossCar(L.length ? L : [{ cls: top }])];
 }
 
@@ -435,42 +432,42 @@ const PLACE = {
 
 // Материали от модела: цвят, метал, грапавост, лак, вид (1 боя, 2 втора боя, 3 джанта, 4 костюм, 5 каска, 6 спирачка, 7 гола ламарина, 8 отразителни ленти, 9 подложка под боята, 10 седалки и табло, които се крият, когато се гледа отвътре)
 const T = {
-  paint: ["#ffffff", 0, 0, 1, 1],
-  paint2: ["#ffffff", 0.15, 0.34, 1, 2],
-  rim: ["#ffffff", 0.85, 0.32, 0.5, 3],
-  suit: ["#ffffff", 0, 0.85, 0, 4],
-  helmet: ["#ffffff", 0, 0.22, 1, 5],
-  caliper: ["#ffffff", 0, 0.38, 1, 6],
-  carbon: ["#1a1b1e", 0.1, 0.42, 0.9, 0],
-  dashtrim: ["#101113", 0, 0.92, 0, 0],
-  black: ["#070708", 0, 0.92, 0, 9],
-  satin: ["#121315", 0.15, 0.52, 0, 0],
-  frit: ["#050506", 0, 0.22, 1, 0],
-  rubber: ["#131315", 0, 0.88, 0, 0],
-  groove: ["#030303", 0, 1, 0, 0],
-  alu: ["#c9cace", 1, 0.28, 0, 0],
-  alucast: ["#83858a", 0.85, 0.55, 0, 0],
-  titan: ["#a98f86", 1, 0.26, 0, 0],
-  disc: ["#5d5b5a", 0.85, 0.42, 0, 0],
-  darkchrome: ["#3b3d42", 0.95, 0.24, 0, 0],
-  mirror: ["#dfe4e8", 1, 0.06, 0, 0],
-  rad: ["#26272a", 0.7, 0.5, 0, 0],
-  strap: ["#c2281d", 0, 0.8, 0, 0],
-  belt: ["#b8332a", 0, 0.85, 0, 0],
-  alcantara: ["#17171a", 0, 0.97, 0, 0],
-  fabric: ["#1d1e22", 0, 0.97, 0, 0],
-  cage: ["#d8d4cf", 0, 0.42, 0, 0],
-  bare: ["#c4c7cc", 0.92, 0.34, 0.15, 7],
-  reflex: ["#dfe3e8", 0.55, 0.3, 0, 8],
-  beak: ["#f2b01a", 0, 0.35, 1, 0],
-  redlens: ["#3a0508", 0, 0.18, 1, 0],
-  ledR2: ["#a01418", 0, 0.4, 0, 0],
-  beam: ["#dfe8f2", 0.3, 0.08, 1, 0],
-  beamY: ["#f3c62a", 0.1, 0.1, 1, 0],
-  cabseat: ["#17171a", 0, 0.97, 0, 10],
-  cabdash: ["#121315", 0.15, 0.52, 0, 10],
-  cabtrim: ["#c2281d", 0, 0.8, 0, 10],
-  cabtub: ["#0f1013", 0, 0.96, 0, 10],
+  paint: ['#ffffff', 0, 0, 1, 1],
+  paint2: ['#ffffff', 0.15, 0.34, 1, 2],
+  rim: ['#ffffff', 0.85, 0.32, 0.5, 3],
+  suit: ['#ffffff', 0, 0.85, 0, 4],
+  helmet: ['#ffffff', 0, 0.22, 1, 5],
+  caliper: ['#ffffff', 0, 0.38, 1, 6],
+  carbon: ['#1a1b1e', 0.1, 0.42, 0.9, 0],
+  dashtrim: ['#101113', 0, 0.92, 0, 0],
+  black: ['#070708', 0, 0.92, 0, 9],
+  satin: ['#121315', 0.15, 0.52, 0, 0],
+  frit: ['#050506', 0, 0.22, 1, 0],
+  rubber: ['#131315', 0, 0.88, 0, 0],
+  groove: ['#030303', 0, 1, 0, 0],
+  alu: ['#c9cace', 1, 0.28, 0, 0],
+  alucast: ['#83858a', 0.85, 0.55, 0, 0],
+  titan: ['#a98f86', 1, 0.26, 0, 0],
+  disc: ['#5d5b5a', 0.85, 0.42, 0, 0],
+  darkchrome: ['#3b3d42', 0.95, 0.24, 0, 0],
+  mirror: ['#dfe4e8', 1, 0.06, 0, 0],
+  rad: ['#26272a', 0.7, 0.5, 0, 0],
+  strap: ['#c2281d', 0, 0.8, 0, 0],
+  belt: ['#b8332a', 0, 0.85, 0, 0],
+  alcantara: ['#17171a', 0, 0.97, 0, 0],
+  fabric: ['#1d1e22', 0, 0.97, 0, 0],
+  cage: ['#d8d4cf', 0, 0.42, 0, 0],
+  bare: ['#c4c7cc', 0.92, 0.34, 0.15, 7],
+  reflex: ['#dfe3e8', 0.55, 0.3, 0, 8],
+  beak: ['#f2b01a', 0, 0.35, 1, 0],
+  redlens: ['#3a0508', 0, 0.18, 1, 0],
+  ledR2: ['#a01418', 0, 0.4, 0, 0],
+  beam: ['#dfe8f2', 0.3, 0.08, 1, 0],
+  beamY: ['#f3c62a', 0.1, 0.1, 1, 0],
+  cabseat: ['#17171a', 0, 0.97, 0, 10],
+  cabdash: ['#121315', 0.15, 0.52, 0, 10],
+  cabtrim: ['#c2281d', 0, 0.8, 0, 10],
+  cabtub: ['#0f1013', 0, 0.96, 0, 10],
 };
 
 // Сваля и разопакова файл с мрежи. into: добавя колите към вече заредените
@@ -478,7 +475,7 @@ const T = {
 export async function loadFleet(url, onProgress, into, ready) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(r.status);
-  const total = +r.headers.get("content-length") || 0,
+  const total = +r.headers.get('content-length') || 0,
     rd = r.body.getReader(),
     parts = [];
   let got = 0;
@@ -487,22 +484,12 @@ export async function loadFleet(url, onProgress, into, ready) {
     if (done) break;
     parts.push(value);
     got += value.length;
-    onProgress?.(
-      total && total >= got
-        ? got / total
-        : Math.min(0.96, got / (into ? 2e6 : 3.6e6)),
-    );
+    onProgress?.(total && total >= got ? got / total : Math.min(0.96, got / (into ? 2e6 : 3.6e6)));
   }
   await ready?.();
   const t = await new Blob(parts).text(),
-    bin = Uint8Array.from(atob(t.slice(t.indexOf("\n") + 1).trim()), (c) =>
-      c.charCodeAt(0),
-    );
-  const b = new Uint8Array(
-    await new Response(
-      new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip")),
-    ).arrayBuffer(),
-  );
+    bin = Uint8Array.from(atob(t.slice(t.indexOf('\n') + 1).trim()), c => c.charCodeAt(0));
+  const b = new Uint8Array(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const L = b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24),
     H = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + L)));
   let o = 4 + L;
@@ -523,14 +510,14 @@ export async function loadFleet(url, onProgress, into, ready) {
   return H;
 }
 
-const lin = (h) => {
+const lin = h => {
   const c = new THREE.Color(h);
-  return [c.r, c.g, c.b].map((x) => Math.round(255 * Math.pow(x, 1 / 2.2)));
+  return [c.r, c.g, c.b].map(x => Math.round(255 * Math.pow(x, 1 / 2.2)));
 };
 
 const normals =
   ({ u, v }, q) =>
-  (i) => {
+  i => {
     let x = u[i] / q,
       y = v[i] / q;
     const z = 1 - Math.abs(x) - Math.abs(y);
@@ -547,19 +534,11 @@ function sink(p, q, at) {
   const { u, v, ao } = p,
     nor = normals(p, q),
     out = [];
-  const inn = (i) => {
+  const inn = i => {
     const [x, y, z] = at(i);
-    return (
-      Math.abs(x) > 0.2 &&
-      Math.abs(x) < 0.9 &&
-      y > 0.2 &&
-      y < 0.72 &&
-      z > 1.4 &&
-      z < 2.5
-    );
+    return Math.abs(x) > 0.2 && Math.abs(x) < 0.9 && y > 0.2 && y < 0.72 && z > 1.4 && z < 2.5;
   };
-  for (let i = 0; i < p.n; i++)
-    if (ao[i] > 200 && inn(i)) out.push([at(i), nor(i), i]);
+  for (let i = 0; i < p.n; i++) if (ao[i] > 200 && inn(i)) out.push([at(i), nor(i), i]);
   for (let i = 0; i < p.n; i++) {
     if (ao[i] > 200 || !inn(i)) continue;
     const a = at(i),
@@ -584,8 +563,7 @@ function pits(ic, p, q, at) {
     nor = normals(p, q);
   for (let i = 0; i < ic.length; i += 3) {
     const [x, y, z] = at(ic[i]);
-    if (Math.abs(x) < 0.55 || y < 0.33 || y > 0.78 || z < 1.38 || z > 1.85)
-      continue;
+    if (Math.abs(x) < 0.55 || y < 0.33 || y > 0.78 || z < 1.38 || z > 1.85) continue;
     for (let j = 0; j < 3; j++)
       for (let k = 0; k < 3; k++) {
         const a = ic[i + j],
@@ -614,7 +592,7 @@ function decode(H, c) {
     }
     return a;
   };
-  const un = (a) => {
+  const un = a => {
     let p = 0;
     for (let i = 0; i < a.length; i++) {
       const v = a[i];
@@ -644,28 +622,20 @@ function decode(H, c) {
       ic[i] = x;
       if (x === hw) hw++;
     }
-    if (c.id === "donka" && m.m.startsWith("paint"))
-      pits(ic, { X, Y, Z, u, v, ao }, q, (i) => [
-        (X[i] + m.c[0]) * H.step,
-        (Y[i] + m.c[1]) * H.step,
-        (Z[i] + m.c[2]) * H.step,
-      ]);
-    if (c.id === "smyana" && m.m.startsWith("paint"))
-      sink({ X, Y, Z, u, v, ao, n }, q, (i) => [
-        (X[i] + m.c[0]) * H.step,
-        (Y[i] + m.c[1]) * H.step,
-        (Z[i] + m.c[2]) * H.step,
-      ]);
+    if (c.id === 'donka' && m.m.startsWith('paint'))
+      pits(ic, { X, Y, Z, u, v, ao }, q, i => [(X[i] + m.c[0]) * H.step, (Y[i] + m.c[1]) * H.step, (Z[i] + m.c[2]) * H.step]);
+    if (c.id === 'smyana' && m.m.startsWith('paint'))
+      sink({ X, Y, Z, u, v, ao, n }, q, i => [(X[i] + m.c[0]) * H.step, (Y[i] + m.c[1]) * H.step, (Z[i] + m.c[2]) * H.step]);
     const kind =
-      m.m === "glass" || m.m === "lens"
-        ? "glass"
-        : m.m === "ledR" || m.m === "ledR2"
-          ? "red"
-          : m.m === "ledW" || m.m === "beam" || m.m === "beamY"
-            ? "white"
-            : "solid";
-    const side = m.o.startsWith("wheel") || m.o.startsWith("hub");
-    (N[m.o + "|" + kind] ||= []).push({
+      m.m === 'glass' || m.m === 'lens'
+        ? 'glass'
+        : m.m === 'ledR' || m.m === 'ledR2'
+          ? 'red'
+          : m.m === 'ledW' || m.m === 'beam' || m.m === 'beamY'
+            ? 'white'
+            : 'solid';
+    const side = m.o.startsWith('wheel') || m.o.startsWith('hub');
+    (N[m.o + '|' + kind] ||= []).push({
       n,
       X,
       Y,
@@ -675,7 +645,7 @@ function decode(H, c) {
       ao,
       ic,
       t: T[m.m] || T.satin,
-      lens: m.m === "lens",
+      lens: m.m === 'lens',
       mir: m.r && !side,
       m,
       q,
@@ -736,10 +706,10 @@ function geom(H, list, off = [0, 0, 0]) {
     }
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(P, 3));
-  g.setAttribute("normal", new THREE.BufferAttribute(Nn, 4, true));
-  g.setAttribute("cr", new THREE.BufferAttribute(A, 4));
-  g.setAttribute("mr", new THREE.BufferAttribute(B, 4, true));
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(Nn, 4, true));
+  g.setAttribute('cr', new THREE.BufferAttribute(A, 4));
+  g.setAttribute('mr', new THREE.BufferAttribute(B, 4, true));
   g.setIndex(new THREE.BufferAttribute(I, 1));
   g.computeBoundingSphere();
   return g;
@@ -748,37 +718,37 @@ function geom(H, list, off = [0, 0, 0]) {
 // --- вид на колата, избран в гаража ---
 // fin: гланц, мат, металик, перла; rim: id на колата, от която са джантите; str: ленти; num: номер; stk: стикер
 export const FINS = [
-  { id: "gloss", name: "Гланц", price: 0, m: 0.04, r: 0.3, cc: 1 },
-  { id: "metal", name: "Металик", price: 300, m: 0.62, r: 0.33, cc: 1 },
-  { id: "matte", name: "Мат", price: 400, m: 0.12, r: 0.62, cc: 0 },
-  { id: "pearl", name: "Перла", price: 600, m: 0.42, r: 0.26, cc: 1 },
+  { id: 'gloss', name: 'Гланц', price: 0, m: 0.04, r: 0.3, cc: 1 },
+  { id: 'metal', name: 'Металик', price: 300, m: 0.62, r: 0.33, cc: 1 },
+  { id: 'matte', name: 'Мат', price: 400, m: 0.12, r: 0.62, cc: 0 },
+  { id: 'pearl', name: 'Перла', price: 600, m: 0.42, r: 0.26, cc: 1 },
 ];
 export const STRIPES = [
-  { id: 0, name: "Без", price: 0 },
-  { id: 1, name: "Две ленти", price: 200 },
-  { id: 2, name: "Една широка", price: 200 },
-  { id: 3, name: "Странична", price: 250 },
-  { id: 4, name: "Двуцветна", price: 350 },
-  { id: 5, name: "Наклонени", price: 300 },
+  { id: 0, name: 'Без', price: 0 },
+  { id: 1, name: 'Две ленти', price: 200 },
+  { id: 2, name: 'Една широка', price: 200 },
+  { id: 3, name: 'Странична', price: 250 },
+  { id: 4, name: 'Двуцветна', price: 350 },
+  { id: 5, name: 'Наклонени', price: 300 },
 ];
 export const STICKERS = [
-  { id: 0, name: "Без", price: 0 },
-  { id: 1, name: "Вихър", price: 150 },
-  { id: 2, name: "Мълния", price: 150 },
-  { id: 3, name: "Пламък", price: 200 },
-  { id: 4, name: "Връх", price: 200 },
-  { id: 5, name: "Звезда", price: 150 },
-  { id: 6, name: "Sixth Gear", price: 250 },
+  { id: 0, name: 'Без', price: 0 },
+  { id: 1, name: 'Вихър', price: 150 },
+  { id: 2, name: 'Мълния', price: 150 },
+  { id: 3, name: 'Пламък', price: 200 },
+  { id: 4, name: 'Връх', price: 200 },
+  { id: 5, name: 'Звезда', price: 150 },
+  { id: 6, name: 'Sixth Gear', price: 250 },
 ];
 
 const FONT = 'SofiaX,"Arial Narrow",sans-serif';
 // own: свой цвят от гаража вместо фабричните на стикера
-export function drawSticker(x, id, s, c1 = "#fff", c2 = "#d3261c", own) {
+export function drawSticker(x, id, s, c1 = '#fff', c2 = '#d3261c', own) {
   if (own) c1 = own;
   // рисува в квадрат s на s
   x.save();
   x.scale(s / 100, s / 100);
-  x.lineJoin = x.lineCap = "round";
+  x.lineJoin = x.lineCap = 'round';
   if (id === 1) {
     // вихрушка
     x.strokeStyle = c1;
@@ -791,8 +761,8 @@ export function drawSticker(x, id, s, c1 = "#fff", c2 = "#d3261c", own) {
       x.stroke();
     }
   } else if (id === 2) {
-    x.fillStyle = own || "#ffd23e";
-    x.strokeStyle = "#1b2436";
+    x.fillStyle = own || '#ffd23e';
+    x.strokeStyle = '#1b2436';
     x.lineWidth = 5;
     x.beginPath();
     [
@@ -803,22 +773,17 @@ export function drawSticker(x, id, s, c1 = "#fff", c2 = "#d3261c", own) {
       [80, 38],
       [54, 38],
       [72, 4],
-    ].forEach((p, i) => x[i ? "lineTo" : "moveTo"](...p));
+    ].forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p));
     x.closePath();
     x.stroke();
     x.fill();
   } else if (id === 3) {
     for (const [c, k] of [
-      ["#d3261c", 1],
-      ["#f08a1c", 0.7],
-      ["#ffd23e", 0.42],
+      ['#d3261c', 1],
+      ['#f08a1c', 0.7],
+      ['#ffd23e', 0.42],
     ]) {
-      x.fillStyle = own
-        ? "#" +
-          new THREE.Color(own)
-            .lerp(new THREE.Color("#ffffff"), (1 - k) * 0.9)
-            .getHexString()
-        : c; // свой цвят, по-светъл към средата
+      x.fillStyle = own ? '#' + new THREE.Color(own).lerp(new THREE.Color('#ffffff'), (1 - k) * 0.9).getHexString() : c; // свой цвят, по-светъл към средата
       x.save();
       x.translate(50, 94);
       x.scale(k, k);
@@ -841,7 +806,7 @@ export function drawSticker(x, id, s, c1 = "#fff", c2 = "#d3261c", own) {
       [42, 52],
       [60, 14],
       [98, 84],
-    ].forEach((p, i) => x[i ? "lineTo" : "moveTo"](...p));
+    ].forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p));
     x.fill();
     x.fillStyle = c2;
     x.beginPath();
@@ -851,7 +816,7 @@ export function drawSticker(x, id, s, c1 = "#fff", c2 = "#d3261c", own) {
       [46, 74],
       [62, 44],
       [84, 84],
-    ].forEach((p, i) => x[i ? "lineTo" : "moveTo"](...p));
+    ].forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p));
     x.fill();
   } else if (id === 5) {
     x.fillStyle = c1;
@@ -859,16 +824,16 @@ export function drawSticker(x, id, s, c1 = "#fff", c2 = "#d3261c", own) {
     for (let i = 0; i < 10; i++) {
       const a = (i * Math.PI) / 5 - Math.PI / 2,
         r = i % 2 ? 20 : 47;
-      x[i ? "lineTo" : "moveTo"](50 + Math.cos(a) * r, 53 + Math.sin(a) * r);
+      x[i ? 'lineTo' : 'moveTo'](50 + Math.cos(a) * r, 53 + Math.sin(a) * r);
     }
     x.fill();
   } else if (id === 6) {
     x.fillStyle = c1;
-    x.textAlign = "center";
+    x.textAlign = 'center';
     let f = 44;
     do x.font = `italic 900 ${f}px ${FONT}`;
-    while (x.measureText("Sixth Gear").width > 90 && --f > 10);
-    x.fillText("Sixth Gear", 49, 60);
+    while (x.measureText('Sixth Gear').width > 90 && --f > 10);
+    x.fillText('Sixth Gear', 49, 60);
     x.fillStyle = c2;
     x.fillRect(12, 70, 76, 7);
   }
@@ -876,26 +841,24 @@ export function drawSticker(x, id, s, c1 = "#fff", c2 = "#d3261c", own) {
 }
 // Рисунката за една кола: вляво номер с кръг, вдясно стикер
 function decalTexture(t) {
-  const c = document.createElement("canvas");
+  const c = document.createElement('canvas');
   c.width = 512;
   c.height = 256;
-  const x = c.getContext("2d");
+  const x = c.getContext('2d');
   if (t.num >= 0) {
     if (t.plate !== 0) {
-      x.fillStyle = t.plate === 2 ? "#14161c" : "#fbf5f1";
+      x.fillStyle = t.plate === 2 ? '#14161c' : '#fbf5f1';
       x.beginPath();
       x.arc(128, 128, 122, 0, 7);
       x.fill();
     }
-    x.fillStyle =
-      t.numC ||
-      (t.plate === 1 || t.plate === undefined ? "#14161c" : "#fbf5f1");
-    x.textAlign = "center";
+    x.fillStyle = t.numC || (t.plate === 1 || t.plate === undefined ? '#14161c' : '#fbf5f1');
+    x.textAlign = 'center';
     x.font = `italic 900 ${String(t.num).length > 1 ? 186 : 216}px ${FONT}`;
     if (t.plate === 0) {
-      x.strokeStyle = "#14161c";
+      x.strokeStyle = '#14161c';
       x.lineWidth = 16;
-      x.lineJoin = "round";
+      x.lineJoin = 'round';
       x.strokeText(String(t.num), 120, String(t.num).length > 1 ? 190 : 202);
     } // без кръг: с тъмен кант, за да личи и на бяла кола
     x.fillText(String(t.num), 120, String(t.num).length > 1 ? 190 : 202);
@@ -913,17 +876,17 @@ function decalTexture(t) {
 }
 
 export function carMaterial(car, o = {}, same) {
-  const C = (h) => ({ value: new THREE.Color(h) }),
+  const C = h => ({ value: new THREE.Color(h) }),
     pl = PLACE[car.id];
   const U = same || {
     p1: C(car.c),
     pe: C(car.e),
     p2: C(car.c2),
     pr: C(car.rim),
-    p4: C(o.suit || "#c2281d"),
-    p5: C(o.helmet || "#f7f1ec"),
-    p6: C("#c2281d"),
-    p7: C("#fbf5f1"),
+    p4: C(o.suit || '#c2281d'),
+    p5: C(o.helmet || '#f7f1ec'),
+    p6: C('#c2281d'),
+    p7: C('#fbf5f1'),
     pm: { value: new THREE.Vector3(car.m, car.r, 1) },
     dap: { value: car.dapple || 0 },
     str: { value: 0 },
@@ -936,7 +899,7 @@ export function carMaterial(car, o = {}, same) {
     dC: { value: new THREE.Vector3(...pl.fen) },
   };
   const m = new THREE.MeshPhysicalMaterial({
-      color: "#ffffff",
+      color: '#ffffff',
       metalness: 1,
       roughness: 1,
       clearcoat: 1,
@@ -945,28 +908,22 @@ export function carMaterial(car, o = {}, same) {
     cut = o.cut || [9, 9, 9, 9, 9, 9];
   m.userData.U = U;
   // fade под 1: през колата се минава, затова става на ситни точки. Спирачният апарат свети малко в своя цвят
-  m.onBeforeCompile = (s) => {
+  m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, {
       cLo: { value: new THREE.Vector3(...cut.slice(0, 3)) },
       cHi: { value: new THREE.Vector3(...cut.slice(3)) },
     });
     s.vertexShader = s.vertexShader
-      .replace(
-        "#include <common>",
-        "#include <common>\nattribute vec4 cr, mr; varying vec4 vC, vM; varying vec3 vOP, vON;",
-      )
-      .replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\nvC=vec4(cr.rgb/255.0,cr.a>8.5?0.0:cr.a); vM=mr; vOP=position; vON=normal;",
-      )
+      .replace('#include <common>', '#include <common>\nattribute vec4 cr, mr; varying vec4 vC, vM; varying vec3 vOP, vON;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvC=vec4(cr.rgb/255.0,cr.a>8.5?0.0:cr.a); vM=mr; vOP=position; vON=normal;')
       // черната подложка лежи точно под боята: малко по-назад по погледа, за да не прозира на точки
       .replace(
-        "#include <project_vertex>",
-        "#include <project_vertex>\nif(cr.a>8.5) gl_Position=projectionMatrix*vec4(mvPosition.xyz*1.0009,1.0);\n#ifdef DOUBLE_SIDED\nif(cr.a>9.5) gl_Position=vec4(2.0,2.0,2.0,1.0);\n#endif",
+        '#include <project_vertex>',
+        '#include <project_vertex>\nif(cr.a>8.5) gl_Position=projectionMatrix*vec4(mvPosition.xyz*1.0009,1.0);\n#ifdef DOUBLE_SIDED\nif(cr.a>9.5) gl_Position=vec4(2.0,2.0,2.0,1.0);\n#endif',
       );
     s.fragmentShader = s.fragmentShader
       .replace(
-        "#include <common>",
+        '#include <common>',
         `#include <common>
         varying vec4 vC, vM; varying vec3 vOP, vON; uniform vec3 p1,pe,p2,pr,p4,p5,p6,p7,pm,dA,dC,cLo,cHi; uniform vec2 dB,dOn; uniform float dap,str,tin,fade; uniform sampler2D dec; float kd, vivid=0.0;
         float h2(vec2 p){p=fract(p*vec2(.3183,.3678)+.1);p+=dot(p,p+19.19);return fract(p.x*p.y*95.43);}
@@ -975,7 +932,7 @@ export function carMaterial(car, o = {}, same) {
         vec4 dcl(vec2 u,float off){ if(abs(u.x)>1.0||abs(u.y)>1.0) return vec4(0.0); return texture2D(dec,vec2(off+.25+u.x*.25,.5+u.y*.5)); }`,
       )
       .replace(
-        "#include <color_fragment>",
+        '#include <color_fragment>',
         `#include <color_fragment>
         if(fade<.99&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>fade) discard;
         kd=floor(vC.a+.5);
@@ -1012,33 +969,24 @@ export function carMaterial(car, o = {}, same) {
           const bool inn=false;
         #endif`,
       )
+      .replace('#include <roughnessmap_fragment>', 'bool isP=(kd>.5&&kd<1.5)||(kd>6.5&&kd<7.5&&tin>.5); float roughnessFactor=inn?.95:isP?pm.y:vM.y;')
+      .replace('#include <metalnessmap_fragment>', 'bool isR=kd>2.5&&kd<3.5; float metalnessFactor=inn?0.0:isP?pm.x:isR?vM.x*.4:vM.x;')
       .replace(
-        "#include <roughnessmap_fragment>",
-        "bool isP=(kd>.5&&kd<1.5)||(kd>6.5&&kd<7.5&&tin>.5); float roughnessFactor=inn?.95:isP?pm.y:vM.y;",
+        '#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\nif(kd>5.5&&kd<6.5) totalEmissiveRadiance+=p6*.42;\nif(isR) totalEmissiveRadiance+=pr*.09;\n',
       )
-      .replace(
-        "#include <metalnessmap_fragment>",
-        "bool isR=kd>2.5&&kd<3.5; float metalnessFactor=inn?0.0:isP?pm.x:isR?vM.x*.4:vM.x;",
-      )
-      .replace(
-        "#include <emissivemap_fragment>",
-        "#include <emissivemap_fragment>\nif(kd>5.5&&kd<6.5) totalEmissiveRadiance+=p6*.42;\nif(isR) totalEmissiveRadiance+=pr*.09;\n",
-      )
-      .replace(
-        "#include <lights_physical_fragment>",
-        "#include <lights_physical_fragment>\nmaterial.clearcoat*=inn?0.0:isP?vM.z*pm.z:vM.z;",
-      )
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=inn?0.0:isP?vM.z*pm.z:vM.z;')
       // тонирането избледнява светлите цветове, затова наситеността им се връща накрая
       .replace(
-        "#include <tonemapping_fragment>",
-        "#include <tonemapping_fragment>\n{ float lv=dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722)); gl_FragColor.rgb=clamp(mix(vec3(lv),gl_FragColor.rgb,1.0+.34*vivid)*(1.0+.05*vivid),0.0,1.0); }",
+        '#include <tonemapping_fragment>',
+        '#include <tonemapping_fragment>\n{ float lv=dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722)); gl_FragColor.rgb=clamp(mix(vec3(lv),gl_FragColor.rgb,1.0+.34*vivid)*(1.0+.05*vivid),0.0,1.0); }',
       )
       .replace(
-        "#include <aomap_fragment>",
-        "float aoV=vM.w*vM.w; reflectedLight.indirectDiffuse*=aoV; clearcoatSpecularIndirect*=smoothstep(0.0,.55,aoV+.02); { float dv=saturate(dot(geometryNormal,geometryViewDir)); reflectedLight.indirectSpecular*=computeSpecularOcclusion(dv,aoV,material.roughness); }",
+        '#include <aomap_fragment>',
+        'float aoV=vM.w*vM.w; reflectedLight.indirectDiffuse*=aoV; clearcoatSpecularIndirect*=smoothstep(0.0,.55,aoV+.02); { float dv=saturate(dot(geometryNormal,geometryViewDir)); reflectedLight.indirectSpecular*=computeSpecularOcclusion(dv,aoV,material.roughness); }',
       );
   };
-  m.customProgramCacheKey = () => "uber10";
+  m.customProgramCacheKey = () => 'uber10';
   return m;
 }
 
@@ -1047,20 +995,14 @@ export function applyTune(mat, car, t) {
   const U = mat.userData.U,
     set = (u, h) => u.value.set(h);
   if (t?.paint) {
-    const f = FINS.find((q) => q.id === (t.fin || "gloss")),
+    const f = FINS.find(q => q.id === (t.fin || 'gloss')),
       c = new THREE.Color(t.paint),
       hsl = {};
     set(U.p1, t.paint);
     c.getHSL(hsl);
-    if (f.id === "pearl")
-      U.pe.value.setHSL(
-        (hsl.h + 0.22) % 1,
-        Math.min(1, hsl.s + 0.35),
-        Math.min(0.8, hsl.l + 0.3),
-      );
-    else if (f.id === "metal")
-      U.pe.value.copy(c).lerp(new THREE.Color("#ffffff"), 0.45);
-    else U.pe.value.copy(c).lerp(new THREE.Color("#ffffff"), 0.12);
+    if (f.id === 'pearl') U.pe.value.setHSL((hsl.h + 0.22) % 1, Math.min(1, hsl.s + 0.35), Math.min(0.8, hsl.l + 0.3));
+    else if (f.id === 'metal') U.pe.value.copy(c).lerp(new THREE.Color('#ffffff'), 0.45);
+    else U.pe.value.copy(c).lerp(new THREE.Color('#ffffff'), 0.12);
     U.pm.value.set(f.m, f.r, f.cc);
     U.tin.value = 1; // купената боя покрива и ламарината
     U.dap.value = 0;
@@ -1072,12 +1014,12 @@ export function applyTune(mat, car, t) {
     U.tin.value = 0;
   }
   set(U.pr, t?.rimC || car.rim);
-  set(U.p6, t?.cal || "#c2281d");
-  set(U.p7, t?.strC || "#fbf5f1");
+  set(U.p6, t?.cal || '#c2281d');
+  set(U.p7, t?.strC || '#fbf5f1');
   U.str.value = t?.str || 0;
   const num = t?.num ?? -1,
     stk = t?.stk || 0,
-    key = [num, t?.plate ?? 1, stk, t?.numC, t?.stkC].join("/");
+    key = [num, t?.plate ?? 1, stk, t?.numC, t?.stkC].join('/');
   if (key !== mat.userData.key) {
     mat.userData.key = key;
     U.dec.value?.dispose();
@@ -1138,12 +1080,7 @@ function brakes(g, name) {
       N[q + 1] = ny * C + nz * S;
       N[q + 2] = nz * C - ny * S;
       B[q + 3] = 255;
-    } else if (
-      !A[q + 3] &&
-      A[q] === DISC[0] &&
-      A[q + 1] === DISC[1] &&
-      A[q + 2] === DISC[2]
-    ) {
+    } else if (!A[q + 3] && A[q] === DISC[0] && A[q + 1] === DISC[1] && A[q + 2] === DISC[2]) {
       P[j + 1] = y * 1.09;
       P[j + 2] = z * 1.09;
       A[q] = 186;
@@ -1159,7 +1096,7 @@ const shared = { glass: null };
 function glassMat() {
   if (shared.glass) return shared.glass;
   const g = (shared.glass = new THREE.MeshStandardMaterial({
-    color: "#0a0d10",
+    color: '#0a0d10',
     roughness: 0.02,
     metalness: 0,
     transparent: true,
@@ -1167,10 +1104,10 @@ function glassMat() {
     depthWrite: false,
     envMapIntensity: 1.2,
   }));
-  g.onBeforeCompile = (s) => {
+  g.onBeforeCompile = s => {
     s.fragmentShader = s.fragmentShader.replace(
-      "#include <opaque_fragment>",
-      "{ float fr=pow(1.0-saturate(abs(dot(normal,normalize(vViewPosition)))),4.0); diffuseColor.a=clamp(mix(opacity,1.0,fr*.9)+dot(outgoingLight,vec3(.18)),0.0,1.0); }\n#include <opaque_fragment>",
+      '#include <opaque_fragment>',
+      '{ float fr=pow(1.0-saturate(abs(dot(normal,normalize(vViewPosition)))),4.0); diffuseColor.a=clamp(mix(opacity,1.0,fr*.9)+dot(outgoingLight,vec3(.18)),0.0,1.0); }\n#include <opaque_fragment>',
     );
   };
   return g;
@@ -1180,26 +1117,24 @@ function glassMat() {
 export function makeCar(H, id, o = {}) {
   const car = carOf(id),
     D = H.by[id].dim,
-    sfx = o.lod ? ".l" : "",
+    sfx = o.lod ? '.l' : '',
     glass = glassMat();
   const mat = carMaterial(car, o),
     root = new THREE.Group(),
     body = new THREE.Group();
   root.add(body);
   const red = new THREE.MeshBasicMaterial({
-      color: "#7a0b0b",
+      color: '#7a0b0b',
       toneMapped: false,
     }), // стоповете остават червени и нощем
-    white = new THREE.MeshBasicMaterial({ color: "#cfd8e2" });
+    white = new THREE.MeshBasicMaterial({ color: '#cfd8e2' });
   // мрежите се правят веднъж на модел и се пазят
-  const parts = (cid) => {
+  const parts = cid => {
     const c = H.by[cid];
     if (!c.geo) {
       const N = decode(c.H, c);
       c.geo = {};
-      for (const k in N)
-        if (!(cid.startsWith("driver") && k !== "body|solid"))
-          c.geo[k] = brakes(geom(c.H, N[k]), k);
+      for (const k in N) if (!(cid.startsWith('driver') && k !== 'body|solid')) c.geo[k] = brakes(geom(c.H, N[k]), k);
     }
     return c.geo;
   };
@@ -1212,54 +1147,47 @@ export function makeCar(H, id, o = {}) {
     return x;
   };
   const P = parts(id + sfx);
-  const shell = add(P["body|solid"], mat, body),
-    trim = [
-      add(P["body|glass"], glass, body),
-      add(P["body|red"], red, body),
-      add(P["body|white"], white, body),
-    ].filter(Boolean);
-  const drv =
-    o.driver !== false
-      ? add(parts("driver" + sfx)["body|solid"], mat, body)
-      : null;
+  const shell = add(P['body|solid'], mat, body),
+    trim = [add(P['body|glass'], glass, body), add(P['body|red'], red, body), add(P['body|white'], white, body)].filter(Boolean);
+  const drv = o.driver !== false ? add(parts('driver' + sfx)['body|solid'], mat, body) : null;
   if (drv) drv.position.set(...D.seat);
   const out = { car, dim: D, root, body, mat, wheels: [] };
 
-  const setRims = (donor) => {
+  const setRims = donor => {
     if (out.rims === donor) return;
     out.rims = donor;
     for (const w of out.wheels) root.remove(w.g);
     out.wheels = [];
     const W = parts(donor + sfx),
       Dd = H.by[donor].dim;
-    for (const a of ["F", "R"]) {
-      const w = D["wheel" + a],
-        k = w[1] / Dd["wheel" + a][1];
+    for (const a of ['F', 'R']) {
+      const w = D['wheel' + a],
+        k = w[1] / Dd['wheel' + a][1];
       for (const s of [1, -1]) {
         const g = new THREE.Group(),
           sp = new THREE.Group();
         g.position.set(-w[0] * s, w[1], w[2]);
         g.scale.set(s * k, k, k);
         g.add(sp);
-        add(W["wheel" + a + "|solid"], mat, sp);
-        add(W["hub" + a + "|solid"], mat, g);
+        add(W['wheel' + a + '|solid'], mat, sp);
+        add(W['hub' + a + '|solid'], mat, g);
         root.add(g);
-        out.wheels.push({ g, sp, f: a === "F", r: w[1] });
+        out.wheels.push({ g, sp, f: a === 'F', r: w[1] });
       }
     }
   };
   if (o.cabin) {
     // същата обвивка, но видима и отвътре, плюс таблото; шофьорът се скрива
     const inn = carMaterial(car, { ...o, cut: cutOf(id) }, mat.userData.U),
-      in2 = add(P["body|solid"], inn, body),
+      in2 = add(P['body|solid'], inn, body),
       cab = (out.cabin = makeCabin(car, {
         paint: car.c,
-        suit: o.suit || "#c2281d",
+        suit: o.suit || '#c2281d',
       }));
     inn.side = THREE.DoubleSide;
     in2.visible = false;
     body.add(cab.root);
-    out.inside = (on) => {
+    out.inside = on => {
       if (out.isIn === on) return;
       out.isIn = on;
       shell.visible = !on;
@@ -1271,23 +1199,21 @@ export function makeCar(H, id, o = {}) {
       cab.dispose();
     };
   }
-  out.tune = (t) => {
+  out.tune = t => {
     applyTune(mat, car, t);
     out.cabin?.paint(t?.paint || car.c);
     setRims(t?.rim && H.by[t.rim] ? t.rim : rimOf(id));
   };
   out.tune(o.tune);
-  out.setSteer = (a) => {
+  out.setSteer = a => {
     for (const w of out.wheels) if (w.f) w.g.rotation.y = a;
   };
-  out.spin = (d) => {
+  out.spin = d => {
     for (const w of out.wheels) w.sp.rotation.x += d / w.r;
   };
-  out.brake = (k) =>
-    red.color.setRGB(0.24 + k * 0.76, 0.006 + k * 0.022, 0.005 + k * 0.01);
-  out.lamps = (k) =>
-    white.color.setRGB(0.75 + k * 3, 0.8 + k * 3, 0.88 + k * 3);
-  out.fade = (f) => {
+  out.brake = k => red.color.setRGB(0.24 + k * 0.76, 0.006 + k * 0.022, 0.005 + k * 0.01);
+  out.lamps = k => white.color.setRGB(0.75 + k * 3, 0.8 + k * 3, 0.88 + k * 3);
+  out.fade = f => {
     mat.userData.U.fade.value = f;
     for (const x of trim) x.visible = f > 0.8;
   }; // 1 плътна, 0 невидима
@@ -1306,12 +1232,7 @@ export function makeCar(H, id, o = {}) {
 // Освобождава мрежите на коли, които вече не се виждат
 export function dropGeo(H, keep) {
   for (const c of H.cars)
-    if (
-      c.geo &&
-      !keep.some(
-        (k) => c.id === k || c.id === k + ".l" || c.id.startsWith("driver"),
-      )
-    ) {
+    if (c.geo && !keep.some(k => c.id === k || c.id === k + '.l' || c.id.startsWith('driver'))) {
       for (const g of Object.values(c.geo)) g.dispose();
       c.geo = null;
     }
