@@ -121,6 +121,7 @@ export class Play {
       this.me.c.root.add((this.glow = glow()));
     }
     this.racers = this.cars.map(k => k.r);
+    G.snd.revOff?.();
     G.snd.warm(o.car, new Set(this.cars.filter(k => !k.me).map(k => k.r.c.id)));
     this.voices = [];
     this.lineOn(!!o.line);

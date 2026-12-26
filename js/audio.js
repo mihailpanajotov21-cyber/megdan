@@ -37,6 +37,9 @@ export class Sound {
     this.bus = c.createGain(); // двигателите, гумите и вятърът: в пауза млъкват, а бутоните пак щракат
     this.bus.gain.value = this.hushed ? 0 : 1;
     this.bus.connect(m);
+    this.power = c.createGain(); // само двигателите: плъзгачът в „Настройки“
+    this.power.gain.value = this.loud ?? 1;
+    this.power.connect(this.bus);
     const n = c.sampleRate * 2,
       b = (this.noise = c.createBuffer(1, n, c.sampleRate)),
       d = b.getChannelData(0);
@@ -51,6 +54,12 @@ export class Sound {
   setMute(v) {
     this.mute = v;
     if (this.master) this.master.gain.setTargetAtTime(v ? 0 : 0.8, this.ctx.currentTime, 0.05);
+  }
+
+  // Сила на двигателите, от 0 до 1
+  setPower(v) {
+    this.loud = v;
+    this.power?.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
   }
 
   hush(v) {
@@ -126,7 +135,7 @@ export class Sound {
     v.buffer = b;
     g.gain.value = 0.3;
     v.connect(g);
-    g.connect(this.bus);
+    g.connect(this.power);
     return v;
   }
 
@@ -149,8 +158,8 @@ export class Sound {
     if (!far) out.connect(this.street());
     if (pan) {
       vol.connect(pan);
-      pan.connect(this.bus);
-    } else vol.connect(this.bus);
+      pan.connect(this.power);
+    } else vol.connect(this.power);
     const reel = (q, to = lp) => {
       const n = c.createBufferSource(),
         g = c.createGain();
@@ -163,14 +172,14 @@ export class Sound {
       stops.push(n);
       return { r: n.playbackRate, g: g.gain, rpm: q.rpm };
     };
-    const hiss = (type, f, q) => {
-      const n = this.loop(type, f, q, vol);
+    const hiss = (type, f, q, to = vol) => {
+      const n = this.loop(type, f, q, to);
       stops.push(n.s);
       return { f: n.fl.frequency, g: n.g.gain };
     };
-    const ty = hiss('bandpass', 1050, 3.2),
-      wi = hiss('lowpass', 500, 0.4),
-      gv = hiss('bandpass', 240, 0.7),
+    // вятърът и пътят не зависят от плъзгача за двигателя; при чуждите коли не се чуват
+    const wi = far ? null : hiss('lowpass', 500, 0.4, this.bus),
+      gv = far ? null : hiss('bandpass', 240, 0.7, this.bus),
       tu = s.turbo && !far ? hiss('bandpass', 4000, 1.4) : null,
       ar = far ? null : hiss('bandpass', 900, 0.5); // въздухът, който нахлува с „Турбо“
     let dead = false,
@@ -178,7 +187,8 @@ export class Sound {
       X = null,
       on = [],
       off = [],
-      je = null;
+      je = null,
+      ty = null; // гумите, от запис
     this.motor(id)
       .then(m => {
         if (dead) return;
@@ -192,6 +202,7 @@ export class Sound {
         .then(m => {
           if (dead) return;
           X = m;
+          ty = reel(m.tire[0], this.bus);
           if (s.jet && m.jet) je = reel(m.jet[0], vol);
         })
         .catch(() => {});
@@ -231,6 +242,9 @@ export class Sound {
       spool = 0,
       idle = 1, // от колко време газта е пусната
       cut = false, // сменя ли предавка
+      gear = 0,
+      blip = 0, // още колко време форсира при сваляне на предавка
+      busy = 0, // докога са насрочени гърмежите
       hot = 0, // колко силно се е въртял, преди да я пусне
       wob = 0;
     return {
@@ -241,6 +255,19 @@ export class Sound {
           T = 0.03,
           to = (p, y, k = T) => p.setTargetAtTime(y, t, k);
         last = t;
+        // сваляне на предавка: двигателят форсира и ауспухът гърми на откос
+        if (!far && x.gear) {
+          if (x.gear < gear && rpm > 0.3) {
+            blip = 0.16;
+            const n = (thr > 0.5 ? 2 : 4) + Math.floor(Math.random() * 3);
+            let a = Math.max(t + 0.05, Math.min(busy, t + 0.25));
+            for (let i = 0; i < n; i++, a += 0.045 + Math.random() * 0.11) thump(a, (0.95 - 0.09 * i) * (0.65 + Math.random() * 0.35) * s.vol, 0.62 + Math.random() * 0.5);
+            busy = a;
+          }
+          gear = x.gear;
+        }
+        blip = Math.max(0, blip - dt);
+        if (blip) thr = Math.max(thr, 0.95);
         load += (thr - load) * Math.min(1, dt * (thr > load ? 20 : 12));
         wob += ((Math.random() - 0.5) * 0.05 - wob) * Math.min(1, dt * 7); // никой двигател не стои на съвсем равни обороти
         rpm = Math.max(0, Math.min(1.1, rpm));
@@ -272,7 +299,7 @@ export class Sound {
           const now = x.shift > 0;
           if (now && !cut && rpm > 0.45) thump(t + 0.01, 0.5 * s.vol, 0.75 + Math.random() * 0.4);
           cut = now;
-          if (thr > 0.4) {
+          if (thr > 0.4 && !blip) {
             idle = 0;
             hot = rpm;
           } else {
@@ -297,11 +324,16 @@ export class Sound {
           to(je.r, 0.7 + 0.75 * k, 0.1);
           to(je.g, (0.04 + 0.34 * k) * (0.5 + 0.5 * load) + (x.burn ? 0.22 : 0), 0.08);
         }
-        to(ty.g, Math.min(0.2, slip * 0.2), 0.05);
-        to(ty.f, 900 + v * 6, 0.1);
-        to(wi.g, Math.min(0.13, v * v * 0.0000185), 0.1);
-        to(wi.f, 300 + v * 11, 0.1);
-        to(gv.g, off2 ? Math.min(0.3, v * 0.012) : 0, 0.05);
+        if (ty) {
+          const k = off2 ? 0 : Math.min(1, slip * 1.1);
+          to(ty.g, k * k * 0.42 * Math.min(1, v / 8), 0.05);
+          to(ty.r, 0.86 + Math.min(0.3, v * 0.0045) + wob, 0.08);
+        }
+        if (wi) {
+          to(wi.g, Math.min(0.13, v * v * 0.0000185), 0.1);
+          to(wi.f, 300 + v * 11, 0.1);
+          to(gv.g, off2 ? Math.min(0.3, v * 0.012) : 0, 0.05);
+        }
         to(vol.gain, vl, 0.08);
         if (pan) to(pan.pan, pn, 0.08);
       },
@@ -310,6 +342,7 @@ export class Sound {
         dead = true;
         vol.gain.setTargetAtTime(0, c.currentTime, 0.08);
         out.gain.setTargetAtTime(0, c.currentTime, 0.08);
+        for (const n of [wi?.g, gv?.g, ty?.g]) n?.setTargetAtTime(0, c.currentTime, 0.05);
         setTimeout(() => {
           for (const n of stops) n.stop();
           vol.disconnect();
@@ -317,6 +350,30 @@ export class Sound {
           pan?.disconnect();
         }, 500);
       },
+    };
+  }
+
+  // Едно форсиране: в гаража, като избереш кола
+  rev(id) {
+    this.revOff?.();
+    if (!this.on || !this.ctx) return;
+    const e = this.engine(id),
+      t0 = performance.now(),
+      // [секунда, обороти, газ]
+      path = [[0, 0.12, 0.2], [0.25, 0.14, 0.3], [0.32, 0.2, 1], [0.75, 0.88, 1], [0.95, 0.94, 1], [1, 0.9, 0], [1.75, 0.3, 0], [2.3, 0.13, 0.1]];
+    const h = setInterval(() => {
+      const t = (performance.now() - t0) / 1000,
+        i = path.findIndex(q => q[0] > t);
+      if (i < 1) return this.revOff?.();
+      const a = path[i - 1],
+        b = path[i],
+        k = (t - a[0]) / (b[0] - a[0]);
+      e.set(a[1] + (b[1] - a[1]) * k, a[2], 0, 0, false, 0.8);
+    }, 16);
+    this.revOff = () => {
+      clearInterval(h);
+      e.stop();
+      this.revOff = null;
     };
   }
 

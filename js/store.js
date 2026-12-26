@@ -25,6 +25,7 @@ const fresh = () => ({
   opt: {
     steer: 'arrows',
     mute: false,
+    eng: 1,
     q: 'auto',
     mode: 'laps',
     stage: { laps: 'yazovira', race: 'predela', traffic: 'magistralata', drift: 'lunapark', cup: 'bronze', top: 'yazovira' },

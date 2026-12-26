@@ -130,6 +130,7 @@ const input = new Input($('r-pads'), map, save.opt),
   snd = new Sound(),
   hud = new Hud(input);
 snd.mute = save.opt.mute;
+snd.loud = save.opt.eng ?? 1;
 
 function size() {
   const iw = innerWidth,
@@ -953,6 +954,25 @@ function settings() {
       ),
     ),
   );
+  const vol = el('input');
+  vol.type = 'range';
+  vol.min = 0;
+  vol.max = 100;
+  vol.step = 5;
+  vol.value = Math.round((o.eng ?? 1) * 100);
+  vol.setAttribute('aria-label', t('Двигател'));
+  const pc = el('b', 'pc', vol.value + '%');
+  vol.oninput = () => {
+    pc.textContent = vol.value + '%';
+    snd.setPower(vol.value / 100);
+  };
+  vol.onchange = () => {
+    put('eng', vol.value / 100);
+    if (!play) snd.rev(save.car);
+  };
+  const vb = el('div', 'vol');
+  vb.append(vol, pc);
+  rows.push(row(t('Двигател'), t('Колко силно реват колите.'), vb));
   if (navigator.vibrate && coarse)
     rows.push(
       row(
@@ -1885,7 +1905,7 @@ function draw(dt, now) {
   } else {
     const rem = parseFloat(document.documentElement.style.fontSize),
       where = mode === 'garage' ? -12.5 * rem : mode === 'home' ? W * 0.265 : 0;
-    plaza.frame(dt, W, H, where, calm, now, mode === 'garage' ? 'garage' : 'home');
+    plaza.frame(dt, W, H, where, calm || (mode === 'garage' && gui.tab !== 'cars'), now, mode === 'garage' ? 'garage' : 'home'); // докато я нагласяш, колата стои на място
   }
 }
 function loop(now) {
