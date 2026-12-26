@@ -329,8 +329,8 @@ export class Racer {
           if (Math.abs(e) < 0.8) w += clamp(-e * (3.6 + 2.6 * q) + this.k * V * 0.5, -lim * (0.55 + 0.3 * q), lim * (0.55 + 0.3 * q));
         } else if (e * s > 0) w *= 1 - clamp((Math.abs(e) - clamp(26 / V, 0.38, 1.2)) / 0.3, 0, 0.85); // не я пуска напреки на пътя
       }
-      const hard = o.hands ? 0 : clamp(((Math.abs(this.k) * V * V) / lat - 0.66) / 0.25, 0, 1); // съперниците поднасят задницата в острите завои
-      this.steerRate(w, dt, this.steer * (0.05 + 0.27 * hard), o.hands);
+      const hard = o.hands ? 0 : clamp(((Math.abs(this.k) * V * V) / lat - 0.5) / 0.3, 0, 1); // съперниците дрифтят в острите завои: задницата излиза и гумите пушат
+      this.steerRate(w, dt, this.steer * (0.05 + 0.27 * hard) + Math.sign(this.k) * 0.2 * hard * (V > 14 ? 1 : 0), o.hands);
     }
     this.vel();
     this.x += this.vx * dt;

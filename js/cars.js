@@ -351,22 +351,86 @@ export function rivalsFor(id, n, ready = () => true) {
 // Къде застават номерът и стикерът: врата [z, y, половин ширина], покрив или капак [z, половин ширина], калник [z, y, половин ширина]
 // (най-големите чисти места с боя, смята ги test/place.py)
 const PLACE = {
-  vihren: { door: [0.13, 0.5, 0.27], top: [0.98, 0.33], fen: [-0.43, 0.44, 0.24] },
-  krivets: { door: [0.0, 0.51, 0.27], top: [-0.09, 0.32], fen: [-0.73, 0.59, 0.24] },
-  petrohan: { door: [0.01, 0.65, 0.27], top: [-0.65, 0.33], fen: [-0.73, 0.68, 0.24] },
-  donka: { door: [0.0, 0.45, 0.24], top: [-1.55, 0.33], fen: [0.53, 0.42, 0.24] },
-  trakia: { door: [0.01, 0.49, 0.27], top: [-0.45, 0.3], fen: [-0.83, 0.6, 0.24] },
-  sharkolia: { door: [0.0, 0.63, 0.27], top: [-0.54, 0.29], fen: [-0.62, 0.45, 0.24] },
-  glarus: { door: [0.0, 0.5, 0.27], top: [-0.93, 0.33], fen: [0.56, 0.42, 0.24] },
-  tenekiata: { door: [0.0, 0.41, 0.27], top: [-0.21, 0.33], fen: [-0.81, 0.38, 0.24] },
-  tok: { door: [0.0, 0.57, 0.27], top: [-1.87, 0.33], fen: [-0.86, 0.57, 0.24] },
-  smyana: { door: [0.1, 0.5, 0.22], top: [-1.44, 0.33], fen: [-0.4, 0.5, 0.21] },
-  sokol: { door: [0.05, 0.53, 0.27], top: [-0.21, 0.33], fen: [0.61, 0.53, 0.24] },
-  brasnach: { door: [0.02, 0.53, 0.21], top: [-0.26, 0.33], fen: [-1.87, 0.72, 0.24] },
-  zmey: { door: [0.0, 0.55, 0.26], top: [-0.65, 0.33], fen: [-1.91, 0.69, 0.24] },
-  hala: { door: [0.35, 0.48, 0.23], top: [-0.17, 0.33], fen: [-1.9, 0.66, 0.23] },
-  musala: { door: [0.11, 0.52, 0.27], top: [-0.18, 0.33], fen: [-2.01, 0.68, 0.24] },
-  overkill: { door: [0.2, 0.47, 0.17], top: [-0.2, 0.33], fen: [-1.95, 0.67, 0.23] },
+  vihren: {
+    door: [0.13, 0.5, 0.27],
+    top: [0.98, 0.33],
+    fen: [-0.43, 0.44, 0.24],
+  },
+  krivets: {
+    door: [0.0, 0.51, 0.27],
+    top: [-0.09, 0.32],
+    fen: [-0.73, 0.59, 0.24],
+  },
+  petrohan: {
+    door: [0.01, 0.65, 0.27],
+    top: [-0.65, 0.33],
+    fen: [-0.73, 0.68, 0.24],
+  },
+  donka: {
+    door: [0.0, 0.45, 0.24],
+    top: [-1.55, 0.33],
+    fen: [0.53, 0.42, 0.24],
+  },
+  trakia: {
+    door: [0.01, 0.49, 0.27],
+    top: [-0.45, 0.3],
+    fen: [-0.83, 0.6, 0.24],
+  },
+  sharkolia: {
+    door: [0.0, 0.63, 0.27],
+    top: [-0.54, 0.29],
+    fen: [-0.62, 0.45, 0.24],
+  },
+  glarus: {
+    door: [0.0, 0.5, 0.27],
+    top: [-0.93, 0.33],
+    fen: [0.56, 0.42, 0.24],
+  },
+  tenekiata: {
+    door: [0.0, 0.41, 0.27],
+    top: [-0.21, 0.33],
+    fen: [-0.81, 0.38, 0.24],
+  },
+  tok: {
+    door: [0.0, 0.57, 0.27],
+    top: [-1.87, 0.33],
+    fen: [-0.86, 0.57, 0.24],
+  },
+  smyana: {
+    door: [0.1, 0.5, 0.22],
+    top: [-1.44, 0.33],
+    fen: [-0.4, 0.5, 0.21],
+  },
+  sokol: {
+    door: [0.05, 0.53, 0.27],
+    top: [-0.21, 0.33],
+    fen: [0.61, 0.53, 0.24],
+  },
+  brasnach: {
+    door: [0.02, 0.53, 0.21],
+    top: [-0.26, 0.33],
+    fen: [-1.87, 0.72, 0.24],
+  },
+  zmey: {
+    door: [0.0, 0.55, 0.26],
+    top: [-0.65, 0.33],
+    fen: [-1.91, 0.69, 0.24],
+  },
+  hala: {
+    door: [0.35, 0.48, 0.23],
+    top: [-0.17, 0.33],
+    fen: [-1.9, 0.66, 0.23],
+  },
+  musala: {
+    door: [0.11, 0.52, 0.27],
+    top: [-0.18, 0.33],
+    fen: [-2.01, 0.68, 0.24],
+  },
+  overkill: {
+    door: [0.2, 0.47, 0.17],
+    top: [-0.2, 0.33],
+    fen: [-1.95, 0.67, 0.23],
+  },
 };
 
 // Материали от модела: цвят, метал, грапавост, лак, вид (1 боя, 2 втора боя, 3 джанта, 4 костюм, 5 каска, 6 спирачка, 7 гола ламарина, 8 отразителни ленти, 9 подложка под боята, 10 седалки и табло, които се крият, когато се гледа отвътре)
@@ -574,7 +638,21 @@ function decode(H, c) {
             ? 'white'
             : 'solid';
     const side = m.o.startsWith('wheel') || m.o.startsWith('hub');
-    (N[m.o + '|' + kind] ||= []).push({ n, X, Y, Z, u, v, ao, ic, t: T[m.m] || T.satin, lens: m.m === 'lens', mir: m.r && !side, m, q });
+    (N[m.o + '|' + kind] ||= []).push({
+      n,
+      X,
+      Y,
+      Z,
+      u,
+      v,
+      ao,
+      ic,
+      t: T[m.m] || T.satin,
+      lens: m.m === 'lens',
+      mir: m.r && !side,
+      m,
+      q,
+    });
   }
   return N;
 }
@@ -675,7 +753,9 @@ export const STICKERS = [
 ];
 
 const FONT = 'SofiaX,"Arial Narrow",sans-serif';
-export function drawSticker(x, id, s, c1 = '#fff', c2 = '#d3261c') {
+// own: свой цвят от гаража вместо фабричните на стикера
+export function drawSticker(x, id, s, c1 = '#fff', c2 = '#d3261c', own) {
+  if (own) c1 = own;
   // рисува в квадрат s на s
   x.save();
   x.scale(s / 100, s / 100);
@@ -692,7 +772,7 @@ export function drawSticker(x, id, s, c1 = '#fff', c2 = '#d3261c') {
       x.stroke();
     }
   } else if (id === 2) {
-    x.fillStyle = '#ffd23e';
+    x.fillStyle = own || '#ffd23e';
     x.strokeStyle = '#1b2436';
     x.lineWidth = 5;
     x.beginPath();
@@ -714,7 +794,7 @@ export function drawSticker(x, id, s, c1 = '#fff', c2 = '#d3261c') {
       ['#f08a1c', 0.7],
       ['#ffd23e', 0.42],
     ]) {
-      x.fillStyle = c;
+      x.fillStyle = own ? '#' + new THREE.Color(own).lerp(new THREE.Color('#ffffff'), (1 - k) * 0.9).getHexString() : c; // свой цвят, по-светъл към средата
       x.save();
       x.translate(50, 94);
       x.scale(k, k);
@@ -783,7 +863,7 @@ function decalTexture(t) {
       x.arc(128, 128, 122, 0, 7);
       x.fill();
     }
-    x.fillStyle = t.plate === 1 || t.plate === undefined ? '#14161c' : '#fbf5f1';
+    x.fillStyle = t.numC || (t.plate === 1 || t.plate === undefined ? '#14161c' : '#fbf5f1');
     x.textAlign = 'center';
     x.font = `italic 900 ${String(t.num).length > 1 ? 186 : 216}px ${FONT}`;
     if (t.plate === 0) {
@@ -797,7 +877,7 @@ function decalTexture(t) {
   if (t.stk) {
     x.save();
     x.translate(256 + 6, 6);
-    drawSticker(x, t.stk, 244);
+    drawSticker(x, t.stk, 244, undefined, undefined, t.stkC);
     x.restore();
   }
   const q = new THREE.CanvasTexture(c);
@@ -829,12 +909,21 @@ export function carMaterial(car, o = {}, same) {
     dB: { value: new THREE.Vector2(...pl.top) },
     dC: { value: new THREE.Vector3(...pl.fen) },
   };
-  const m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', metalness: 1, roughness: 1, clearcoat: 1, clearcoatRoughness: 0.03 }),
+  const m = new THREE.MeshPhysicalMaterial({
+      color: '#ffffff',
+      metalness: 1,
+      roughness: 1,
+      clearcoat: 1,
+      clearcoatRoughness: 0.03,
+    }),
     cut = o.cut || [9, 9, 9, 9, 9, 9];
   m.userData.U = U;
   // fade под 1: през колата се минава, затова става на ситни точки. Спирачният апарат свети малко в своя цвят
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U, { cLo: { value: new THREE.Vector3(...cut.slice(0, 3)) }, cHi: { value: new THREE.Vector3(...cut.slice(3)) } });
+    Object.assign(s.uniforms, U, {
+      cLo: { value: new THREE.Vector3(...cut.slice(0, 3)) },
+      cHi: { value: new THREE.Vector3(...cut.slice(3)) },
+    });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 cr, mr; varying vec4 vC, vM; varying vec3 vOP, vON;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvC=vec4(cr.rgb/255.0,cr.a>8.5?0.0:cr.a); vM=mr; vOP=position; vON=normal;')
@@ -892,8 +981,11 @@ export function carMaterial(car, o = {}, same) {
         #endif`,
       )
       .replace('#include <roughnessmap_fragment>', 'bool isP=(kd>.5&&kd<1.5)||(kd>6.5&&kd<7.5&&tin>.5); float roughnessFactor=inn?.95:isP?pm.y:vM.y;')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=inn?0.0:isP?pm.x:vM.x;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(kd>5.5&&kd<6.5) totalEmissiveRadiance+=p6*.42;\n')
+      .replace('#include <metalnessmap_fragment>', 'bool isR=kd>2.5&&kd<3.5; float metalnessFactor=inn?0.0:isP?pm.x:isR?vM.x*.4:vM.x;')
+      .replace(
+        '#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\nif(kd>5.5&&kd<6.5) totalEmissiveRadiance+=p6*.42;\nif(isR) totalEmissiveRadiance+=pr*.09;\n',
+      )
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=inn?0.0:isP?vM.z*pm.z:vM.z;')
       // тонирането избледнява светлите цветове, затова наситеността им се връща накрая
       .replace(
@@ -905,7 +997,7 @@ export function carMaterial(car, o = {}, same) {
         'float aoV=vM.w*vM.w; reflectedLight.indirectDiffuse*=aoV; clearcoatSpecularIndirect*=smoothstep(0.0,.55,aoV+.02); { float dv=saturate(dot(geometryNormal,geometryViewDir)); reflectedLight.indirectSpecular*=computeSpecularOcclusion(dv,aoV,material.roughness); }',
       );
   };
-  m.customProgramCacheKey = () => 'uber9';
+  m.customProgramCacheKey = () => 'uber10';
   return m;
 }
 
@@ -940,11 +1032,20 @@ export function applyTune(mat, car, t) {
   U.str.value = t?.str || 0;
   const num = t?.num ?? -1,
     stk = t?.stk || 0,
-    key = num + '/' + (t?.plate ?? 1) + '/' + stk;
+    key = [num, t?.plate ?? 1, stk, t?.numC, t?.stkC].join('/');
   if (key !== mat.userData.key) {
     mat.userData.key = key;
     U.dec.value?.dispose();
-    U.dec.value = num >= 0 || stk ? decalTexture({ num, plate: t.plate ?? 1, stk }) : null;
+    U.dec.value =
+      num >= 0 || stk
+        ? decalTexture({
+            num,
+            plate: t.plate ?? 1,
+            stk,
+            numC: t.numC,
+            stkC: t.stkC,
+          })
+        : null;
     U.dOn.value.set(num >= 0 ? 1 : 0, stk ? 1 : 0);
   }
 }
@@ -1035,7 +1136,10 @@ export function makeCar(H, id, o = {}) {
     root = new THREE.Group(),
     body = new THREE.Group();
   root.add(body);
-  const red = new THREE.MeshBasicMaterial({ color: '#7a0b0b', toneMapped: false }), // стоповете остават червени и нощем
+  const red = new THREE.MeshBasicMaterial({
+      color: '#7a0b0b',
+      toneMapped: false,
+    }), // стоповете остават червени и нощем
     white = new THREE.MeshBasicMaterial({ color: '#cfd8e2' });
   // мрежите се правят веднъж на модел и се пазят
   const parts = cid => {
@@ -1089,7 +1193,10 @@ export function makeCar(H, id, o = {}) {
     // същата обвивка, но видима и отвътре, плюс таблото; шофьорът се скрива
     const inn = carMaterial(car, { ...o, cut: cutOf(id) }, mat.userData.U),
       in2 = add(P['body|solid'], inn, body),
-      cab = (out.cabin = makeCabin(car, { paint: car.c, suit: o.suit || '#c2281d' }));
+      cab = (out.cabin = makeCabin(car, {
+        paint: car.c,
+        suit: o.suit || '#c2281d',
+      }));
     inn.side = THREE.DoubleSide;
     in2.visible = false;
     body.add(cab.root);

@@ -304,7 +304,9 @@ export const CUPS = [
 const RIV = 7,
   PACE = [1, 0.985, 0.97, 0.92, 0.86, 0.8, 0.74]; // трима силни, които се гонят трудно, и четирима, които всеки може да мине
 export const cupOf = id => CUPS.find(c => c.id === id) || CUPS[0];
-export const cupPrize = (c, place) => [c.prize, c.prize / 2, c.prize / 4][place - 1] || 0;
+// Всяко място в крайното класиране носи монети
+const CUPSHARE = [1, 0.5, 0.25, 0.15, 0.1, 0.07, 0.05, 0.03];
+export const cupPrize = (c, place) => Math.round((c.prize * (CUPSHARE[place - 1] || 0)) / 5) * 5;
 // Започнатата купа: i кое трасе е наред, pts точки (0 си ти, после съперниците), who кои са, pace колко е бърз всеки
 export function cupRun(id, fresh) {
   let q = save.cup[id];

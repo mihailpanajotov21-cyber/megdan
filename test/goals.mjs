@@ -87,7 +87,7 @@ for (const c of G.CUPS) {
       must(s.end === (i === 3) && s.table.reduce((a, r) => a + r.p, 0) === 39 * (i + 1), 'точки');
       if (!s.end) { save.cup = JSON.parse(JSON.stringify(save.cup)); q = G.cupRun(c.id, true); must(q.i === i + 1, 'продължаване'); }
     }
-    must(!save.cup[c.id] && s.coins === ([1, .5, .25][s.place - 1] || 0) * c.prize, 'награда ' + s.coins + ' за ' + s.place);
+    must(!save.cup[c.id] && s.coins > 0 && s.coins === G.cupPrize(c, s.place) && G.cupPrize(c, 1) === c.prize && G.cupPrize(c, 2) === c.prize / 2, 'награда ' + s.coins + ' за ' + s.place);
     t[s.place] = (t[s.place] || 0) + 1;
   }
   must(save.cups[c.id] === 1, 'най-добро място');

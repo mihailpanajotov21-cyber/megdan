@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Racer, DT, clamp, wrapA, gapS, things, drafts } from './race.js';
 import { drive, rubber } from './ai.js';
-import { makeCar, carOf, CARS, rivalsFor, bossCar, at } from './cars.js';
+import { makeCar, carOf, CARS, rivalsFor, bossCar, tame } from './cars.js';
 import { STEP } from './track.js';
 import { shade, beam, glow, tag, makeDust, makeSkid } from './fx.js';
 import { Spirit, Tape } from './spirit.js';

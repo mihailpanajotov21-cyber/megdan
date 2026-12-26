@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { loadFleet, CARS, carOf, rimOf, kmh, dropGeo } from './cars.js';
 import { STAGES, makePath } from './track.js';
 import { buildStage } from './stage.js';
-import { Play, VIEWS, PER_RIVAL, soloPay } from './play.js';
+import { Play, VIEWS, PER_RIVAL, soloPay, PRIZE } from './play.js';
 import { readGhost, keepGhost } from './spirit.js';
 import { RECS, HOUSE, top as fastest, beat, house } from './records.js';
 import { Hud, clock, outline } from './hud.js';
@@ -26,6 +26,7 @@ import {
   WEEK,
   DAY_COINS,
   CUPS,
+  cupPrize,
   cupOf,
   cupRun,
   cupScore,
@@ -527,6 +528,11 @@ function jobList(live) {
   return box;
 }
 // Купа: четирите трасета, наградата и докъде си стигнал
+// Най-много, което още може да донесе избраният трофей: наградата и по 500 за всяко оставащо състезание
+const cupMost = () => {
+  const c = cupOf(save.opt.stage.cup);
+  return cupPrize(c, 1) + PRIZE[0] * (c.st.length - (cupRun(c.id)?.i || 0));
+};
 function cupCard(c) {
   const b = el('button', 'trk cup ' + c.id),
     m = el('div', 'four'),
@@ -546,8 +552,13 @@ function cupCard(c) {
     g.append(p);
     m.append(g);
   }
-  const win = el('em');
-  win.append(el('i', 'coin'), t('{0} за първо място', money(c.prize)));
+  // колко носи всяко място
+  const win = el('em', 'pays');
+  for (let k = 1; k < 4; k++) {
+    const s = el('span', '', k + '. ');
+    s.append(el('i', 'coin'), money(cupPrize(c, k)));
+    win.append(s);
+  }
   tx.append(
     el('b', '', t(c.name)),
     el(
@@ -556,6 +567,7 @@ function cupCard(c) {
       t('Съперниците карат коли до {0} км/ч.', Math.max(...c.cars.map(id => kmh(carOf(id))))).replace(/ (..)\/(.)\.$/, '\u00a0$1/\u2060$2.'),
     ),
     win,
+    el('em', 'st', t('От 4. до 8. място: от {0} до {1}', money(cupPrize(c, 4)), money(cupPrize(c, 8)))),
     el(
       'em',
       'st',
@@ -645,7 +657,7 @@ function solo(keep) {
   $('s-riv').querySelector('b').textContent = o.riv;
   // Какво се печели: на бутона за тръгване, под всяка трудност и за всеки съперник
   $('s-riv').querySelector('em').replaceChildren(el('i', 'coin'), t('+{0} за всеки', PER_RIVAL[o.lvl]));
-  const most = buy ? 0 : race ? soloPay(o.lvl, o.riv) : o.mode === 'drift' ? SLIDE_CAP - slideDay() : 0;
+  const most = buy ? 0 : race ? soloPay(o.lvl, o.riv) : o.mode === 'drift' ? SLIDE_CAP - slideDay() : o.mode === 'cup' ? cupMost() : 0;
   $('s-go').lastChild.replaceChildren(...(most > 0 ? [el('i', 'coin'), race && !o.riv ? money(most) : t('до {0}', money(most))] : []));
   $('s-lvl')
     .querySelector('.seg')
@@ -1790,7 +1802,9 @@ function result() {
       box.classList.toggle('win', s.end && s.place === 1);
       s.table.forEach((x, i) => {
         const n = el('li', 'pts' + (x.k ? '' : ' me'));
-        n.append(el('span', '', i + 1), el('span', '', nm(x.k)), el('small', '', '+' + x.won), el('span', '', x.p));
+        const gain = el('small', '', s.end ? money(cupPrize(s.c, i + 1)) : '+' + x.won); // накрая: колко носи мястото
+        if (s.end) gain.prepend(el('i', 'coin'));
+        n.append(el('span', '', i + 1), el('span', '', nm(x.k)), gain, el('span', '', x.p));
         l.append(n);
       });
       C.end = s.end;

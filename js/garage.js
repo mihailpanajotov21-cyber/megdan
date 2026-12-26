@@ -4,6 +4,8 @@ import { makeWorld } from './world.js';
 import { CARS, carOf, rimOf, kmh, makeCar, dropGeo, FINS, RKFIN, STRIPES, STICKERS, drawSticker } from './cars.js';
 import { shade } from './fx.js';
 import { clamp, stopFrom } from './race.js';
+import { unlocked } from './ranked.js';
+import { RANKS } from '../server/rank.js';
 import { t } from './lang.js';
 import { save, store, admin, TRACKS, money, can, pay, owns, own, tuneOf, upOf } from './store.js';
 
@@ -21,7 +23,11 @@ export class Plaza {
     this.R = R;
     this.fleet = fleet;
     this.bake = () => Wd.bakeEnv();
-    const Wd = makeWorld(R, { envSize: 256, sun: [-0.7, 0.3, 0.62], peak: [0.2, -0.97] }),
+    const Wd = makeWorld(R, {
+        envSize: 256,
+        sun: [-0.7, 0.3, 0.62],
+        peak: [0.2, -0.97],
+      }),
       s = (this.scene = Wd.scene);
     Wd.key.castShadow = false;
     Wd.bakeEnv();
@@ -94,7 +100,12 @@ export class Plaza {
     }
     dropGeo(this.fleet, [id, tune?.rim || rimOf(id), save.car, tuneOf(save.car).rim || rimOf(save.car)]);
     this.id = id;
-    this.car = makeCar(this.fleet, id, { tune, suit: '#c2281d', helmet: '#fbf5f1', driver: false });
+    this.car = makeCar(this.fleet, id, {
+      tune,
+      suit: '#c2281d',
+      helmet: '#fbf5f1',
+      driver: false,
+    });
     this.car.setSteer(0.32);
     this.car.lamps(0.3);
     shade(this.fleet, this.car, id, 0);
@@ -127,7 +138,10 @@ export class Plaza {
   rims() {
     if (this.thumbs) return this.thumbs;
     const n = 112,
-      rt = new THREE.WebGLRenderTarget(n, n, { samples: 4, colorSpace: THREE.SRGBColorSpace }),
+      rt = new THREE.WebGLRenderTarget(n, n, {
+        samples: 4,
+        colorSpace: THREE.SRGBColorSpace,
+      }),
       s = new THREE.Scene(),
       c = new THREE.PerspectiveCamera(24, 1, 0.1, 20),
       px = new Uint8Array(n * n * 4),
@@ -201,8 +215,11 @@ const PAINTS = [
   '#7a3a10',
   '#b4002c',
 ];
-const RIMC = ['#c9ccd1', '#8d8a88', '#2b2d31', '#101114', '#efeee8', '#c9a24a', '#a35f2c', '#d3261c', '#2467d6', '#3f8f57', '#e9b13a', '#5b3a8c'];
-const CALC = ['#c2281d', '#e9b13a', '#2467d6', '#3f8f57', '#e4702a', '#fbf5f1', '#16181d', '#c2578f'];
+const RIMC = [
+  ...['#ffffff', '#d5dae0', '#8d949c', '#4a4f57', '#16181d', '#ffd45c', '#d99a0c', '#c0703a'], // метални
+  ...['#ff1f2d', '#ff6a00', '#f2e500', '#35d94a', '#00d0c0', '#2f86ff', '#8a3dff', '#ff3fa4'], // цветни
+];
+const CALC = ['#c2281d', '#ffb400', '#0a5cff', '#00a83c', '#ff6a00', '#fbf5f1', '#16181d', '#ff2f92', '#f2e500', '#00a096', '#6a1fd6', '#a9b0b8'];
 const RIMN = {
   vihren: 'Перка',
   krivets: 'Вилица',
@@ -221,7 +238,17 @@ const RIMN = {
   musala: 'Върхове',
   overkill: 'Ghost',
 };
-const PRICE = { paint: 100, rim: 500, rimC: 80, cal: 60, strC: 60, num: 100, part: [1600, 3200, 5200] };
+const PRICE = {
+  paint: 100,
+  rim: 500,
+  rimC: 80,
+  cal: 60,
+  strC: 60,
+  numC: 60,
+  stkC: 60,
+  num: 100,
+  part: [1600, 3200, 5200],
+};
 // Частите струват повече при по-скъпите коли: безплатните плащат основната цена, най-скъпата три пъти по толкова
 const partOf = (id, step) => Math.round((PRICE.part[step] * (1 + carOf(id).price / 50000)) / 50) * 50;
 const PART = {
@@ -320,6 +347,8 @@ export class GarageUI {
     }
     if (d.str && d.strC && d.strC !== b.strC) add(t('Цвят на лентите'), PRICE.strC);
     if ((d.num ?? -1) >= 0 && !owns(id, 'num')) add(t('Номер'), PRICE.num, 'num');
+    if ((d.num ?? -1) >= 0 && d.numC && d.numC !== b.numC) add(t('Цвят на номера'), PRICE.numC);
+    if (d.stk && d.stkC && d.stkC !== b.stkC) add(t('Цвят на стикера'), PRICE.stkC);
     if (d.stk && d.stk !== b.stk && !owns(id, 'stk' + d.stk)) {
       const f = STICKERS.find(f => f.id === d.stk);
       add(t('Стикер {0}', t(f.name)), f.price, 'stk' + d.stk);
@@ -397,6 +426,17 @@ export class GarageUI {
   }
 
   // Три плъзгача за произволен цвят
+  // „Или свой цвят“ за всичко, което се боядисва; k: кое от вида на колата
+  mix(k, from) {
+    return [
+      el('p', 'lbl', t('Или свой цвят')),
+      this.mixer(this.d[k] || from, v => {
+        this.d[k] = v;
+        this.P.show(this.id, this.d);
+        this.foot();
+      }),
+    ];
+  }
   mixer(hex, fn) {
     const c = new THREE.Color(hex),
       h = c.getHSL({}, THREE.SRGBColorSpace),
@@ -407,7 +447,7 @@ export class GarageUI {
     const css = (a, s, l) => `hsl(${Math.round(a * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`;
     const paint = () =>
       rows.forEach(([e, k]) => {
-        e.style.setProperty('--p', k === 'l' ? (h.l - 0.04) / 0.9 : h[k]);
+        e.style.setProperty('--p', k === 'l' ? clamp((h.l - 0.04) / 0.9, 0, 1) : h[k]);
         e.style.setProperty(
           '--g',
           k === 'h'
@@ -563,7 +603,11 @@ export class GarageUI {
       }
       L.push(
         this.opts(
-          FINS.map(f => ({ id: f.id, name: t(f.name), sub: got('fin' + f.id, f.price) })),
+          FINS.map(f => ({
+            id: f.id,
+            name: t(f.name),
+            sub: got('fin' + f.id, f.price),
+          })),
           d.paint ? d.fin || 'gloss' : null,
           v => {
             if (!d.paint || String(d.fin).startsWith('rk')) d.paint = c.c;
@@ -617,7 +661,12 @@ export class GarageUI {
             const pic = el('img');
             pic.src = th[k.id];
             pic.alt = '';
-            return { id: k.id, name: t(RIMN[k.id]), sub: k.id === rimOf(id) ? t('нейните') : got('rim' + k.id, PRICE.rim), pic };
+            return {
+              id: k.id,
+              name: t(RIMN[k.id]),
+              sub: k.id === rimOf(id) ? t('нейните') : got('rim' + k.id, PRICE.rim),
+              pic,
+            };
           }),
           d.rim || rimOf(id),
           v => this.set('rim', v === rimOf(id) ? undefined : v),
@@ -626,17 +675,23 @@ export class GarageUI {
       L.push(
         el('p', 'lbl', t('Цвят')),
         this.swatches(RIMC, d.rimC, v => this.set('rimC', v), c.rim),
+        ...this.mix('rimC', c.rim),
       );
     } else if (this.tab === 'cal') {
       L.push(this.partRow('b', u));
       L.push(
         el('p', 'lbl', t('Цвят на спирачките зад джантите')),
         this.swatches(CALC, d.cal || CALC[0], v => this.set('cal', v === CALC[0] ? undefined : v)),
+        ...this.mix('cal', CALC[0]),
       );
     } else if (this.tab === 'str') {
       L.push(
         this.opts(
-          STRIPES.map(s => ({ id: s.id, name: t(s.name), sub: s.id ? got('str' + s.id, s.price) : ' ' })),
+          STRIPES.map(s => ({
+            id: s.id,
+            name: t(s.name),
+            sub: s.id ? got('str' + s.id, s.price) : ' ',
+          })),
           d.str || 0,
           v => this.set('str', v),
         ),
@@ -647,6 +702,7 @@ export class GarageUI {
           this.swatches(['#fbf5f1', ...PAINTS.filter(p => p !== '#fbf5f1')], d.strC || '#fbf5f1', v =>
             this.set('strC', v === '#fbf5f1' ? undefined : v),
           ),
+          ...this.mix('strC', '#fbf5f1'),
         );
     } else if (this.tab === 'num') {
       const n = d.num ?? -1,
@@ -685,19 +741,37 @@ export class GarageUI {
           },
         ),
       );
+      if (n >= 0)
+        L.push(
+          el('p', 'lbl', t('Цвят на номера')),
+          this.swatches(PAINTS, d.numC, v => this.set('numC', v), (d.plate ?? 1) === 1 ? '#14161c' : '#fbf5f1'),
+          ...this.mix('numC', (d.plate ?? 1) === 1 ? '#14161c' : '#fbf5f1'),
+        );
     } else if (this.tab === 'stk') {
       L.push(
         this.opts(
           STICKERS.map(s => {
             const pic = el('canvas');
             pic.width = pic.height = 112;
-            if (s.id) drawSticker(pic.getContext('2d'), s.id, 112, d.stk === s.id ? '#1b2436' : '#fbf5f1');
-            return { id: s.id, name: t(s.name), sub: s.id ? got('stk' + s.id, s.price) : ' ', pic: s.id ? pic : null };
+            if (s.id)
+              drawSticker(pic.getContext('2d'), s.id, 112, d.stk === s.id ? '#1b2436' : '#fbf5f1', undefined, d.stk === s.id ? d.stkC : undefined);
+            return {
+              id: s.id,
+              name: t(s.name),
+              sub: s.id ? got('stk' + s.id, s.price) : ' ',
+              pic: s.id ? pic : null,
+            };
           }),
           d.stk || 0,
           v => this.set('stk', v),
         ),
       );
+      if (d.stk)
+        L.push(
+          el('p', 'lbl', t('Цвят на стикера')),
+          this.swatches(PAINTS, d.stkC, v => this.set('stkC', v), '#fbf5f1'),
+          ...this.mix('stkC', '#fbf5f1'),
+        );
     } else for (const k in PART) L.push(this.partRow(k, u));
     if (this.tab === 'parts') L.push(el('p', 'lbl', t('Онлайн частите важат, само когато избереш „Истински“.')));
     P.replaceChildren(...L);
