@@ -39,7 +39,7 @@ export function tidyTune(t) {
     if (FINS.some(f => f.id === t.fin)) o.fin = t.fin;
   }
   if (carOf(t.rim)) o.rim = t.rim;
-  for (const k of ['rimC', 'cal', 'strC']) if (hex(t[k])) o[k] = (k === 'strC' && VIVID[t[k]]) || t[k];
+  for (const k of ['rimC', 'cal', 'strC', 'numC', 'stkC']) if (hex(t[k])) o[k] = (k === 'strC' && VIVID[t[k]]) || t[k];
   if (STRIPES.some(s => s.id === t.str)) o.str = t.str;
   if (STICKERS.some(s => s.id === t.stk)) o.stk = t.stk;
   if (t.num !== undefined) o.num = int(t.num, -1, 99, -1);

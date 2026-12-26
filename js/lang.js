@@ -332,6 +332,8 @@ const EN = {
   твоя: 'yours',
   нейните: 'its own',
   'Или свой цвят': 'Or mix your own',
+  'Цвят на номера': 'Number colour',
+  'Цвят на стикера': 'Sticker colour',
   Цвят: 'Colour',
   'Цвят на спирачките зад джантите': 'Colour of the brakes behind the rims',
   'По-малък номер': 'Lower number',

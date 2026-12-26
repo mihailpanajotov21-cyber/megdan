@@ -1,11 +1,11 @@
 // Пази играта в телефона, за да тръгва и без интернет. VERSION и FILES се попълват при подготовка на страницата.
 // FILES: файл и отпечатък. При нова версия се теглят само променените файлове, останалите се взимат от старата.
-const VERSION = 'megdan-c6734090c4';
+const VERSION = 'megdan-cd5459767c';
 const FILES = {
-  "./": "1e2398986d0f47dad45fad436aaca59c59ac975d",
+  "./": "7a75cfbc76dffc0894a584dec786be091c7cd493",
   "admin.json": "",
   "fonts.css": "072812bea781ed76883d1351d3aa69998db304e2",
-  "index.html": "1e2398986d0f47dad45fad436aaca59c59ac975d",
+  "index.html": "7a75cfbc76dffc0894a584dec786be091c7cd493",
   "logo.svg": "0ad87e03f75c21cb8836d2338f224750b0fe3c83",
   "manifest.webmanifest": "371001d06e1eccab5fe1d39f2413d1fb00487f67",
   "server.json": "",
@@ -51,14 +51,14 @@ const FILES = {
   "js/audio.js": "9c8e4c3e13294f9792f997b9acc4caababb5bf7e",
   "js/autos.js": "656dc8037248e088aae2e9dec0adae0a1e6da9f8",
   "js/cabin.js": "57f40dc2fe74b63771e40fe30b8214fd7cb5903f",
-  "js/cars.js": "3e295345db2c8f4552a81aa0921e45715cb7edad",
+  "js/cars.js": "885a38916ee0efbbecde41fb550d0a48f9c9f8f1",
   "js/dress.js": "1018465126245665342ccd186b7f786bea704e4b",
   "js/fx.js": "6a84399ba46d1ab97334dc82bdf93905727a106e",
-  "js/garage.js": "a6d80e983b33e2c2bb9715494385571e8a1c7038",
+  "js/garage.js": "37b78368dadabf036f35b2167302f2ab836aedc3",
   "js/goals.js": "16e79ebe8f83cf2150b1c1ecb182fc53e3f934a5",
   "js/hud.js": "a21454833e572f2c088640c5deaf160b3a245c94",
   "js/input.js": "0511f995631990d1babd5f77604eb4a9a454a062",
-  "js/lang.js": "31bbea7c20f2dea86bcc23628cf2608fa3762761",
+  "js/lang.js": "e4986013ba52fce9148d96172f8eaa713c58e9b6",
   "js/lesson.js": "ffe013eddf3f2f8af82ed76cf9564c1d78554699",
   "js/line.js": "be1626b4c52bf2af9e909c9c10a5d8b0af4caf4c",
   "js/looks.js": "69a8d4f296b31df84bb648926f5f0e64e286e05f",
@@ -74,7 +74,7 @@ const FILES = {
   "js/spirit.js": "9003a7954f26aa1237f21319182eab1835902297",
   "js/stage.js": "7137130f103dbac26d7b00e8c8848af184d2761e",
   "js/store.js": "1916d03905f85331f548a533e82f1771553afd7b",
-  "js/tidy.js": "005224632db52ae9621e3967ee8d1474b845820f",
+  "js/tidy.js": "a33a0611953a28fc8b0dbdc45dd274fd10ecb857",
   "js/track.js": "c826809806e8d2a8ddeedc81f0b842cb6e45d50e",
   "js/traffic.js": "4270022f09152d3d1fc3a1820c048927d1422cae",
   "js/world.js": "72f602009369f6bc5d8083a734234de28f56fffb",
