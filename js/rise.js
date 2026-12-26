@@ -1,6 +1,6 @@
 // Екранът на един ранг: щитът, наградите и колата в неговата боя. При нов ранг: старият щит се чупи, новият се сглобява, а боята му залива колата
 import { badgeSvg, TINTS } from './badge.js';
-import { RKFIN } from './cars.js';
+import { RKFIN, RKRIM } from './cars.js';
 import { admin, save, store, money, tuneOf } from './store.js';
 import { mine, unlocked } from './ranked.js';
 import { rankOf, RANKS } from '../server/rank.js';
@@ -76,10 +76,12 @@ export function rankScreen(A) {
       ),
     );
 
-  // Слага боята на ранга върху избраната кола, както го прави гаражът
-  const worn = () => tuneOf(save.car).fin === RKFIN[i].id;
-  function wear() {
-    save.tune[save.car] = { ...tuneOf(save.car), paint: RKFIN[i].c, fin: RKFIN[i].id };
+  // Слага боята или джантите на ранга върху избраната кола, както го прави гаражът
+  const paint = () => ({ paint: RKFIN[i].c, fin: RKFIN[i].id }),
+    rims = () => ({ rim: RKRIM[i].id, rimF: RKRIM[i].id }),
+    worn = q => Object.keys(q).every(k => tuneOf(save.car)[k] === q[k]);
+  function wear(q) {
+    save.tune[save.car] = { ...tuneOf(save.car), ...q };
     store();
     snd.coins();
     write();
@@ -101,20 +103,27 @@ export function rankScreen(A) {
           'p',
           '',
           from >= 0
-            ? t('Отключи боята му')
+            ? t('Отключи боята и джантите му')
             : has
               ? i === rankOf(q.pts)
                 ? t('Твоят ранг')
-                : t('Боята е твоя')
+                : t('Боята и джантите са твои')
               : t('Още {0} точки', money(Math.max(0, left))),
         ),
         pay,
       ].filter(Boolean),
     );
     tx.style.setProperty('--t', TINTS[i][1]);
-    const b = btn('go red', worn() ? t('Сложена е') : t('Сложи тази боя'), wear);
-    b.disabled = worn();
-    $('k-btn').replaceChildren(...(has ? [b] : []), ...(from >= 0 ? [btn('go white', t('Продължи|ранг'), () => close())] : []));
+    const put = (c, q, a, z) => {
+        const b = btn(c, worn(q) ? z : a, () => wear(q));
+        b.disabled = worn(q);
+        return b;
+      },
+      B =
+        from >= 0
+          ? [put('go red', { ...paint(), ...rims() }, t('Сложи всичко'), t('Сложени са'))]
+          : [put('go red', paint(), t('Сложи тази боя'), t('Сложена е')), put('go red', rims(), t('Сложи джантите'), t('Сложени са'))];
+    $('k-btn').replaceChildren(...(has ? B : []), ...(from >= 0 ? [btn('go white', t('Продължи|ранг'), () => close())] : []));
     [...$('k-tabs').children].forEach((x, k) => x.setAttribute('aria-pressed', k === i));
   }
   function open() {
@@ -130,7 +139,7 @@ export function rankScreen(A) {
     plaza().show(save.car, tuneOf(save.car));
     leave?.();
   }
-  const dress = () => plaza().show(save.car, { ...tuneOf(save.car), paint: RKFIN[i].c, fin: RKFIN[i].id });
+  const dress = () => plaza().show(save.car, { ...tuneOf(save.car), ...paint(), ...rims() });
 
   // Разглеждане на ранг k; done връща на предишния екран
   async function view(k, done) {

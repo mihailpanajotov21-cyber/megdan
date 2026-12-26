@@ -1,5 +1,5 @@
 // Преглежда запазеното и това, което праща другият телефон: повредено или непознато (от по-нова версия) става нормално, вместо да спре играта
-import { CARS, carOf, FINS, RKFIN, STRIPES, STICKERS } from './cars.js';
+import { CARS, carOf, FINS, RKFIN, RKRIM, STRIPES, STICKERS } from './cars.js';
 import { STAGES } from './track.js';
 import { CUPS, BIG } from './goals.js';
 import { save, TRACKS } from './store.js';
@@ -41,7 +41,8 @@ export function tidyTune(t) {
     if (rk) Object.assign(o, { paint: rk.c, fin: rk.id });
     else if (FINS.some(f => f.id === t.fin)) o.fin = t.fin;
   }
-  if (carOf(t.rim)) o.rim = t.rim;
+  if (carOf(t.rim) || RKRIM.some(q => q.id === t.rim)) o.rim = t.rim;
+  if (RKRIM.some(q => q.id === t.rimF)) o.rimF = t.rimF;
   for (const k of ['rimC', 'cal', 'strC', 'numC', 'stkC', 'secC']) if (hex(t[k])) o[k] = (k === 'strC' && VIVID[t[k]]) || t[k];
   if (STRIPES.some(s => s.id === t.str)) o.str = t.str;
   if (STICKERS.some(s => s.id === t.stk)) o.stk = t.stk;

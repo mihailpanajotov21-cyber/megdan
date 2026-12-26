@@ -1,7 +1,7 @@
 // Гаражът: площадката с колата и панелът за смяна на вида
 import * as THREE from 'three';
 import { makeWorld } from './world.js';
-import { CARS, carOf, rimOf, kmh, makeCar, dropGeo, FINS, RKFIN, STRIPES, STICKERS, drawSticker } from './cars.js';
+import { CARS, carOf, rimOf, kmh, makeCar, dropGeo, FINS, RKFIN, RKRIM, STRIPES, STICKERS, drawSticker } from './cars.js';
 import { shade } from './fx.js';
 import { clamp, stopFrom } from './race.js';
 import { unlocked } from './ranked.js';
@@ -151,9 +151,9 @@ export class Plaza {
     s.add(new THREE.DirectionalLight('#fff2e2', 3.2));
     this.thumbs = {};
     const tm = R.toneMapping;
-    for (const k of CARS) {
+    for (const k of [...CARS, ...RKRIM]) {
       if (!this.fleet.by[k.id]) continue;
-      const o = makeCar(this.fleet, k.id, { driver: false, lod: true, tune: { rim: k.id } }), // точно нейните джанти, а не фабричните на колата
+      const o = makeCar(this.fleet, k.rank === undefined ? k.id : 'vihren', { driver: false, lod: true, tune: { rim: k.id, rimF: k.id } }), // точно нейните джанти, а не фабричните на колата
         w = o.wheels.find(q => !q.f && q.g.position.x < 0),
         g = w.g;
       g.position.set(0, 0, 0);
@@ -341,8 +341,9 @@ export class GarageUI {
       add(t(f.name), f.price, 'fin' + d.fin);
     }
     if (d.secC && carOf(id).sec && d.secC !== b.secC && d.secC !== carOf(id).c2) add(t(carOf(id).sec), PRICE.secC);
-    if (d.rim && d.rim !== rimOf(id) && d.rim !== b.rim && !owns(id, 'rim' + d.rim)) add(t('Джанти {0}', t(RIMN[d.rim])), PRICE.rim, 'rim' + d.rim);
-    if (d.rimC && d.rimC !== b.rimC) add(t('Цвят на джантите'), PRICE.rimC);
+    const rr = q => RKRIM.some(x => x.id === q); // и джантите от Ranked са безплатни
+    if (d.rim && !rr(d.rim) && d.rim !== rimOf(id) && d.rim !== b.rim && !owns(id, 'rim' + d.rim)) add(t('Джанти {0}', t(RIMN[d.rim])), PRICE.rim, 'rim' + d.rim);
+    if (d.rimC && !d.rimF && d.rimC !== b.rimC) add(t('Цвят на джантите'), PRICE.rimC);
     if (d.cal && d.cal !== b.cal) add(t('Спирачки'), PRICE.cal);
     if (d.str && d.str !== b.str && !owns(id, 'str' + d.str)) {
       const f = STRIPES.find(f => f.id === d.str);
@@ -663,7 +664,29 @@ export class GarageUI {
           ...this.mix('secC', c.c2),
         );
     } else if (this.tab === 'rims') {
-      const th = this.P.rims();
+      const th = this.P.rims(),
+        rk = (key, pics) => {
+          const w = el('div', 'rkpaint' + (pics ? ' pics' : ''));
+          for (const f of RKRIM) {
+            const b = el('button'),
+              has = admin.on || unlocked(f.rank),
+              n = RANKS[f.rank].id;
+            b.style.setProperty('--g', `linear-gradient(115deg, ${f.c} 25%, ${f.e} 50%, ${f.c} 75%)`);
+            if (pics) {
+              const pic = el('img');
+              pic.src = th[f.id];
+              pic.alt = '';
+              b.append(pic);
+            }
+            b.append(el('b', '', n), el('span', '', has ? t('имаш') : t('от {0}', n)));
+            b.disabled = !has;
+            b.setAttribute('aria-pressed', d[key] === f.id);
+            b.onclick = () => this.set(key, d[key] === f.id ? undefined : f.id);
+            w.append(b);
+          }
+          return w;
+        };
+      L.push(el('p', 'lbl', t('Джанти от Ranked')), rk('rim', true), el('p', 'lbl', t('Цветове за джанти от Ranked')), rk('rimF'), el('p', 'lbl', t('Всички джанти')));
       L.push(
         this.opts(
           CARS.filter(k => this.P.fleet.by[k.id] && (!k.secret || save.cars.includes(k.id))).map(k => {
@@ -683,7 +706,15 @@ export class GarageUI {
       );
       L.push(
         el('p', 'lbl', t('Цвят')),
-        this.swatches(RIMC, d.rimC, v => this.set('rimC', v), c.rim),
+        this.swatches(
+          RIMC,
+          d.rimF ? null : d.rimC,
+          v => {
+            delete d.rimF;
+            this.set('rimC', v);
+          },
+          c.rim,
+        ),
         ...this.mix('rimC', c.rim),
       );
     } else if (this.tab === 'cal') {

@@ -509,6 +509,11 @@ export async function loadFleet(url, onProgress, into, ready) {
     H.by[c.id] = c;
   }
   H.b = b;
+  // джантите от Ranked не са във файла: правят се върху гумата, диска и спирачките на Grizzly
+  if (!into)
+    for (const q of RKRIM)
+      for (const l of ['', '.l'])
+        if (H.by['vihren' + l]) H.by[q.id + l] = { id: q.id + l, dim: H.by['vihren' + l].dim, rr: q.rank, base: 'vihren' + l };
   if (into) {
     into.cars.push(...H.cars);
     Object.assign(into.by, H.by);
@@ -737,6 +742,14 @@ export const RKFIN = [
   { id: 'rk3', rank: 3, c: '#33b4ff', e: '#f0ddff', m: 0.45, r: 0.1, cc: 1 },
   { id: 'rk4', rank: 4, c: '#a80018', e: '#ffb43a', m: 0.5, r: 0.12, cc: 1 },
 ];
+// Джантите от Ranked: отключва ги рангът. id се пази и за формата (rim), и за движещия се цвят (rimF); c и e са за бутона
+export const RKRIM = [
+  { id: 'rr0', rank: 0, c: '#7a3a16', e: '#ff9a3c' },
+  { id: 'rr1', rank: 1, c: '#8d9aa8', e: '#ffffff' },
+  { id: 'rr2', rank: 2, c: '#c98a0c', e: '#fff2a8' },
+  { id: 'rr3', rank: 3, c: '#0c4fae', e: '#9fe4ff' },
+  { id: 'rr4', rank: 4, c: '#8a0014', e: '#ffb43a' },
+];
 export const STRIPES = [
   { id: 0, name: 'Без', price: 0 },
   { id: 1, name: 'Две ленти', price: 200 },
@@ -909,6 +922,7 @@ export function carMaterial(car, o = {}, same) {
     fade: { value: 1 },
     tin: { value: 0 },
     rk: { value: 0 }, // боя от Ranked: 1 до 5, 0 е обикновена
+    rr: { value: 0 }, // движещ се цвят на джантите от Ranked: 1 до 5
     rkN: { value: 0 }, // при нов ранг: боята, която залива колата (0: няма), докъде е стигнала (от носа назад) и блясъкът ѝ
     wv: { value: 9 },
     pmN: { value: new THREE.Vector3(0, 0, 1) },
@@ -946,7 +960,7 @@ export function carMaterial(car, o = {}, same) {
       .replace(
         '#include <common>',
         `#include <common>
-        varying vec4 vC, vM; varying vec3 vOP, vON; uniform vec3 p1,pe,p2,pr,p4,p5,p6,p7,pm,pmN,dA,dC,cLo,cHi; uniform vec2 dB,dOn; uniform float dap,str,tin,fade,rk,rkN,wv,tm; uniform sampler2D dec; float kd, vivid=0.0, rkK=1.0, rq, tn, dq; vec3 pq;
+        varying vec4 vC, vM; varying vec3 vOP, vON; uniform vec3 p1,pe,p2,pr,p4,p5,p6,p7,pm,pmN,dA,dC,cLo,cHi; uniform vec2 dB,dOn; uniform float dap,str,tin,fade,rk,rkN,wv,tm,rr; uniform sampler2D dec; float kd, vivid=0.0, rkK=1.0, rq, tn, dq; vec3 pq;
         float h2(vec2 p){p=fract(p*vec2(.3183,.3678)+.1);p+=dot(p,p+19.19);return fract(p.x*p.y*95.43);}
         // боите от Ranked: всяка се движи по свой начин. q: място по купето, tm: секунди
         float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
@@ -1005,6 +1019,16 @@ export function carMaterial(car, o = {}, same) {
           rkE=c*1.1+vec3(1.0,.015,.025)*(pow(sh,12.0)*.34+ln*.13);
           return mix(vec3(.022,.0,.002),vec3(.34,.0,.006),clamp(b*.6+sh*.5-.08,0.0,1.0))+c*.08;
         }
+        // джантите: шарката е в полярни координати, затова се върти с колелото
+        vec3 rkRim(){
+          float r=length(vOP.yz)*3.0, a=atan(vOP.z,vOP.y)/6.2832; vec2 q=vec2(a*6.0,r*2.4);
+          if(rr<1.5){ float h=1.0-smoothstep(.10,.62,r), n=fbm(vec2(vOP.y,vOP.z)*22.0+tm*.12); rkE=vec3(1.0,.30,.03)*h*(.75+.65*sin(tm*1.7+n*7.0))*(.35+n)*1.5; return mix(vec3(.12,.042,.016),vec3(.50,.20,.075),n); } // жар в главината
+          if(rr<2.5){ float z=fract(r*.8-tm*.62+.13*sin(a*25.13+1.0)+.07*sin(a*43.98)), w=pow(z,3.0)*(1.0-smoothstep(.90,1.0,z)); rkE=vec3(.70,.86,1.0)*w*.6; return mix(vec3(.055,.066,.085),vec3(.74,.80,.88),clamp(w*1.7+.10,0.0,1.0)); } // пулс от тъмно към светло сребро
+          if(rr<3.5){ rkE=vec3(1.0,.86,.48)*(glint(q*.8)*1.7+pow(.5+.5*sin(r*5.0-tm*2.2),8.0)*.25); return mix(vec3(.42,.17,.010),vec3(1.0,.62,.07),fbm(q+vec2(0.0,tm*.15))); } // злато с искри
+          if(rr<4.5){ float k=floor(a*24.0), z=fract(r*.9-tm*.9+h2(vec2(k,3.0))); rkE=vec3(.42,.82,1.0)*pow(z,6.0)*(1.0-smoothstep(.90,1.0,z))*1.5; return mix(vec3(.010,.10,.42),vec3(.10,.55,1.0),clamp(r*1.1,0.0,1.0)); } // светлини от средата навън
+          float z=fract(r*.75-tm*.62+.11*sin(a*31.42)), w=pow(z,3.0)*(1.0-smoothstep(.90,1.0,z)), g=smoothstep(.60,.68,r); // рубинът пулсира към златото, а върховете са златни
+          rkE=mix(vec3(.50,.0,.008),vec3(1.0,.50,.06),g)*w*(.8-.1*g); return mix(mix(vec3(.085,.0,.005),vec3(.62,.0,.010),clamp(w*1.7+.12,0.0,1.0)),mix(vec3(.50,.20,.015),vec3(1.0,.56,.07),clamp(w*1.4+.25,0.0,1.0)),g);
+        }
         float ed(float x){ float f=fwidth(x)+1e-5; return smoothstep(-f,f,x); }
         float box(float x,float a,float b){ return ed(x-a)*ed(b-x); }
         vec4 dcl(vec2 u,float off){ if(abs(u.x)>1.0||abs(u.y)>1.0) return vec4(0.0); return texture2D(dec,vec2(off+.25+u.x*.25,.5+u.y*.5)); }`,
@@ -1041,7 +1065,7 @@ export function carMaterial(car, o = {}, same) {
           { float hi=max(base.r,max(base.g,base.b)), lo=min(base.r,min(base.g,base.b)); vivid=smoothstep(.12,.75,(hi-lo)/max(hi,.02)); } // колко цветна е боята: бялото, сивото и черното остават каквито са
           float lu=dot(base,vec3(.2126,.7152,.0722)); diffuseColor.rgb=max(vec3(0.0),mix(vec3(lu),base,1.0+.12*vivid));
         }
-        else if(kd<3.5) diffuseColor.rgb=pr; else if(kd<4.5) diffuseColor.rgb=p4; else if(kd<5.5) diffuseColor.rgb=p5; else diffuseColor.rgb=p6;
+        else if(kd<3.5) diffuseColor.rgb=rr>.5?rkRim():pr; else if(kd<4.5) diffuseColor.rgb=p4; else if(kd<5.5) diffuseColor.rgb=p5; else diffuseColor.rgb=p6;
         #ifdef DOUBLE_SIDED
           if(kd<.5&&all(greaterThan(vOP,cLo))&&all(lessThan(vOP,cHi))) discard;
           bool inn=!gl_FrontFacing; if(inn) diffuseColor.rgb=vec3(.022,.023,.028); // тапицерията, вижда се само отвътре
@@ -1053,7 +1077,7 @@ export function carMaterial(car, o = {}, same) {
       .replace('#include <metalnessmap_fragment>', 'bool isR=kd>2.5&&kd<3.5; float metalnessFactor=inn?0.0:isP?pq.x:isR?vM.x*.4:vM.x;')
       .replace(
         '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\nif(kd>5.5&&kd<6.5) totalEmissiveRadiance+=p6*.42;\nif(isR) totalEmissiveRadiance+=pr*.09;\nif(!inn&&(kd<1.5||(kd>6.5&&kd<7.5))) totalEmissiveRadiance+=rkE*rkK;\n',
+        '#include <emissivemap_fragment>\nif(kd>5.5&&kd<6.5) totalEmissiveRadiance+=p6*.42;\nif(isR) totalEmissiveRadiance+=rr>.5?diffuseColor.rgb*.10+rkE:pr*.09;\nif(!inn&&(kd<1.5||(kd>6.5&&kd<7.5))) totalEmissiveRadiance+=rkE*rkK;\n',
       )
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=inn?0.0:isP?vM.z*pq.z:vM.z;')
       // тонирането избледнява светлите цветове, затова наситеността им се връща накрая
@@ -1066,7 +1090,7 @@ export function carMaterial(car, o = {}, same) {
         'float aoV=vM.w*vM.w; reflectedLight.indirectDiffuse*=aoV; clearcoatSpecularIndirect*=smoothstep(0.0,.55,aoV+.02); { float dv=saturate(dot(geometryNormal,geometryViewDir)); reflectedLight.indirectSpecular*=computeSpecularOcclusion(dv,aoV,material.roughness); }',
       );
   };
-  m.customProgramCacheKey = () => 'uber13';
+  m.customProgramCacheKey = () => 'uber15';
   return m;
 }
 
@@ -1099,6 +1123,7 @@ export function applyTune(mat, car, t) {
   }
   set(U.p2, (car.sec && t?.secC) || car.c2);
   set(U.pr, t?.rimC || car.rim);
+  U.rr.value = (RKRIM.find(q => q.id === t?.rimF)?.rank ?? -1) + 1;
   set(U.p6, t?.cal || '#c2281d');
   set(U.p7, t?.strC || '#fbf5f1');
   U.str.value = t?.str || 0;
@@ -1120,6 +1145,242 @@ export function applyTune(mat, car, t) {
         : null;
     U.dOn.value.set(num >= 0 ? 1 : 0, stk ? 1 : 0);
   }
+}
+
+// Джанти за ранг k върху колелото base: гумата, дискът и наплатът остават, спиците са нови. Навън е към минус x
+function rankRim(base, k) {
+  const P0 = base.attributes.position.array,
+    A0 = base.attributes.cr.array,
+    M0 = base.attributes.mr.array,
+    N0 = base.attributes.normal.array,
+    I0 = base.index.array,
+    R = i => Math.hypot(P0[i * 3 + 1], P0[i * 3 + 2]),
+    keep = [];
+  for (let i = 0; i < I0.length; i += 3) {
+    const t = [I0[i], I0[i + 1], I0[i + 2]];
+    if (t.every(v => A0[v * 4 + 3] === 3) ? t.every(v => R(v) > 0.234) : t.every(v => A0[v * 4 + 3] !== 3 && !(A0[v * 4] === 200 && R(v) < 0.07)))
+      keep.push(...t);
+  }
+  const tau = Math.PI * 2,
+    pos = [],
+    kind = [],
+    at = (r, a) => new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r),
+    // f: от контура {r, ъгъл}; face(r): докъде навън стига лицето на това разстояние от средата; d: дебелина
+    slab = (pts, face, d, holes = [], bev = 0.0045) => {
+      const s = new THREE.Shape(pts.map(p => at(...p)));
+      for (const h of holes) s.holes.push(new THREE.Path(h.map(p => at(...p))));
+      const g = new THREE.ExtrudeGeometry(s, {
+          depth: d,
+          bevelEnabled: true,
+          bevelSize: bev * 0.8,
+          bevelThickness: bev,
+          bevelSegments: 1,
+          curveSegments: 8,
+        }).toNonIndexed(),
+        q = g.attributes.position;
+      for (let i = 0; i < q.count; i++) {
+        const u = q.getX(i),
+          v = q.getY(i);
+        pos.push(-face(Math.hypot(u, v)) - q.getZ(i) + d, u, -v);
+        kind.push(q.getZ(i) > d * 0.6 ? 255 : 140);
+      }
+      g.dispose();
+    },
+    ring = (n, f) => {
+      for (let i = 0; i < n; i++) f((i / n) * tau, i);
+    },
+    dish = (h, r) => q => h + (r - h) * Math.pow(Math.min(1, q / 0.235), 1.5), // h: средата, r: при наплата
+    side = (r0, r1, a0, a1, w0, w1, n = 5, bow = 0) => {
+      // лопатка от r0, ъгъл a0 до r1, ъгъл a1 с половин ширини w0 и w1 (в метри)
+      const L = [],
+        Q = [];
+      for (let i = 0; i <= n; i++) {
+        const f = i / n,
+          r = r0 + (r1 - r0) * f,
+          a = a0 + (a1 - a0) * Math.pow(f, 1.4),
+          w = (w0 + (w1 - w0) * f + bow * Math.sin(Math.PI * f)) / r;
+        L.push([r, a - w]);
+        Q.unshift([r, a + w]);
+      }
+      return [...L, ...Q];
+    },
+    disc = (n, r, x, d, r2 = r) =>
+      slab(
+        Array.from({ length: n }, (_, i) => [i % 2 ? r2 : r, (i / n) * tau]),
+        () => x,
+        d,
+      );
+  // винт или топче на разстояние r от средата
+  const bolt = (r, a, q, x, n = 6, d = 0.012) =>
+    slab(
+      Array.from({ length: n }, (_, i) => {
+        const u = r * Math.cos(a) + q * Math.cos((i / n) * tau),
+          v = r * Math.sin(a) + q * Math.sin((i / n) * tau);
+        return [Math.hypot(u, v), Math.atan2(v, u)];
+      }),
+      () => x,
+      d,
+      [],
+      0.002,
+    );
+  // права летва между две точки {r, ъгъл} с половин ширина w
+  const bar = ([r0, a0], [r1, a1], w, n = 4) => {
+    const p = at(r0, a0),
+      q = at(r1, a1),
+      o = new THREE.Vector2(p.y - q.y, q.x - p.x).setLength(w),
+      L = [],
+      Q = [];
+    for (let i = 0; i <= n; i++) {
+      const c = p.clone().lerp(q, i / n);
+      for (const [T, e] of [
+        [L, -1],
+        [Q, 1],
+      ]) {
+        const v = c.clone().addScaledVector(o, e),
+          z = [v.length(), Math.atan2(v.y, v.x)];
+        e < 0 ? T.push(z) : T.unshift(z);
+      }
+    }
+    return [...L, ...Q];
+  };
+  if (k === 0) {
+    // Bronze: шест ковани спици с прорез и винтове
+    const f = dish(0.062, 0.098);
+    ring(6, a => {
+      slab(side(0.036, 0.232, a, a, 0.024, 0.031, 4), f, 0.03, [side(0.105, 0.198, a, a, 0.0065, 0.0125, 3)]);
+      bolt(0.058, a, 0.007, 0.077);
+    });
+    disc(12, 0.04, 0.076, 0.03);
+  } else if (k === 1) {
+    // Silver: мрежа от прави кръстосани летви в два слоя и винтове по наплата
+    ring(16, a => {
+      slab(bar([0.066, a], [0.2345, a + 0.98], 0.0052, 5), dish(0.07, 0.104), 0.02, [], 0.003);
+      slab(bar([0.066, a], [0.2345, a - 0.98], 0.0052, 5), dish(0.064, 0.098), 0.02, [], 0.003);
+      bolt(0.23, a + tau / 32, 0.005, 0.112);
+    });
+    disc(32, 0.074, 0.08, 0.03);
+    disc(6, 0.04, 0.092, 0.022);
+    disc(24, 0.022, 0.1, 0.02);
+  } else if (k === 2) {
+    // Gold: петолъчка, а между лъчите ѝ тънки двойни спици
+    const f = dish(0.066, 0.104);
+    slab(
+      Array.from({ length: 10 }, (_, i) => [i % 2 ? 0.088 : 0.236, (i / 10) * tau]),
+      f,
+      0.026,
+      [Array.from({ length: 10 }, (_, i) => [i % 2 ? 0.05 : 0.128, (i / 10) * tau])],
+    );
+    ring(5, a => {
+      slab(side(0.036, 0.15, a, a, 0.006, 0.003, 2), dish(0.074, 0.09), 0.02, [], 0.002);
+      for (const e of [-1, 1])
+        slab(side(0.092, 0.233, a + tau / 10 + e * 0.03, a + tau / 10 + e * 0.2, 0.0055, 0.0075, 4), dish(0.056, 0.092), 0.018, [], 0.003);
+    });
+    disc(10, 0.05, 0.084, 0.03, 0.03);
+  } else if (k === 3) {
+    // Diamond: девет шлифовани камъка с ръб отгоре и тънък пръстен
+    ring(9, a => {
+      const o = [at(0.05, a), at(0.142, a - 0.19), at(0.236, a - 0.03), at(0.236, a + 0.03), at(0.142, a + 0.19)],
+        top = at(0.142, a),
+        put = (p, x, s) => {
+          pos.push(x, p.x, -p.y);
+          kind.push(s);
+        };
+      o.forEach((p, i) => {
+        const q = o[(i + 1) % o.length],
+          X = v => -(0.05 + 0.04 * (v.length() / 0.236));
+        put(p, X(p), 255);
+        put(q, X(q), 255);
+        put(top, -0.108, 255);
+        put(p, X(p) + 0.032, 130);
+        put(q, X(q) + 0.032, 130);
+        put(q, X(q), 200);
+        put(p, X(p) + 0.032, 130);
+        put(q, X(q), 200);
+        put(p, X(p), 200);
+      });
+      slab(side(0.036, 0.234, a + tau / 18, a + tau / 18, 0.004, 0.005, 3), dish(0.05, 0.088), 0.016, [], 0.002);
+    });
+    disc(9, 0.056, 0.078, 0.03);
+    disc(9, 0.034, 0.092, 0.02);
+  } else {
+    // Legend: корона. Обръч, от който излизат пет големи и пет малки върха със златни топчета
+    slab(
+      Array.from({ length: 40 }, (_, i) => [0.122, (i / 40) * tau]),
+      () => 0.094,
+      0.026,
+      [Array.from({ length: 40 }, (_, i) => [0.096, (i / 40) * tau])],
+    );
+    ring(5, a => {
+      const h = tau / 10;
+      slab(
+        [
+          [0.112, a - h * 0.86],
+          [0.158, a - h * 0.34],
+          [0.224, a - 0.028],
+          [0.237, a - 0.03],
+          [0.237, a + 0.03],
+          [0.224, a + 0.028],
+          [0.158, a + h * 0.34],
+          [0.112, a + h * 0.86],
+        ],
+        dish(0.088, 0.106),
+        0.024,
+        [
+          [
+            [0.132, a - h * 0.34],
+            [0.188, a],
+            [0.132, a + h * 0.34],
+          ],
+        ],
+        0.004,
+      );
+      bolt(0.216, a, 0.0145, 0.12, 12, 0.03);
+      slab(side(0.112, 0.236, a + h, a + h, 0.013, 0.0045, 3), dish(0.074, 0.096), 0.018, [], 0.003);
+      bolt(0.217, a + h, 0.0105, 0.108, 10, 0.026);
+      slab(side(0.036, 0.108, a, a, 0.013, 0.017, 2), dish(0.074, 0.094), 0.02, [], 0.003);
+    });
+    disc(10, 0.046, 0.092, 0.03, 0.034);
+    disc(5, 0.026, 0.104, 0.02);
+  }
+  const n0 = P0.length / 3,
+    n1 = pos.length / 3,
+    P = new Float32Array((n0 + n1) * 3),
+    Nn = new Int8Array((n0 + n1) * 4),
+    A = new Uint8Array((n0 + n1) * 4),
+    B = new Uint8Array((n0 + n1) * 4),
+    I = new Uint32Array(keep.length + n1),
+    r0 = A0.findIndex((v, i) => i % 4 === 3 && v === 3) - 3; // металът е като на другите джанти
+  P.set(P0);
+  P.set(pos, n0 * 3);
+  Nn.set(N0);
+  A.set(A0);
+  B.set(M0);
+  I.set(keep);
+  const u = new THREE.Vector3(),
+    v = new THREE.Vector3(),
+    w = new THREE.Vector3();
+  for (let i = 0; i < n1; i += 3) {
+    const o = i * 3;
+    u.fromArray(pos, o);
+    v.fromArray(pos, o + 3).sub(u);
+    w.fromArray(pos, o + 6).sub(u);
+    v.cross(w).normalize();
+    for (let j = 0; j < 3; j++) {
+      const q = (n0 + i + j) * 4;
+      Nn.set([v.x * 127, v.y * 127, v.z * 127], q);
+      A.set(A0.subarray(r0, r0 + 4), q);
+      B.set([M0[r0], M0[r0 + 1], M0[r0 + 2], kind[i + j]], q);
+      I[keep.length + i + j] = n0 + i + j;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(Nn, 4, true));
+  g.setAttribute('cr', new THREE.BufferAttribute(A, 4));
+  g.setAttribute('mr', new THREE.BufferAttribute(B, 4, true));
+  g.setIndex(new THREE.BufferAttribute(I, 1));
+  g.computeBoundingSphere();
+  return g;
 }
 
 // Спирачките да се виждат между спиците: дискът е по-голям и по-светъл, апаратът е по-дълъг и по-висок и не потъва в сянката на джантата
@@ -1216,6 +1477,11 @@ export function makeCar(H, id, o = {}) {
   // мрежите се правят веднъж на модел и се пазят
   const parts = cid => {
     const c = H.by[cid];
+    if (!c.geo && c.base) {
+      const B = parts(c.base);
+      c.geo = {};
+      for (const k in B) if (/^(wheel|hub)/.test(k)) c.geo[k] = k.startsWith('wheel') ? rankRim(B[k], c.rr) : B[k];
+    }
     if (!c.geo) {
       const N = decode(c.H, c);
       c.geo = {};
