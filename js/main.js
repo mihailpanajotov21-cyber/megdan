@@ -39,7 +39,7 @@ import {
   BIG_ON,
   bigDone,
 } from './goals.js';
-import { shown } from './ranked.js';
+import { shown, trial } from './ranked.js';
 import { badge } from './badge.js';
 import { RANKS } from '../server/rank.js';
 import { tidy, tidyMail } from './tidy.js';
@@ -1169,15 +1169,46 @@ async function adminUi(msg = '') {
     });
     const out = btn('bt', t('Излез от админ'), () => {
       admin.on = false;
+      admin.rk = null;
       hud.fps = null;
       purses();
       settings();
     });
     const list = [
-      el('p', '', t('Всичко е отключено: колите, трасетата, боята, джантите, лентите, стикерите и частите. Остава твое и след изхода.')),
+      el('p', '', t('Всичко е отключено: колите, трасетата, боите (и от Ranked), джантите, лентите, стикерите и частите. Остава твое и след изхода.')),
       row(t('Монети'), '', coins),
       row(t('Скорост|кадри'), t('Кадри в секунда и колко тежи картината, по време на каране.'), fps),
     ];
+    // Ranked отвътре: избраният ранг важи навсякъде до изхода от админ, без да пипа истинския
+    const now = admin.rk,
+      pick = (i, how) => {
+        snd.tick();
+        trial(i, how);
+        adminUi();
+      };
+    list.push(
+      row(
+        t('Ранг за проба'),
+        t('Виждаш и караш, все едно си стигнал дотам. Не влиза в топ 100.'),
+        seg([[-1, t('Истинският')], ...RANKS.map((r, i) => [i, r.id])], now ? now.try : -1, i => pick(i < 0 ? null : i)),
+      ),
+    );
+    if (now)
+      list.push(
+        row(
+          t('Какво да видиш'),
+          '',
+          seg(
+            [
+              ['', t('Самия ранг')],
+              ...(now.try < RANKS.length - 1 ? [['near', t('Качване в {0}', RANKS[now.try + 1].id)]] : []),
+              ['end', t('Награда за сезона')],
+            ],
+            now.how,
+            h => pick(now.try, h),
+          ),
+        ),
+      );
     list.push(row('', '', out));
     if (msg) list.unshift(note);
     w.replaceChildren(...list);

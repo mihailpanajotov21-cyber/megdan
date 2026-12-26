@@ -37,6 +37,14 @@ const EN = {
   Отначало: 'Restart',
   Излез: 'Quit',
   // Ranked
+  'Ранг за проба': 'Test rank',
+  'Виждаш и караш, все едно си стигнал дотам. Не влиза в топ 100.': 'See and race as if you got there. It does not count for the Top 100.',
+  Истинският: 'My real one',
+  'Какво да видиш': 'What to see',
+  'Самия ранг': 'The rank',
+  'Качване в {0}': 'Going up to {0}',
+  'Награда за сезона': 'Season reward',
+  'Проба от админ: истинският ти ранг не се променя.': 'Admin test: your real rank does not change.',
   'Ranked срещу Grandpa Pencho': 'Ranked vs Grandpa Pencho',
   'Излезеш ли, губиш.': 'If you leave, you lose.',
   'Загуба': 'Defeat',
@@ -545,8 +553,8 @@ const EN = {
   'Влязъл си': 'Signed in',
   Влез: 'Sign in',
   // админ
-  'Всичко е отключено: колите, трасетата, боята, джантите, лентите, стикерите и частите. Остава твое и след изхода.':
-    'Everything is unlocked: cars, tracks, paint, rims, stripes, stickers and parts. It stays yours after you sign out.',
+  'Всичко е отключено: колите, трасетата, боите (и от Ranked), джантите, лентите, стикерите и частите. Остава твое и след изхода.':
+    'Everything is unlocked: cars, tracks, paints (Ranked ones too), rims, stripes, stickers and parts. It stays yours after you sign out.',
   'Всичко е отключено и се запазва само.': 'Everything is unlocked and saves itself.',
   'Степен {0} от 3. Сменя се с докосване.': 'Level {0} of 3. Tap to change it.',
   'Добави 10 000': 'Add 10,000',

@@ -230,11 +230,12 @@ textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: 
 #r-fps { right: calc(var(--sr) + 4.2rem); top: calc(var(--st) + 6.3rem); font: 700 1.1rem/1 var(--x); }
 #r-msg { left: 0; right: 0; top: 15%; text-align: center; font: 800 2.1rem/1 var(--x); text-shadow: 0 .1rem .9rem rgba(24, 6, 12, .85); }
 #r-big { left: 0; right: 0; top: 19%; text-align: center; font: 800 6.05rem/1 var(--d); text-shadow: 0 .15rem 1.6rem rgba(24, 6, 12, .6); }
-#r-near { margin-top: .3rem; height: 2.9rem; } /* под поредицата, настрани от пътя */
-#r-near div { animation: near .9s ease-out forwards; }
-#r-near b { display: block; font: 800 1.75rem/1 var(--x); color: #ffd98a; } #r-near .gate { animation-duration: 1.3s; } #r-near .gate b { color: #74f297; } #r-near div { text-shadow: 0 .05rem .4rem rgba(24, 6, 12, .9); }
-#r-near span { font: 600 1.08rem/1.1 var(--x); white-space: nowrap; } .beside #r-near { position: absolute; left: var(--by, 9.4rem); bottom: -.5rem; margin: 0; } .high #r-cb { position: absolute; left: 9.4rem; top: 2.1rem; margin: 0; } .high #r-near { bottom: auto; top: 4.9rem; }
-@keyframes near { from { opacity: 0; } 14% { opacity: 1; } 75% { opacity: 1; } to { opacity: 0; } }
+/* точките от разминаване и прибраната серия: в средата над колата, но малки, за да се вижда пътят */
+#r-near { left: 0; right: 0; top: 25%; text-align: center; } .road #r-near { top: 19.5%; } .road #r-msg { top: 9.5%; font-size: 1.8rem; } .hinted #r-near { top: 39%; } .hinted #r-msg { top: 30%; }
+#r-near div { animation: near .9s ease-out forwards; text-shadow: 0 .05rem .4rem rgba(24, 6, 12, .9); }
+#r-near b { display: block; font: 800 1.9rem/1 var(--x); color: #ffd98a; } #r-near .gate { animation-duration: 1.3s; } #r-near .gate b { color: #74f297; }
+#r-near span { font: 600 1.08rem/1.1 var(--x); white-space: nowrap; } .high #r-cb { position: absolute; left: 9.4rem; top: 2.1rem; margin: 0; }
+@keyframes near { from { opacity: 0; transform: translateY(.5rem); } 14% { opacity: 1; } 75% { opacity: 1; } to { opacity: 0; } }
 #r-hint { left: 50%; transform: translateX(-50%) skewX(0deg); top: calc(var(--st) + .6rem); width: 25rem; max-width: 46%; text-align: center; padding: .45rem 1rem .55rem; background: var(--glass); font-size: 1.12rem; line-height: 1.25; }
 #r-hint { white-space: pre-line; } #r-hint b { display: block; font: 700 1.35rem/1.1 var(--x); } #r-hint.gold b { color: #ffd98a; }
 #r-hint:empty { display: none; }

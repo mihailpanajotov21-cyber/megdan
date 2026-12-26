@@ -261,6 +261,7 @@ const PART = {
 // save.adm помни кои коли вече са получили частите, за да остане свалената после степен
 export function unlock() {
   save.cars = CARS.map(c => c.id);
+  save.rk.all = 1; // и боите от Ranked
   if (Object.keys(TRACKS).length) save.tracks = Object.keys(TRACKS);
   for (const c of CARS) {
     save.own[c.id] = [

@@ -51,7 +51,7 @@ export function tidyTune(t) {
 }
 
 // Рангът: повреденото става начало. no: случаен номер на телефона; live: колко губя, ако двубоят прекъсне; got: последният сезон с взета награда;
-// pend: резултат срещу компютър, който чака връзка; warn: предупреден е, че е без акаунт
+// all: боите са от админ; pend: резултат срещу компютър, който чака връзка; warn: предупреден е, че е без акаунт
 export function tidyRank(q) {
   const n = seasonOf(Date.now());
   q = obj(q) ? q : {};
@@ -65,6 +65,7 @@ export function tidyRank(q) {
     live: int(q.live, 0, 45, 0),
     got: int(q.got, 0, n + 1, 0),
     warn: q.warn ? 1 : 0,
+    all: q.all ? 1 : 0, // админът е отключил всички бои
     pend: obj(q.pend) ? { win: q.pend.win ? 1 : 0, time: +q.pend.time || 0, stage: String(q.pend.stage) } : null,
   };
 }

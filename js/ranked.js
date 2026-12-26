@@ -1,7 +1,7 @@
 // Ranked 1 срещу 1: екранът с ранга, търсенето, двубоят, резултатът и световната класация. Правилата са в server/rank.js
 import { Net } from './net.js';
 import { carOf, RKFIN } from './cars.js';
-import { save, store, tuneOf, upOf, money } from './store.js';
+import { save, store, admin, tuneOf, upOf, money } from './store.js';
 import { tidyName, tidyRank } from './tidy.js';
 import { acc, pass } from './account.js';
 import { STAGES } from './track.js';
@@ -14,12 +14,27 @@ const nameOf = pts => RANKS[rankOf(pts)].id;
 const sign = d => (d > 0 ? '+' + d : d < 0 ? '−' + -d : '±0');
 
 // Рангът на телефона; без интернет и той минава в новия месец
-export const mine = () => (save.rk ||= tidyRank(null)); // при отваряне го е прегледал tidy()
+const real = () => (save.rk ||= tidyRank(null)); // при отваряне го е прегледал tidy()
+// admin.rk: рангът за проба. С него се кара като без акаунт, затова истинският и топ 100 не се променят
+export const mine = () => admin.rk || real();
+const user = () => (admin.rk ? '' : acc.uid);
+// i: ранг, null е истинският; how: '' от началото му, 'near' една победа до следващия, 'end' с награда от миналия сезон
+export function trial(i, how = '') {
+  if (i === null) return (admin.rk = null);
+  const s = seasonOf(Date.now()),
+    next = RANKS[i + 1];
+  return (admin.rk = {
+    ...tidyRank({ pts: how === 'near' && next ? next.at - 10 : RANKS[i].at, s: how === 'end' ? s - 1 : s, w: 12, l: 5, best: i, warn: 1 }),
+    try: i,
+    how,
+  });
+}
 const keep = q => {
-  Object.assign(mine(), { pts: q.pts, s: q.s, w: q.w, l: q.l, best: Math.max(save.rk.best, q.best) });
+  const m = mine();
+  Object.assign(m, { pts: q.pts, s: q.s, w: q.w, l: q.l, best: Math.max(m.best, q.best) });
   store();
 };
-export const unlocked = i => mine().best >= i;
+export const unlocked = i => !!real().all || real().best >= i;
 // Рангът, който другите виждат; -1: още не е карал Ranked
 export const shown = () => (mine().best < 0 ? -1 : rankOf(mine().pts));
 
@@ -79,12 +94,12 @@ export function ranked(A, O) {
       n = O.net;
     if (q.live) {
       // последният двубой е прекъснат по средата: с акаунт го е отчел сървърът, без акаунт го отчитам тук
-      if (!acc.uid) keep(apply(q, -Math.min(q.pts, q.live), false));
+      if (!user()) keep(apply(q, -Math.min(q.pts, q.live), false));
       q.live = 0;
       store();
     }
     let tok = '';
-    if (acc.uid)
+    if (user())
       try {
         tok = await pass();
       } catch {
@@ -217,7 +232,7 @@ export function ranked(A, O) {
     const go = btn('go red', t('Търси съперник'), () => {
       A.full();
       snd.tick();
-      if (!acc.uid && !mine().warn) return warn();
+      if (!user() && !mine().warn) return warn();
       search();
     });
     const pay = el('small');
@@ -276,6 +291,7 @@ export function ranked(A, O) {
       d.append(badge(k, 2.6), el('b', '', r.id), el('span', '', t('{0} т.', money(r.at))), c, p);
       steps.append(d);
     });
+    if (admin.rk) line.append(el('b', '', t('Проба от админ: истинският ти ранг не се променя.')));
     show('home', won, big, steps, two, line);
   }
   function warn() {
@@ -379,7 +395,7 @@ export function ranked(A, O) {
     show(
       'top',
       el('h2', '', t('Топ 100 този месец')),
-      !acc.uid ? el('p', 'dim', t('В класацията влизат само играчи с акаунт.')) : pos > 100 ? el('p', 'dim', t('Ти си на {0} място.', money(pos))) : null,
+      !user() ? el('p', 'dim', t('В класацията влизат само играчи с акаунт.')) : pos > 100 ? el('p', 'dim', t('Ти си на {0} място.', money(pos))) : null,
       box,
     );
     if (page === 'top' && !top.t) {
@@ -459,9 +475,9 @@ export function ranked(A, O) {
     if (!b.on) return;
     const d = change(was, win, 0, true);
     keep(apply(q, d, win));
-    last = { win: r.win, d, was, pts: save.rk.pts, coins: coinsFor(was, win, true), bot: 1 };
+    last = { win: r.win, d, was, pts: q.pts, coins: coinsFor(was, win, true), bot: 1 };
     if (up() && !b.late) O.net.raw({ t: 'rkbot', ...r });
-    else save.rk.pend = r;
+    else q.pend = r;
     store();
   }
 

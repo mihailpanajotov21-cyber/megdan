@@ -44,7 +44,7 @@ const fresh = () => ({
 });
 
 export const save = fresh(); // всичко, което се пази
-export const admin = { on: false }; // само до затваряне на играта
+export const admin = { on: false, rk: null }; // само до затваряне на играта
 
 function take(d) {
   // save.opt остава същият обект, защото управлението го чете направо
