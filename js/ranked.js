@@ -5,34 +5,11 @@ import { save, store, tuneOf, upOf, money } from './store.js';
 import { tidyName, tidyRank } from './tidy.js';
 import { acc, pass } from './account.js';
 import { STAGES } from './track.js';
+import { badge, tintOf } from './badge.js';
 import { t } from './lang.js';
 import { RANKS, LOSS, rankOf, change, coinsFor, apply, roll, seasonOf, seasonEnd, STAGES as TIMES } from '../server/rank.js';
 
 const WAIT = 20; // сек: после пита дали да е срещу компютър
-const TINT = [
-  ['#c77a3f', '#5a2c10'],
-  ['#d5dde6', '#5d6b7a'],
-  ['#ffcf4a', '#8a5a06'],
-  ['#8fe9ff', '#2a5fa8'],
-  ['#ff5a3c', '#7a0418'],
-];
-// Значка: шайба със зъби, а в нея толкова стрелки, колкото е рангът
-export function badge(i, size = 3) {
-  const [a, b] = TINT[Math.max(0, i)],
-    n = Math.max(0, i) + 1,
-    s = document.createElement('span');
-  let g = '';
-  for (let k = 0; k < 12; k++) g += `<rect x="44" y="1" width="12" height="16" rx="3" transform="rotate(${k * 30} 50 50)"/>`;
-  let v = '';
-  for (let k = 0; k < n; k++) {
-    const y = 50 + (n - 1) * 5.5 - k * 11;
-    v += `<path d="M31 ${y + 7} 50 ${y - 6} 69 ${y + 7}"/>`;
-  }
-  s.className = 'badge';
-  s.style.cssText = `width:${size}rem;height:${size}rem`;
-  s.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="${b}">${g}<circle cx="50" cy="50" r="42"/></g><circle cx="50" cy="50" r="36" fill="${a}"/><circle cx="50" cy="50" r="30" fill="none" stroke="${b}" stroke-opacity=".35" stroke-width="2"/><g fill="none" stroke="${b}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${v}</g></svg>`;
-  return s;
-}
 const nameOf = pts => RANKS[rankOf(pts)].id;
 const sign = d => (d > 0 ? '+' + d : d < 0 ? '−' + -d : '±0');
 
@@ -43,6 +20,8 @@ const keep = q => {
   store();
 };
 export const unlocked = i => mine().best >= i;
+// Рангът, който другите виждат; -1: още не е карал Ranked
+export const shown = () => (mine().best < 0 ? -1 : rankOf(mine().pts));
 
 // A: помощните функции от main.js; O: връзката и стаята от online.js
 export function ranked(A, O) {
@@ -209,7 +188,7 @@ export function ranked(A, O) {
       w = el('div', 'rkbar'),
       b = el('i');
     b.style.width = `${next ? ((pts - RANKS[i].at) / (next.at - RANKS[i].at)) * 100 : 100}%`;
-    b.style.background = TINT[i][0];
+    b.style.background = tintOf(i);
     w.append(b);
     return w;
   }

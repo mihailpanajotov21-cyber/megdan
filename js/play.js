@@ -89,6 +89,7 @@ export class Play {
           suit: SUITS[i],
           lod: !q.me && o.grid.length > 3,
         });
+        k.rk = q.rk ?? -1; // рангът му в Ranked
         k.seat = q.id; // мястото на човека в стаята
         k.bot = q.bot; // поредният номер на компютърния съперник
         k.r.man = q.bot === undefined;
@@ -96,7 +97,7 @@ export class Play {
         if (q.me) this.me = k;
         else k.ghost = new Ghost(k.r);
         if (k.seat !== undefined && !q.me) {
-          k.tag = tag(q.name);
+          k.tag = tag(q.name, q.rk);
           S.scene.add(k.tag);
         }
       });
@@ -719,8 +720,8 @@ export class Play {
         sl = -m.grade * Math.sin(de) - m.bank * Math.cos(de);
       c.root.rotation.set(-Math.atan(sf), h, Math.atan(sl));
       k.roll += (-clamp(m.ay / 26, -1, 1) * 0.055 - k.roll) * Math.min(1, dt * 8);
-      k.pit += (clamp(-m.ax * 0.003, -0.034, 0.05) - k.pit) * Math.min(1, dt * 7);
-      c.body.rotation.set(-k.pit, 0, k.roll);
+      k.pit += (clamp(-m.ax * 0.003, -0.03, 0.03) - k.pit) * Math.min(1, dt * 7); // спира: носът кляка; ускорява: вдига се
+      c.body.rotation.set(k.pit, 0, k.roll);
       c.body.position.y = m.off ? (rnd() - 0.5) * 0.025 * Math.min(1, v / 20) : 0;
       c.setSteer(clamp((m.steer * 0.4) / (1 + v * 0.012) - clamp(m.b, -0.6, 0.6) * 0.95, -0.62, 0.62));
       c.spin(m.vf * dt);
@@ -1035,7 +1036,7 @@ export class Play {
       const end = k => (k.r.quit ? 0 : k.r.done),
         sort = k => end(k) || (k.r.out ? 3e6 : k.me && this.gone ? 9e5 : 2e6 - k.r.S);
       const rows = this.cars
-          .map(k => ({ k, name: k.name, car: k.r.c.name, me: k.me, t: end(k), done: !!end(k), out: !!k.r.out }))
+          .map(k => ({ k, name: k.name, rk: k.rk, car: k.r.c.name, me: k.me, t: end(k), done: !!end(k), out: !!k.r.out }))
           .sort((a, b) => sort(a.k) - sort(b.k)),
         place = rows.findIndex(r => r.me) + 1;
       return {

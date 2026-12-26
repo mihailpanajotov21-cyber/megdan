@@ -6,7 +6,8 @@ import { CARS, carOf, rivalsFor, fair } from './cars.js';
 import { save, store, tuneOf, upOf } from './store.js';
 import { tidyTune, tidyName } from './tidy.js';
 import { opened } from './goals.js';
-import { ranked, badge, mine as myRank } from './ranked.js';
+import { ranked, mine as myRank, shown as myBadge } from './ranked.js';
+import { badge } from './badge.js';
 import { RANKS, rankOf, coinsFor, LOSS } from '../server/rank.js';
 import { t } from './lang.js';
 
@@ -65,7 +66,7 @@ export function online(A) {
   const nameOf = id => room?.men.get(id)?.name || t('Играч {0}', id + 1);
   const allowed = id => (DUO.some(s => s.id === id && opened(id)) ? id : (DUO.find(s => opened(s.id)) || DUO[0]).id); // трасе, което мога да пусна
   const isHost = () => room && room.you === room.host;
-  const hi = () => ({ name: save.opt.name || '', car: save.car, tune: tuneOf(save.car), v: VER });
+  const hi = () => ({ name: save.opt.name || '', car: save.car, tune: tuneOf(save.car), v: VER, rk: myBadge() });
 
   // --- онлайн: Ranked или с приятели ---
   function hub() {
@@ -138,7 +139,7 @@ export function online(A) {
       return view(
         ...note,
         el('p', '', t('С приятели се кара в приложението: оттук страницата не може да се свърже с другите телефони.')),
-        q.app ? l : btn('go red', t('Сам'), () => A.solo()),
+        q.app ? l : btn('go red', t('Всички режими'), () => A.solo()),
       );
     }
     const w = el('div', 'inline'),
@@ -354,7 +355,7 @@ export function online(A) {
     const [k, v, from] = d;
     if (k === 'hi') {
       const fresh = !room.men.get(from);
-      room.men.set(from, { name: tidyName(v?.name), car: carOf(v?.car) ? v.car : CARS[0].id, tune: tidyTune(v?.tune), v: +v?.v || 0 });
+      room.men.set(from, { name: tidyName(v?.name), car: carOf(v?.car) ? v.car : CARS[0].id, tune: tidyTune(v?.tune), v: +v?.v || 0, rk: Number.isInteger(v?.rk) && v.rk >= 0 && v.rk < RANKS.length ? v.rk : -1 });
       if (fresh && A.mode === 'duo') snd.tick();
       if (room.rank && fresh) {
         if (+v?.v !== VER) return rank(t('Съперникът е с друга версия на играта. Ако се повтаря, затвори своята и пак я отвори.'));
@@ -580,7 +581,9 @@ export function online(A) {
         m && m.v > VER ? (mine = true) : (old = true); // ако неговата е по-нова, старата е моята
       else if (m) n++;
       else if (m === null) wait = true;
-      d.append(el('b', '', id === undefined ? (bot ? t('Компютър') : t('Свободно')) : me ? save.opt.name || t('Ти') : nameOf(id)));
+      const who = el('b', '', id === undefined ? (bot ? t('Компютър') : t('Свободно')) : me ? save.opt.name || t('Ти') : nameOf(id));
+      if (m?.rk >= 0) who.prepend(badge(m.rk, 1.5, RANKS[m.rk].id));
+      d.append(who);
       d.append(
         el(
           'span',
@@ -698,7 +701,7 @@ export function online(A) {
       if (q.id === undefined) return { bot: q.bot, car: carOf(q.car) ? q.car : CARS[0].id, cls: +q.cls || 0, boss: q.who === 0, name: NAMES[q.who] || NAMES[1] };
       const me = q.id === room.you,
         m = me ? hi() : room.men.get(q.id) || { car: CARS[0].id, tune: {} };
-      return { id: q.id, me, car: m.car, tune: m.tune, cls: room.rank ? fair(carOf(m.car).cls) : v.cls, name: me ? t('Ти') : room.rank ? room.rank.foe.name : nameOf(q.id) };
+      return { id: q.id, me, rk: room.rank && !me ? rankOf(room.rank.foe.pts) : (m.rk ?? -1), car: m.car, tune: m.tune, cls: room.rank ? fair(carOf(m.car).cls) : v.cls, name: me ? t('Ти') : room.rank ? room.rank.foe.name : nameOf(q.id) };
     });
     if (!grid.some(q => q.me)) return again();
     net.follow(R.boss, room.you);

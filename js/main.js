@@ -1,6 +1,6 @@
 // Sixth Gear: екрани, меню, цикъл на играта
 import * as THREE from 'three';
-import { loadFleet, CARS, carOf, rimOf, kmh, dropGeo } from './cars.js';
+import { CLOCK as PAINTCLOCK, loadFleet, CARS, carOf, rimOf, kmh, dropGeo } from './cars.js';
 import { STAGES, makePath } from './track.js';
 import { buildStage } from './stage.js';
 import { Play, VIEWS, PER_RIVAL, soloPay, PRIZE } from './play.js';
@@ -39,6 +39,9 @@ import {
   BIG_ON,
   bigDone,
 } from './goals.js';
+import { shown } from './ranked.js';
+import { badge } from './badge.js';
+import { RANKS } from '../server/rank.js';
 import { tidy, tidyMail } from './tidy.js';
 import { profile } from './profile.js';
 import { wake } from './account.js';
@@ -221,9 +224,12 @@ function home() {
   look();
   purses();
   dayCard();
-  $('h-me').firstChild.textContent = save.opt.name || t('Профил');
+  const me = $('h-me').firstChild,
+    rk = shown();
+  me.textContent = save.opt.name || t('Профил');
+  if (rk >= 0) me.prepend(badge(rk, 1.7, RANKS[rk].id));
   $('h-learn').hidden = !!save.learn || save.races > 5;
-  knob(6);
+  knob(REST);
   plaza.show(save.car, tuneOf(save.car));
   plaza.face(-0.75);
   go('home');
@@ -263,6 +269,7 @@ setInterval(() => {
 }, 1000);
 // Менюто е скоростен лост: топката минава по релсите до избраната предавка и екранът се отваря
 const GEARS = { 1: [17, 22], 2: [17, 78], 3: [49.5, 22], 4: [49.5, 78], 5: [82, 22], 6: [82, 78] };
+const REST = 5; // тук стои топката: „Всички режими“
 function knob(n) {
   const k = $('knob'),
     [x, y] = GEARS[n];
@@ -274,12 +281,12 @@ function knob(n) {
 function shift(n, then) {
   const k = $('knob'),
     [x, y] = GEARS[n],
-    [x0, y0] = GEARS[6],
+    [x0, y0] = GEARS[REST],
     v = go.n;
   full();
   snd.tick();
   if (shift.on) return;
-  if (n === 6 || matchMedia('(prefers-reduced-motion: reduce)').matches) return then();
+  if (n === REST || matchMedia('(prefers-reduced-motion: reduce)').matches) return then();
   shift.on = true;
   const P = [
       [x0, y0],
@@ -308,12 +315,12 @@ function shift(n, then) {
   shift.late = setTimeout(end, 700); // ако браузърът е спрял движението
 }
 $('h-solo').onclick = () =>
-  shift(6, () => {
-    if (save.opt.mode === 'cup') save.opt.mode = 'laps'; // трофеите са на пета
+  shift(5, () => {
+    if (save.opt.mode === 'cup') save.opt.mode = 'laps'; // трофеите са на шеста
     solo();
   });
 $('h-cups').onclick = () =>
-  shift(5, () => {
+  shift(6, () => {
     save.opt.mode = 'cup';
     store();
     solo();
@@ -1637,7 +1644,7 @@ function result() {
     box.append(el('h2', '', t('Вече можеш')));
     const f = el('div', 'facts tips');
     for (const [a, b] of [
-      [t('Сам'), t('Всяко каране носи монети, купите най-много.')],
+      [t('Всички режими'), t('Всяко каране носи монети, купите най-много.')],
       [t('Гараж'), t('С монетите купуваш коли, трасета, боя и части.')],
       [t('С приятели'), t('До петима в стая с код или линк.')],
       [t('Всеки ден'), t('Има задача за 500 монети.')],
@@ -1759,6 +1766,7 @@ function result() {
     r.rows.forEach((q, i) => {
       const n = el('li', q.me ? 'me' : ''),
         m = el('span', '', q.name + ' ');
+      if (q.rk >= 0) m.prepend(badge(q.rk, 1.35, RANKS[q.rk].id));
       m.append(el('small', '', t(q.car)));
       n.append(
         el('span', '', r.cut || (q.out && !q.done) ? '' : i + 1),
@@ -1987,6 +1995,7 @@ function loop(now) {
   const ms = now - last,
     dt = Math.min(0.05, ms / 1000 || 0.016);
   last = now;
+  PAINTCLOCK.value = calm ? 3 : (now / 1000) % 3600; // боите от Ranked се движат
   const still = play && calmModes.includes(mode);
   if (mode === 'load' || mode === 'wait' || (still && !play?.net)) return;
   if (mode === 'race' || still) {

@@ -1,4 +1,5 @@
 // Сенки, фарове, прах, искри, следи от гуми
+import { badgeSvg } from './badge.js';
 import * as THREE from 'three';
 
 const canvasTex = (w, h, f) => {
@@ -157,12 +158,14 @@ export function twin() {
 
 // Частици: 0 прах и дим, 1 искри
 // Табелка с името над колата на друг играч
-export function tag(name) {
+export function tag(name, rank = -1) {
   const c = document.createElement('canvas'),
     x = c.getContext('2d'),
     F = '800 58px SofiaX, "Arial Narrow", sans-serif';
   x.font = F;
-  c.width = Math.ceil(x.measureText(name).width) + 44;
+  const w = Math.ceil(x.measureText(name).width),
+    b = rank >= 0 ? 84 : 0; // място за иконата на ранга
+  c.width = w + 44 + b;
   c.height = 84;
   x.fillStyle = 'rgba(38,6,15,.72)';
   x.beginPath();
@@ -172,9 +175,17 @@ export function tag(name) {
   x.fillStyle = '#f3e9ea';
   x.textAlign = 'center';
   x.textBaseline = 'middle';
-  x.fillText(name, c.width / 2, 45);
+  x.fillText(name, 22 + b + w / 2, 45);
   const m = new THREE.CanvasTexture(c);
   m.colorSpace = THREE.SRGBColorSpace;
+  if (b) {
+    const im = new Image();
+    im.onload = () => {
+      x.drawImage(im, 12, 4, 82, 76);
+      m.needsUpdate = true;
+    };
+    im.src = 'data:image/svg+xml,' + encodeURIComponent(badgeSvg(rank, 152));
+  }
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: m, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
   s.k = c.width / c.height;
   s.renderOrder = 6;

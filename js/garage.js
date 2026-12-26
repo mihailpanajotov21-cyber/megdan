@@ -153,7 +153,7 @@ export class Plaza {
     const tm = R.toneMapping;
     for (const k of CARS) {
       if (!this.fleet.by[k.id]) continue;
-      const o = makeCar(this.fleet, k.id, { driver: false, lod: true }),
+      const o = makeCar(this.fleet, k.id, { driver: false, lod: true, tune: { rim: k.id } }), // точно нейните джанти, а не фабричните на колата
         w = o.wheels.find(q => !q.f && q.g.position.x < 0),
         g = w.g;
       g.position.set(0, 0, 0);
@@ -245,6 +245,7 @@ const PRICE = {
   cal: 60,
   strC: 60,
   numC: 60,
+  secC: 80,
   stkC: 60,
   num: 100,
   part: [1600, 3200, 5200],
@@ -338,6 +339,7 @@ export class GarageUI {
       const f = FINS.find(f => f.id === d.fin);
       add(t(f.name), f.price, 'fin' + d.fin);
     }
+    if (d.secC && carOf(id).sec && d.secC !== b.secC && d.secC !== carOf(id).c2) add(t(carOf(id).sec), PRICE.secC);
     if (d.rim && d.rim !== rimOf(id) && d.rim !== b.rim && !owns(id, 'rim' + d.rim)) add(t('Джанти {0}', t(RIMN[d.rim])), PRICE.rim, 'rim' + d.rim);
     if (d.rimC && d.rimC !== b.rimC) add(t('Цвят на джантите'), PRICE.rimC);
     if (d.cal && d.cal !== b.cal) add(t('Спирачки'), PRICE.cal);
@@ -601,6 +603,23 @@ export class GarageUI {
         };
         L.push(b);
       }
+      // боите от Ranked: заключените показват от кой ранг са
+      const w = el('div', 'rkpaint');
+      for (const f of RKFIN) {
+        const b = el('button'),
+          has = admin.on || unlocked(f.rank),
+          n = RANKS[f.rank].id;
+        b.style.setProperty('--g', `linear-gradient(115deg, ${f.c} 25%, ${f.e} 50%, ${f.c} 75%)`);
+        b.append(el('b', '', n), el('span', '', has ? t('имаш') : t('от {0}', n)));
+        b.disabled = !has;
+        b.setAttribute('aria-pressed', d.fin === f.id);
+        b.onclick = () => {
+          d.fin = f.id;
+          this.set('paint', f.c);
+        };
+        w.append(b);
+      }
+      L.push(el('p', 'lbl', t('Бои от Ranked')), w);
       L.push(
         this.opts(
           FINS.map(f => ({
@@ -636,23 +655,12 @@ export class GarageUI {
           this.foot();
         }),
       );
-      // боите от Ranked: заключените показват от кой ранг са
-      const w = el('div', 'rkpaint');
-      for (const f of RKFIN) {
-        const b = el('button'),
-          has = admin.on || unlocked(f.rank),
-          n = RANKS[f.rank].id;
-        b.style.setProperty('--g', `linear-gradient(115deg, ${f.c} 25%, ${f.e} 50%, ${f.c} 75%)`);
-        b.append(el('b', '', n), el('span', '', has ? t('имаш') : t('от {0}', n)));
-        b.disabled = !has;
-        b.setAttribute('aria-pressed', d.fin === f.id);
-        b.onclick = () => {
-          d.fin = f.id;
-          this.set('paint', f.c);
-        };
-        w.append(b);
-      }
-      L.push(el('p', 'lbl', t('Бои от Ranked')), w);
+      if (c.sec)
+        L.push(
+          el('p', 'lbl', t('{0}: втори цвят', t(c.sec))),
+          this.swatches(PAINTS, d.secC, v => this.set('secC', v), c.c2),
+          ...this.mix('secC', c.c2),
+        );
     } else if (this.tab === 'rims') {
       const th = this.P.rims();
       L.push(

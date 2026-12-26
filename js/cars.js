@@ -18,6 +18,7 @@ export const CARS = [
     e: '#ffffff',
     m: 0,
     r: 0.36,
+    sec: 'Страни', // голяма част във втория цвят c2: боядисва се отделно
     c2: '#e4531b',
     rim: '#efeee8',
     a: 13.3,
@@ -89,6 +90,7 @@ export const CARS = [
     e: '#ff9aa2',
     m: 0.12,
     r: 0.26,
+    sec: 'Нос', // голяма част във втория цвят c2: боядисва се отделно
     c2: '#f4eee2',
     rim: '#d9c48a',
     a: 13.2,
@@ -175,6 +177,7 @@ export const CARS = [
     e: '#dfe9f2',
     m: 0.04,
     r: 0.28,
+    sec: 'Задна част', // голяма част във втория цвят c2: боядисва се отделно
     c2: '#7f8a96',
     rim: '#c6cad0',
     a: 12.9,
@@ -886,6 +889,8 @@ function decalTexture(t) {
   return q;
 }
 
+// Секундите за движещите се бои; main.js ги върти на всеки кадър
+export const CLOCK = { value: 0 };
 export function carMaterial(car, o = {}, same) {
   const C = h => ({ value: new THREE.Color(h) }),
     pl = PLACE[car.id];
@@ -903,6 +908,8 @@ export function carMaterial(car, o = {}, same) {
     str: { value: 0 },
     fade: { value: 1 },
     tin: { value: 0 },
+    rk: { value: 0 }, // боя от Ranked: 1 до 5, 0 е обикновена
+    tm: CLOCK, // общ часовник за всички коли
     dec: { value: null },
     dOn: { value: new THREE.Vector2(0, 0) },
     dA: { value: new THREE.Vector3(...pl.door) },
@@ -936,8 +943,53 @@ export function carMaterial(car, o = {}, same) {
       .replace(
         '#include <common>',
         `#include <common>
-        varying vec4 vC, vM; varying vec3 vOP, vON; uniform vec3 p1,pe,p2,pr,p4,p5,p6,p7,pm,dA,dC,cLo,cHi; uniform vec2 dB,dOn; uniform float dap,str,tin,fade; uniform sampler2D dec; float kd, vivid=0.0;
+        varying vec4 vC, vM; varying vec3 vOP, vON; uniform vec3 p1,pe,p2,pr,p4,p5,p6,p7,pm,dA,dC,cLo,cHi; uniform vec2 dB,dOn; uniform float dap,str,tin,fade,rk,tm; uniform sampler2D dec; float kd, vivid=0.0, rkK=1.0;
         float h2(vec2 p){p=fract(p*vec2(.3183,.3678)+.1);p+=dot(p,p+19.19);return fract(p.x*p.y*95.43);}
+        // боите от Ranked: всяка се движи по свой начин. q: място по купето, tm: секунди
+        float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
+        float fbm(vec2 p){ return vn(p)*.55+vn(p*2.1+3.7)*.29+vn(p*4.3+9.1)*.16; }
+        vec3 rkE=vec3(0.0);
+        vec3 rkPaint(float nv){
+          vec2 q=vec2(vOP.z,vOP.y*1.25+abs(vOP.x)*.9);
+          if(rk<1.5){ // разтопен бронз: тъмен кован метал, а в тънките пукнатини тече жар
+            vec2 w=vec2(fbm(q*1.4+vec2(tm*.07,0.0)),fbm(q*1.4+vec2(5.2,tm*.08)));
+            float n=fbm(q*2.3+w*1.8), k=1.0-smoothstep(.0,.030,abs(n-.47)), g=1.0-smoothstep(.0,.13,abs(n-.47));
+            float p=.55+.45*sin(tm*1.5+q.x*2.6);
+            rkE=vec3(1.0,.52,.12)*k*1.1*p+vec3(.75,.13,.01)*g*g*.30*p;
+            return mix(vec3(.10,.040,.020),vec3(.44,.205,.095),smoothstep(.25,.75,fbm(q*5.0+w)))*(1.0-g*.45);
+          }
+          if(rk<2.5){ // течен хром: по колата се плъзгат меки светли вълни, а между тях има тъмно отражение
+            vec2 w=vec2(fbm(q*.9+vec2(tm*.13,1.7)),fbm(q*.9+vec2(8.1,-tm*.11)));
+            float s=.5+.5*sin((q.x*.55+q.y*1.5+w.x*3.4+w.y*2.2)*5.2-tm*1.3+nv*2.0), l=pow(s,14.0);
+            rkE=vec3(.80,.90,1.0)*l*.75;
+            return mix(vec3(.20,.24,.30),vec3(.80,.86,.93),smoothstep(.0,.75,s));
+          }
+          if(rk<3.5){ // злато с искри и лъч, който минава по колата
+            float tw=0.0;
+            for(int k=0;k<2;k++){ // два слоя четирилъчни звездички
+              vec2 g=q*(k==0?9.0:15.0)+float(k)*4.3, c=floor(g); float h=h2(c+float(k)*17.0); vec2 o=fract(g)-.5-(vec2(h2(c+2.1),h2(c+5.9))-.5)*.5;
+              float on=pow(max(0.0,sin(tm*(1.1+h*2.0)+h*90.0)),10.0)*step(.62,h), r=length(o), m=min(abs(o.x),abs(o.y));
+              tw+=on*((1.0-smoothstep(.0,.032,m))*(1.0-smoothstep(.03,.34,r))+(1.0-smoothstep(.0,.11,r)));
+            }
+            float z=fract(vOP.z*.17-vOP.y*.12-tm*.20)-.5, b=exp(-z*z*300.0);
+            rkE=vec3(1.0,.86,.48)*(tw*1.9+b*.55);
+            return mix(vec3(.30,.115,.006),vec3(1.0,.62,.07),smoothstep(.22,.74,fbm(q*vec2(1.4,3.2)+vec2(tm*.10,0.0))));
+          }
+          if(rk<4.5){ // леден кристал: плочки, всяка с отблясък, който се мести
+            vec2 p=q*3.3, i=floor(p); float d=9.0, e=9.0, id=0.0;
+            for(int a=-1;a<=1;a++) for(int c=-1;c<=1;c++){ vec2 g=i+vec2(float(a),float(c)); float x=length(p-g-.15-.7*vec2(h2(g),h2(g+3.7))); if(x<d){ e=d; d=x; id=h2(g+11.0); } else if(x<e) e=x; }
+            float ln=1.0-smoothstep(.0,.05,e-d), f=.5+.5*sin(id*40.0+tm*1.1+nv*6.0+d*2.2);
+            vec3 ir=.5+.5*cos(6.2832*(id*.5+nv*.9+tm*.07+vec3(.0,.33,.67)));
+            rkE=mix(vec3(.55,.88,1.0),ir,.35)*(ln*.30+pow(f,12.0)*.95);
+            return mix(mix(vec3(.012,.13,.46),vec3(.22,.66,.98),f*f),ir,.10);
+          }
+          // жив огън: ниско е бял и жълт, нагоре и назад става червен и угасва в черно
+          float y=vOP.y-.18, n=fbm(vec2(vOP.z*1.9+tm*1.5,y*2.6-tm*1.9)+fbm(vec2(vOP.z*3.1+tm*.9,y*3.0-tm*1.1)+abs(vOP.x))*1.1);
+          float f=clamp(n*1.75-y*1.05-.12,0.0,1.0);
+          vec3 c=mix(vec3(.06,.004,.004),vec3(.72,.015,.01),smoothstep(.10,.42,f)); c=mix(c,vec3(1.0,.33,.02),smoothstep(.42,.66,f)); c=mix(c,vec3(1.0,.80,.22),smoothstep(.66,.92,f));
+          rkE=c*smoothstep(.30,.95,f)*.85;
+          return c;
+        }
         float ed(float x){ float f=fwidth(x)+1e-5; return smoothstep(-f,f,x); }
         float box(float x,float a,float b){ return ed(x-a)*ed(b-x); }
         vec4 dcl(vec2 u,float off){ if(abs(u.x)>1.0||abs(u.y)>1.0) return vec4(0.0); return texture2D(dec,vec2(off+.25+u.x*.25,.5+u.y*.5)); }`,
@@ -950,7 +1002,7 @@ export function carMaterial(car, o = {}, same) {
         if(kd<.5) diffuseColor.rgb=pow(vC.rgb,vec3(2.2));
         else if(kd<2.5||kd>6.5){
           float nv=saturate(dot(normalize(vNormal),normalize(vViewPosition)));
-          vec3 pn=mix(p1,pe,pow(1.0-nv,2.2)*.6), base=kd<1.5?pn:kd<2.5?p2:mix(pow(vC.rgb,vec3(2.2)),pn,kd<7.5?tin:0.0);
+          vec3 pn=rk>.5&&(kd<1.5||kd>6.5)?rkPaint(nv):mix(p1,pe,pow(1.0-nv,2.2)*.6), base=kd<1.5?pn:kd<2.5?p2:mix(pow(vC.rgb,vec3(2.2)),pn,kd<7.5?tin:0.0);
           if(dap>0.0&&kd<1.5){ vec2 q=vec2(vOP.z,vOP.y*1.25+abs(vOP.x)*.9)*5.2; vec2 i=floor(q); float d=1.0; for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){ vec2 g=i+vec2(float(a),float(b)); float r=.20+.26*h2(g+7.0); d=min(d,length(q-g-vec2(h2(g),h2(g+3.7)))/r); } float k=(1.0-smoothstep(.72,1.05,d))*smoothstep(1.7,-.6,vOP.z)*.75; base=mix(base,vec3(.62,.65,.69),k); }
           float ax=abs(vOP.x), nx=max(0.0,vON.x*sign(vOP.x)), sm=0.0;
           if(str>.5){
@@ -959,7 +1011,7 @@ export function carMaterial(car, o = {}, same) {
             else if(str<3.5) sm=box(vOP.y-vOP.z*.055,.40,.53)*smoothstep(.25,.4,nx);
             else if(str<4.5) sm=ed(.55+vOP.z*.09-vOP.y);
             else sm=ed(.5-fract((vOP.z+vOP.y*.75)*2.3))*box(vOP.z,-1.75,-.55)*smoothstep(.3,.45,nx);
-            base=mix(base,p7,sm);
+            base=mix(base,p7,sm); rkK*=1.0-sm;
           }
           if(dOn.x+dOn.y>.5){
             float sg=vOP.x>0.0?-1.0:1.0; vec4 t=vec4(0.0);
@@ -967,7 +1019,7 @@ export function carMaterial(car, o = {}, same) {
               if(dOn.x>.5) t=dcl(vec2((vOP.z-dA.x)*sg,vOP.y-dA.y)/dA.z,0.0);
               if(dOn.y>.5){ vec4 q=dcl(vec2((vOP.z-dC.x)*sg,vOP.y-dC.y)/dC.z,.5); t=mix(t,q,q.a); }
             } else if(vON.y>.55&&dOn.x>.5) t=dcl(vec2(-vOP.x,vOP.z-dB.x)/dB.y,0.0);
-            base=mix(base,t.rgb,t.a);
+            base=mix(base,t.rgb,t.a); rkK*=1.0-t.a;
           }
           { float hi=max(base.r,max(base.g,base.b)), lo=min(base.r,min(base.g,base.b)); vivid=smoothstep(.12,.75,(hi-lo)/max(hi,.02)); } // колко цветна е боята: бялото, сивото и черното остават каквито са
           float lu=dot(base,vec3(.2126,.7152,.0722)); diffuseColor.rgb=max(vec3(0.0),mix(vec3(lu),base,1.0+.12*vivid));
@@ -984,7 +1036,7 @@ export function carMaterial(car, o = {}, same) {
       .replace('#include <metalnessmap_fragment>', 'bool isR=kd>2.5&&kd<3.5; float metalnessFactor=inn?0.0:isP?pm.x:isR?vM.x*.4:vM.x;')
       .replace(
         '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\nif(kd>5.5&&kd<6.5) totalEmissiveRadiance+=p6*.42;\nif(isR) totalEmissiveRadiance+=pr*.09;\n',
+        '#include <emissivemap_fragment>\nif(kd>5.5&&kd<6.5) totalEmissiveRadiance+=p6*.42;\nif(isR) totalEmissiveRadiance+=pr*.09;\nif(!inn&&(kd<1.5||(kd>6.5&&kd<7.5))) totalEmissiveRadiance+=rkE*rkK;\n',
       )
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=inn?0.0:isP?vM.z*pm.z:vM.z;')
       // тонирането избледнява светлите цветове, затова наситеността им се връща накрая
@@ -997,7 +1049,7 @@ export function carMaterial(car, o = {}, same) {
         'float aoV=vM.w*vM.w; reflectedLight.indirectDiffuse*=aoV; clearcoatSpecularIndirect*=smoothstep(0.0,.55,aoV+.02); { float dv=saturate(dot(geometryNormal,geometryViewDir)); reflectedLight.indirectSpecular*=computeSpecularOcclusion(dv,aoV,material.roughness); }',
       );
   };
-  m.customProgramCacheKey = () => 'uber10';
+  m.customProgramCacheKey = () => 'uber11';
   return m;
 }
 
@@ -1006,12 +1058,13 @@ export function applyTune(mat, car, t) {
   const U = mat.userData.U,
     set = (u, h) => u.value.set(h);
   if (t?.paint) {
-    const rk = RKFIN.find(q => q.id === t.fin),
+    const rk = RKFIN.find(q => q.id === t.fin && t.paint),
       f = rk || FINS.find(q => q.id === (t.fin || 'gloss')),
       c = new THREE.Color(t.paint),
       hsl = {};
     set(U.p1, t.paint);
     c.getHSL(hsl);
+    U.rk.value = rk ? rk.rank + 1 : 0;
     if (rk) set(U.pe, rk.e);
     else if (f.id === 'pearl') U.pe.value.setHSL((hsl.h + 0.22) % 1, Math.min(1, hsl.s + 0.35), Math.min(0.8, hsl.l + 0.3));
     else if (f.id === 'metal') U.pe.value.copy(c).lerp(new THREE.Color('#ffffff'), 0.45);
@@ -1020,12 +1073,14 @@ export function applyTune(mat, car, t) {
     U.tin.value = 1; // купената боя покрива и ламарината
     U.dap.value = 0;
   } else {
+    U.rk.value = 0;
     set(U.p1, car.c);
     set(U.pe, car.e);
     U.pm.value.set(car.m, car.r, 1);
     U.dap.value = car.dapple || 0;
     U.tin.value = 0;
   }
+  set(U.p2, (car.sec && t?.secC) || car.c2);
   set(U.pr, t?.rimC || car.rim);
   set(U.p6, t?.cal || '#c2281d');
   set(U.p7, t?.strC || '#fbf5f1');
