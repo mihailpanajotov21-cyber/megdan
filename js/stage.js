@@ -389,7 +389,7 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
   const gy = -0.72 * Math.min(1, (wl - h) / 4.4 + 0.2);
   {
     const steel = new THREE.MeshStandardMaterial({ color: '#b9bfc4', roughness: 0.42, metalness: 0.75, side: THREE.DoubleSide });
-    const conc = new THREE.MeshStandardMaterial({ color: '#8f8c86', roughness: 0.9, side: THREE.DoubleSide });
+    const conc = new THREE.MeshStandardMaterial({ color: cfg.barC || '#8f8c86', roughness: 0.9, side: THREE.DoubleSide });
     for (const sd of [-1, 1]) {
       const bar =
         cfg.bar ||
@@ -582,7 +582,7 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
     }
     return l.sort((p, r) => p.i - r.i);
   };
-  dress({ S, U, scene, inst, spot, yaw, R, q, wl, h, L, P, id, cfg, floorY, near });
+  dress({ S, U, scene, key, inst, spot, yaw, R, q, wl, h, L, P, id, cfg, floorY, near });
   onStep(0.9);
   await breathe();
 

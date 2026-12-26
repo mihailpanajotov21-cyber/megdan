@@ -94,7 +94,7 @@ export function roadMat(nTex, L, S) {
     lanes: { value: cfg.mode === 'traffic' ? 4 : cfg.mode === 'laps' ? 0 : 2 },
     two: { value: cfg.two || 0 },
     lp: { value: new THREE.Vector2(...(cfg.loop ? [40, 20] : [36, 24])) },
-    conc: { value: cfg.id === 'letishte' ? 1 : 0 },
+    conc: { value: cfg.id === 'letishte' ? 1 : cfg.id === 'gradat' ? 2 : 0 }, // 1 бетон, 2 павета
   };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
@@ -117,12 +117,15 @@ export function roadMat(nTex, L, S) {
         float near=clamp(1.4-length(fwidth(w))*7.0,0.0,1.0);
         float gn=(.80+.34*(a.g-.5)*2.0*near+.5*(c2.a-.5)*near)*(.80+.42*b.r);
         vec3 as=vec3(.058,.058,.063)*gn;
-        if(conc>.5){ as=vec3(.300,.278,.242)*mix(.82,gn,.45); float jl=abs(fract(s/6.0+.5)-.5)*6.0, jw=abs(fract(l/4.5+.5)-.5)*4.5; as*=1.0-.55*max(ln(jl,.03),ln(jw,.03)); as*=.90+.2*fract(sin(dot(floor(vec2(s/6.0+.5,l/4.5+.5)),vec2(12.9,78.2)))*437.5); }
+        if(conc>1.5){
+          vec2 q=vec2(l,s)/vec2(.34,.27); q.x+=.5*mod(floor(q.y),2.0); vec2 f=abs(fract(q)-.5); float r1=fract(sin(dot(floor(q),vec2(12.9,78.2)))*437.5), j=smoothstep(.36,.49,max(f.x,f.y))*near;
+          as=vec3(.120,.108,.100)*mix(1.0,.68+.62*r1,near)*(.75+.5*b.r)*(1.0-.62*j);
+        } else if(conc>.5){ as=vec3(.300,.278,.242)*mix(.82,gn,.45); float jl=abs(fract(s/6.0+.5)-.5)*6.0, jw=abs(fract(l/4.5+.5)-.5)*4.5; as*=1.0-.55*max(ln(jl,.03),ln(jw,.03)); as*=.90+.2*fract(sin(dot(floor(vec2(s/6.0+.5,l/4.5+.5)),vec2(12.9,78.2)))*437.5); }
         // тъмната следа от гуми върви по състезателната линия
         float li=lanes<1.0?clamp(vR.z*190.0,-1.0,1.0)*(hw-2.8):0.0;
         float tr=lanes<1.0?exp(-pow((l-li)/1.7,2.0))*.34*(.6+.8*b.g):exp(-pow((al-1.55)/.75,2.0))*.22*(.6+.8*b.g);
         as*=1.0-tr;
-        as=mix(as,as*1.45,smoothstep(.60,.70,texture2D(nTex,vec2(s*.003,l*.05)).b)*.55*(1.0-conc));
+        as=mix(as,as*1.45,smoothstep(.60,.70,texture2D(nTex,vec2(s*.003,l*.05)).b)*.55*max(0.0,1.0-conc));
         float ed=ln(al-hw+.28,.075), cd=0.0;
         if(lanes>3.0){ float lq=l/(hw*.5); cd=ln(abs(lq-floor(lq+.5))*hw*.5,.07)*step(al,hw*.75)*step(mod(s,12.5),4.5); if(two>.5&&al<hw*.25) cd=1.0-smoothstep(.075,.075+(fwidth(l)+1e-4)*1.3,abs(al-.17)); }
         else if(lanes>1.0) cd=ln(l,.065)*step(mod(s,9.0),3.2);
@@ -157,10 +160,10 @@ export function roadMat(nTex, L, S) {
 export function seaMat(U, L) {
   const kd = { cloud: 0, sea: 1, city: 2, lake: 3, field: 4 }[L.sea];
   return new THREE.ShaderMaterial({
-    uniforms: { ...U, tm: { value: 0 }, kd: { value: kd }, fogC: C(L.fog), gc: C(L.gc || '#1c1a1c') },
+    uniforms: { ...U, tm: { value: 0 }, kd: { value: kd }, dp: V(L.deep || [0.02, 0.135, 0.125]), fogC: C(L.fog), gc: C(L.gc || '#1c1a1c') },
     vertexShader: 'varying vec3 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
     fragmentShader:
-      'varying vec3 vP; uniform float tm,kd; uniform vec3 fogC,gc;' +
+      'varying vec3 vP; uniform float tm,kd; uniform vec3 fogC,gc,dp;' +
       SKY +
       `void main(){
       vec3 v=normalize(vP-cameraPosition); float d=length(vP-cameraPosition); vec3 c, fg; vec2 w=vP.xz; float dk;
@@ -174,7 +177,7 @@ export function seaMat(U, L) {
         vec2 n=(texture2D(nTex,w*.011+tm*.012).rg-.5)*.9+(texture2D(nTex,w*.037-tm*.02).gb-.5)*.7; n*=mix(1.0,.42,lk);
         float fd=1.0/(1.0+d*.004); vec3 N=normalize(vec3(n.x*fd,1.0,n.y*fd)); vec3 r=reflect(v,N); r.y=abs(r.y);
         float f=.03+.97*pow(1.0-max(dot(-v,N),0.0),5.0);
-        vec3 deep=mix(vec3(.012,.115,.155),vec3(.020,.135,.125),lk);
+        vec3 deep=mix(vec3(.012,.115,.155),dp,lk);
         c=mix(deep,skyColor(r,0.0)*mix(1.0,.82,lk),f); c+=sunC*pow(max(dot(r,sunDir),0.0),240.0)*3.0;
         fg=skyColor(normalize(vec3(v.x,.012,v.z)),0.0); dk=.00011;
       } else if(kd<2.5){
@@ -221,5 +224,30 @@ export function marbleMat(nTex, inst) {
         diffuseColor.rgb*=col;`,
       );
   };
+  return m;
+}
+
+// Скалите на каньона: хоризонтални пластове в различни червени. k: колко е светло (в тунела по-малко)
+export function rockMat(nTex, k = 1) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.96, side: THREE.DoubleSide, flatShading: true });
+  m.onBeforeCompile = s => {
+    s.uniforms.nTex = { value: nTex };
+    s.uniforms.lk = { value: k };
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform sampler2D nTex; uniform float lk;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        vec2 h=vec2(vW.x+vW.z*.7,vW.y); vec4 a=texture2D(nTex,h*vec2(.012,.05)), b=texture2D(nTex,h*vec2(.05,.16)), c2=texture2D(nTex,(vW.xz+vW.y)*.31);
+        float y=vW.y*.34+a.r*1.8+b.g*.5, f=fract(y), id=floor(y), r1=fract(sin(id*91.7)*43.7);
+        vec3 col=mix(vec3(.46,.150,.068),vec3(.74,.330,.160),r1); col=mix(col,vec3(.80,.56,.38),step(.80,fract(r1*7.3))*.75);
+        col*=(.72+.5*b.r)*(.82+.36*c2.a); col*=1.0-.42*smoothstep(.86,1.0,f)*(1.0-smoothstep(.15,.6,fwidth(y)));
+        diffuseColor.rgb=col*lk;`,
+      );
+  };
+  m.customProgramCacheKey = () => 'rock';
   return m;
 }

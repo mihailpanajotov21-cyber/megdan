@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { STEP } from './track.js';
 import { marbleMat } from './mats.js';
 import { canvasTex } from './stage.js';
+import { places } from './places.js';
 import { t as tr } from './lang.js';
 
 const V = (...a) => new THREE.Vector3(...a),
@@ -102,7 +103,7 @@ function tree(kind) {
   return geom(pos, nor, col, ix);
 }
 
-export function dress({ S, scene, inst, spot, yaw, R, q, wl, h, L, P, id, cfg, floorY }) {
+export function dress({ S, scene, key, inst, spot, yaw, R, q, wl, h, L, P, id, cfg, floorY }) {
   const tq = () => new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - 0.5) * 0.08, R() * 6.28, (R() - 0.5) * 0.08));
   const dry = y => floorY === null || y > floorY + (L.sea === 'field' ? -9 : 0.9);
   const trees = (kind, n, a, b, color, sz, side = 0) => {
@@ -405,31 +406,33 @@ export function dress({ S, scene, inst, spot, yaw, R, q, wl, h, L, P, id, cfg, f
 
   if (cfg.mode === 'laps' || cfg.mode === 'drift') {
     crowd(P.line * STEP - 34, P.line * STEP + 60, 190 * q);
-    boards(
-      [
-        'Sixth Gear',
-        'Вулканизатор Донка',
-        'Шкембе до зори',
-        'Лимонада Гларус',
-        'Пробвай пак',
-        'Гуми втора ръка',
-        'Баничарница Вихър',
-        'Кафе за два лева',
-      ],
-      26,
-      30,
-      [
-        ['#1b2436', '#fbf5f1'],
-        ['#d3261c', '#fbf5f1'],
-        ['#fbf5f1', '#1b2436'],
-        ['#2467d6', '#fbf5f1'],
-      ],
-    );
+    if (!cfg.tight)
+      boards(
+        [
+          'Sixth Gear',
+          'Вулканизатор Донка',
+          'Шкембе до зори',
+          'Лимонада Гларус',
+          'Пробвай пак',
+          'Гуми втора ръка',
+          'Баничарница Вихър',
+          'Кафе за два лева',
+        ],
+        26,
+        30,
+        [
+          ['#1b2436', '#fbf5f1'],
+          ['#d3261c', '#fbf5f1'],
+          ['#fbf5f1', '#1b2436'],
+          ['#2467d6', '#fbf5f1'],
+        ],
+      );
   } else if (cfg.mode === 'race') {
     crowd(P.line * STEP - 40, P.line * STEP + 40, 110 * q);
     crowd(P.end * STEP - 60, P.end * STEP + 40, 130 * q);
   }
-  if (id !== 'okolovrastno' && !cfg.loop) pegs();
+  if (id !== 'okolovrastno' && !cfg.loop && !cfg.tight) pegs();
+  places({ S, scene, key, inst, spot, yaw, R, q, wl, L, P, id, floorY, trees, rocks, put, solid, box, cyl, merge, geom });
 
   if (id === 'yazovira') {
     trees('pine', 1900, wl + 4, 150, '#26482e', 1.7, 1);

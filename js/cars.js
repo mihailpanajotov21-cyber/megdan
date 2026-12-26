@@ -735,7 +735,7 @@ export const RKFIN = [
   { id: 'rk1', rank: 1, c: '#cfd9e4', e: '#ffffff', m: 0.6, r: 0.14, cc: 1 },
   { id: 'rk2', rank: 2, c: '#f0ad10', e: '#fff2a8', m: 0.55, r: 0.16, cc: 1 },
   { id: 'rk3', rank: 3, c: '#33b4ff', e: '#f0ddff', m: 0.45, r: 0.1, cc: 1 },
-  { id: 'rk4', rank: 4, c: '#c4001f', e: '#ff97a0', m: 0.5, r: 0.12, cc: 1 },
+  { id: 'rk4', rank: 4, c: '#a80018', e: '#ffb43a', m: 0.5, r: 0.12, cc: 1 },
 ];
 export const STRIPES = [
   { id: 0, name: 'Без', price: 0 },
@@ -952,6 +952,26 @@ export function carMaterial(car, o = {}, same) {
         float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
         float fbm(vec2 p){ return vn(p)*.55+vn(p*2.1+3.7)*.29+vn(p*4.3+9.1)*.16; }
         vec3 rkE=vec3(0.0);
+        // общото между златото, диаманта и легендата: четирилъчни искри, лъч, който минава по колата, и светлини, които летят назад (x цветни, y светли)
+        float glint(vec2 q){
+          float tw=0.0;
+          for(int k=0;k<2;k++){
+            vec2 g=q*(k==0?9.0:15.0)+float(k)*4.3, c=floor(g); float h=h2(c+float(k)*17.0); vec2 o=fract(g)-.5-(vec2(h2(c+2.1),h2(c+5.9))-.5)*.5;
+            float on=pow(max(0.0,sin(tm*(1.1+h*2.0)+h*90.0)),10.0)*step(.62,h), r=length(o), m=min(abs(o.x),abs(o.y));
+            tw+=on*((1.0-smoothstep(.0,.032,m))*(1.0-smoothstep(.03,.34,r))+(1.0-smoothstep(.0,.11,r)));
+          }
+          return tw;
+        }
+        float beam(){ float z=fract(vOP.z*.17-vOP.y*.12-tm*.20)-.5; return exp(-z*z*300.0); }
+        vec2 trails(float cut){
+          float y=vOP.y*1.2+abs(vOP.x)*.9; vec2 e=vec2(0.0);
+          for(int k=0;k<3;k++){
+            float m=float(k), f=y*(16.0+m*13.0)+m*3.7, i=floor(f), h=h2(vec2(i,m*7.0)), z=fract(vOP.z*(.22+.12*m)+tm*(1.3+h*2.6)*.22+h*9.0), t=smoothstep(.62,.985,z);
+            t*=t*(1.0-smoothstep(.985,1.0,z))*(1.0-smoothstep(.04,.30,abs(fract(f)-.5)))*step(cut,h2(vec2(i,m+3.0)));
+            if(h<.6) e.x+=t; else e.y+=t;
+          }
+          return e;
+        }
         vec3 rkPaint(float nv){
           vec2 q=vec2(vOP.z,vOP.y*1.25+abs(vOP.x)*.9);
           if(rq<1.5){ // разтопен бронз: тъмен кован метал, а в тънките пукнатини тече жар
@@ -967,32 +987,23 @@ export function carMaterial(car, o = {}, same) {
             rkE=vec3(.80,.90,1.0)*l*.75;
             return mix(vec3(.20,.24,.30),vec3(.80,.86,.93),smoothstep(.0,.75,s));
           }
-          if(rq<3.5){ // злато с искри и лъч, който минава по колата
-            float tw=0.0;
-            for(int k=0;k<2;k++){ // два слоя четирилъчни звездички
-              vec2 g=q*(k==0?9.0:15.0)+float(k)*4.3, c=floor(g); float h=h2(c+float(k)*17.0); vec2 o=fract(g)-.5-(vec2(h2(c+2.1),h2(c+5.9))-.5)*.5;
-              float on=pow(max(0.0,sin(tm*(1.1+h*2.0)+h*90.0)),10.0)*step(.62,h), r=length(o), m=min(abs(o.x),abs(o.y));
-              tw+=on*((1.0-smoothstep(.0,.032,m))*(1.0-smoothstep(.03,.34,r))+(1.0-smoothstep(.0,.11,r)));
-            }
-            float z=fract(vOP.z*.17-vOP.y*.12-tm*.20)-.5, b=exp(-z*z*300.0);
-            rkE=vec3(1.0,.86,.48)*(tw*1.9+b*.55);
-            return mix(vec3(.30,.115,.006),vec3(1.0,.62,.07),smoothstep(.22,.74,fbm(q*vec2(1.4,3.2)+vec2(tm*.10,0.0))));
+          float b=smoothstep(.22,.74,fbm(q*vec2(1.4,3.2)+vec2(tm*.10,0.0)));
+          if(rq<3.5){ // злато с искри и лъч
+            rkE=vec3(1.0,.86,.48)*(glint(q)*1.9+beam()*.55);
+            return mix(vec3(.30,.115,.006),vec3(1.0,.62,.07),b);
           }
-          if(rq<4.5){ // леден кристал: плочки, всяка с отблясък, който се мести
-            vec2 p=q*3.3, i=floor(p); float d=9.0, e=9.0, id=0.0;
-            for(int a=-1;a<=1;a++) for(int c=-1;c<=1;c++){ vec2 g=i+vec2(float(a),float(c)); float x=length(p-g-.15-.7*vec2(h2(g),h2(g+3.7))); if(x<d){ e=d; d=x; id=h2(g+11.0); } else if(x<e) e=x; }
-            float ln=1.0-smoothstep(.0,.05,e-d), f=.5+.5*sin(id*40.0+tm*1.1+nv*6.0+d*2.2);
-            vec3 ir=.5+.5*cos(6.2832*(id*.5+nv*.9+tm*.07+vec3(.0,.33,.67)));
-            rkE=mix(vec3(.55,.88,1.0),ir,.35)*(ln*.30+pow(f,12.0)*.95);
-            return mix(mix(vec3(.012,.13,.46),vec3(.22,.66,.98),f*f),ir,.10);
+          if(rq<4.5){ // диамант: синият блясък на златото и светлини, които летят назад
+            vec2 e=trails(.55); vec3 c=vec3(.40,.78,1.0)*e.x+vec3(1.0)*e.y;
+            rkE=c*1.15+vec3(.80,.93,1.0)*(glint(q)*1.7+beam()*.45);
+            return mix(vec3(.004,.050,.26),vec3(.06,.46,1.0),b)+c*.2;
           }
-          // рубин: шлифовани фасети, които проблясват една след друга, и светли ръбове между тях
-          vec2 p=q*vec2(3.4,3.26), i=floor(p), f=fract(p), id=vec2(0.0), dr=vec2(0.0); float d1=9.0, d2=9.0;
+          // легенда: тъмен рубин с фасети, които проблясват, а по тях летят златни светлини
+          vec2 p=q*vec2(2.7,2.6), i=floor(p), f=fract(p), id=vec2(0.0), dr=vec2(0.0); float d1=9.0, d2=9.0;
           for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)), r=g+vec2(h2(i+g),h2(i+g+17.3))*.8+.1-f; float d=dot(r,r); if(d<d1){ d2=d1; d1=d; id=i+g; dr=r; } else if(d<d2) d2=d; }
-          float h=h2(id+3.1), fc=h2(id+floor(atan(dr.y,dr.x)*1.27+h*6.0)), sh=.5+.5*sin(fc*6.2832+tm*1.3+nv*7.0+q.x*1.2);
-          vec3 c=mix(vec3(.13,.0,.012),vec3(.92,.012,.05),sh*.75+fc*.25);
-          rkE=vec3(1.0,.35,.38)*pow(sh,10.0)*.75+vec3(1.0,.10,.12)*(1.0-smoothstep(.0,.05,sqrt(d2)-sqrt(d1)))*.45;
-          return c;
+          float h=h2(id+3.1), fc=h2(id+floor(atan(dr.y,dr.x)*1.27+h*6.0)), sh=.5+.5*sin(fc*6.2832+tm+nv*5.0+q.x), ln=1.0-smoothstep(.0,.045,sqrt(d2)-sqrt(d1));
+          vec2 e=trails(.64); vec3 c=vec3(1.0,.52,.10)*e.x+vec3(1.0,.84,.52)*e.y;
+          rkE=c*1.1+vec3(1.0,.015,.025)*(pow(sh,12.0)*.34+ln*.13);
+          return mix(vec3(.022,.0,.002),vec3(.34,.0,.006),clamp(b*.6+sh*.5-.08,0.0,1.0))+c*.08;
         }
         float ed(float x){ float f=fwidth(x)+1e-5; return smoothstep(-f,f,x); }
         float box(float x,float a,float b){ return ed(x-a)*ed(b-x); }
@@ -1055,7 +1066,7 @@ export function carMaterial(car, o = {}, same) {
         'float aoV=vM.w*vM.w; reflectedLight.indirectDiffuse*=aoV; clearcoatSpecularIndirect*=smoothstep(0.0,.55,aoV+.02); { float dv=saturate(dot(geometryNormal,geometryViewDir)); reflectedLight.indirectSpecular*=computeSpecularOcclusion(dv,aoV,material.roughness); }',
       );
   };
-  m.customProgramCacheKey = () => 'uber12';
+  m.customProgramCacheKey = () => 'uber13';
   return m;
 }
 
