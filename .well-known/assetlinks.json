@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.sixthgear.game",
+      "sha256_cert_fingerprints": [
+        "13:DF:ED:78:94:C0:B6:82:A0:0E:33:DD:C5:85:F5:E6:02:07:A8:EA:60:06:07:BA:DD:14:7A:73:CD:BC:C2:9E"
+      ]
+    }
+  }
+]
