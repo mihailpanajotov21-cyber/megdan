@@ -1,6 +1,6 @@
-// Всеки български надпис в кода трябва да има английски
+// Всеки български надпис в кода трябва да има превод на всички езици
 import { readFileSync, readdirSync } from 'node:fs';
-import { missing } from '../js/lang.js';
+import { missing, extra, LANGS } from '../js/lang.js';
 const cyr = /[А-Яа-я]/, list = new Set(), J = new URL('../js/', import.meta.url);
 const lits = s => { // низовете извън коментарите
   const o = []; let i = 0;
@@ -22,6 +22,11 @@ for (const f of readdirSync(J)) {
 }
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8').replace(/<script[\s\S]*?<\/script>|<head>[\s\S]*?<\/head>/g, '');
 for (const m of html.matchAll(/>([^<>]+)<|aria-label="([^"]+)"/g)) { const x = (m[1] || m[2]).trim(); if (cyr.test(x)) list.add(x); }
-const no = missing([...list]);
-console.log('надписи', list.size, no.length ? 'БЕЗ АНГЛИЙСКИ: ' + JSON.stringify(no) : 'всички имат английски', raw.length ? 'шаблони: ' + JSON.stringify(raw) : '');
-process.exitCode = no.length ? 1 : 0;
+let bad = 0;
+for (const [v, n] of LANGS.slice(1)) {
+  const no = missing([...list], v), old = extra(v);
+  bad += no.length + old.length;
+  console.log(n, 'надписи', list.size, no.length ? 'БЕЗ ПРЕВОД ИЛИ С ДРУГИ СТОЙНОСТИ: ' + JSON.stringify(no) : 'всички имат превод', old.length ? 'излишни: ' + JSON.stringify(old) : '');
+}
+if (raw.length) console.log('шаблони: ' + JSON.stringify(raw));
+process.exitCode = bad ? 1 : 0;

@@ -2,7 +2,7 @@
 // { "apiKey": "...", "projectId": "..." }. Докато е празен, профилът стои само на телефона.
 // С "code": адресът на mail/codes.gs, вместо с парола се влиза с 6-цифрен код по имейл.
 import { save, sync } from './store.js';
-import { isEn } from './lang.js';
+import { lang } from './lang.js';
 
 const KEY = 'megdan2.acc',
   AUTH = 'https://identitytoolkit.googleapis.com/v1/accounts:',
@@ -115,7 +115,7 @@ async function codes(body) {
   if (j.error) throw new Error(j.error);
   return j;
 }
-export const ask = mail => codes({ what: 'send', mail, lang: isEn() ? 'en' : 'bg' });
+export const ask = mail => codes({ what: 'send', mail, lang: lang() });
 export async function enter(mail, code, make) {
   const j = await codes({ what: 'enter', mail, code, make });
   acc.coded = true;

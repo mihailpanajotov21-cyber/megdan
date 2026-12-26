@@ -1,5 +1,5 @@
 // Запазване: монети, коли, вид, подобрения, рекорди, настройки
-import { isEn } from './lang.js';
+import { lang } from './lang.js';
 const KEY = 'megdan2';
 const fresh = () => ({
   v: 2,
@@ -11,6 +11,7 @@ const fresh = () => ({
   own: {},
   up: {},
   rec: {},
+  roads: 0, // до коя смяна на пистите са изчистени старите рекорди (tidy.js)
   races: 0,
   jobs: { n: 0, last: '', list: [], top: {} },
   day: { no: 0, n: 0 },
@@ -127,7 +128,7 @@ export async function cloudSave() {
   }
 }
 
-export const money = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, isEn() ? ',' : '\u202f');
+export const money = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, { en: ',', de: '.' }[lang()] || '\u202f');
 export const can = price => admin.on || save.coins >= price;
 export function pay(price) {
   if (!can(price)) return false;

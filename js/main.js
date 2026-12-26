@@ -13,7 +13,7 @@ import { online } from './online.js';
 import { TIMES, SLIDE_CAP, PER } from './slide.js';
 import { LEARN_COINS } from './lesson.js';
 import { Plaza, GarageUI, unlock } from './garage.js';
-import { t, dec, isEn, auto, bind, setLang } from './lang.js';
+import { t, dec, lang, LANGS, auto, bind, setLang } from './lang.js';
 import {
   jobs,
   jobText,
@@ -362,16 +362,40 @@ function speak(v) {
   save.opt.lang = v;
   store();
   setLang(v);
-  $('h-lang').firstChild.textContent = isEn() ? 'Български' : 'English';
+  langUi();
+}
+// Копчето на началото показва сегашния език и отваря списък с всички
+const langs = $('h-langs');
+function langUi() {
+  $('h-lang').lastElementChild.textContent = LANGS.find(q => q[0] === lang())[1];
+  $('h-lang').setAttribute('aria-expanded', !langs.hidden);
+  langs.replaceChildren(
+    ...LANGS.map(([v, n]) => {
+      const b = btn('bt', n, () => {
+        snd.tick();
+        langs.hidden = true;
+        speak(v);
+        purses();
+        dayCard();
+      });
+      b.lang = v;
+      b.setAttribute('aria-pressed', v === lang());
+      return b;
+    }),
+  );
 }
 $('h-lang').onclick = () => {
   full();
   snd.tick();
-  speak(isEn() ? 'bg' : 'en');
-  purses();
-  dayCard();
+  langs.hidden = !langs.hidden;
+  langUi();
 };
-$('h-lang').firstChild.textContent = isEn() ? 'Български' : 'English';
+addEventListener('pointerdown', e => {
+  if (langs.hidden || e.target.closest?.('#h-lang, #h-langs')) return;
+  langs.hidden = true;
+  langUi();
+});
+langUi();
 
 // Нова версия: началото се презарежда само, на другите екрани излиза бутон
 let newer = false;
@@ -1102,11 +1126,8 @@ function settings() {
         t('Език'),
         '',
         seg(
-          [
-            ['bg', 'Български'],
-            ['en', 'English'],
-          ],
-          isEn() ? 'en' : 'bg',
+          LANGS,
+          lang(),
           v => {
             speak(v);
             settings();

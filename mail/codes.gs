@@ -8,7 +8,7 @@ function doPost(e) {
   try {
     var q = JSON.parse(e.postData.contents), mail = String(q.mail || '').trim().toLowerCase();
     if (mail.length > 80 || !/^[^\s@,;<>"()]+@[^\s@,;<>"()]+\.[^\s@,;<>"()]{2,}$/.test(mail)) return out({ error: 'INVALID_EMAIL' });
-    if (q.what === 'send') return out(send(mail, q.lang === 'bg'));
+    if (q.what === 'send') return out(send(mail, q.lang));
     if (q.what === 'enter') return out(enter(mail, String(q.code || '').replace(/\D/g, ''), q.make === true));
     return out({ error: 'FAIL' });
   } catch (x) {
@@ -33,7 +33,7 @@ function locked(f) {
   try { return f(CacheService.getScriptCache()); } finally { L.releaseLock(); }
 }
 
-function send(mail, bg) {
+function send(mail, l) {
   var now = Date.now(), id = hash('box:' + mail), code;
   var no = locked(function (C) {
     var n = JSON.parse(C.get('n' + id) || '[]').filter(function (t) { return now - t < 3600000; });
@@ -46,7 +46,7 @@ function send(mail, bg) {
     C.put('c' + id, JSON.stringify({ h: hash(mail + ':' + code), n: 0, t: now }), LIVE);
   });
   if (no) return { error: no };
-  var w = words(bg);
+  var w = words(l);
   try {
     MailApp.sendEmail({
       to: mail, name: 'Sixth Gear', subject: w.subject.replace('#', code),
@@ -60,9 +60,11 @@ function send(mail, bg) {
   return { ok: true };
 }
 
-function words(bg) {
-  return bg
+function words(l) {
+  return l === 'bg'
     ? { lang: 'bg', subject: '# е твоят код за Sixth Gear', title: 'Твоят код', how: 'Напиши го в играта, за да продължиш.', valid: 'Важи 10 минути и само веднъж. Не го давай на никого.', ignore: 'Ако не си го искал ти, просто не обръщай внимание на това писмо.', game: 'Към играта', law: 'Поверителност' }
+    : l === 'de'
+    ? { lang: 'de', subject: '# ist dein Code für Sixth Gear', title: 'Dein Code', how: 'Gib ihn im Spiel ein, um weiterzumachen.', valid: 'Er gilt 10 Minuten und nur einmal. Gib ihn niemandem.', ignore: 'Wenn du keinen Code angefordert hast, kannst du diese E-Mail einfach ignorieren.', game: 'Zum Spiel', law: 'Datenschutz' }
     : { lang: 'en', subject: '# is your Sixth Gear code', title: 'Your code', how: 'Type it in the game to continue.', valid: "It works once, for 10 minutes. Don't share it with anyone.", ignore: "If you didn't ask for this code, you can safely ignore this email.", game: 'Open the game', law: 'Privacy' };
 }
 function letter(code, w) {

@@ -3,6 +3,7 @@ import { CARS, carOf, FINS, RKFIN, RKRIM, STRIPES, STICKERS } from './cars.js';
 import { STAGES } from './track.js';
 import { CUPS, BIG } from './goals.js';
 import { save, TRACKS } from './store.js';
+import { LANGS } from './lang.js';
 import { TIMES, SLIDE_CAP } from './slide.js';
 import { RANKS, seasonOf } from '../server/rank.js';
 
@@ -118,6 +119,9 @@ export function tidy() {
     const u = save.up[c.id];
     if (u) save.up[c.id] = { e: int(u.e, 0, 3, 0), t: int(u.t, 0, 3, 0), b: int(u.b, 0, 3, save.adm.includes(c.id) ? 3 : 0) }; // спирачките дойдоха по-късно: отключеното от админ ги получава
   }
+  // пистите, които са сменили формата си: времената по старата вече не важат; roads: до коя смяна е стигнал записът
+  if (!(save.roads >= 1)) for (const id of ['dyunite', 'gradat']) delete save.rec[id];
+  save.roads = 1;
   for (const k in save.rec)
     for (const n of ['time', 'lap', 'score', 'pts120', ...TIMES.map(q => 'pts' + q)])
       if (save.rec[k]?.[n] !== undefined && !(save.rec[k][n] > 0 && Number.isFinite(save.rec[k][n]))) delete save.rec[k][n];
@@ -140,7 +144,7 @@ export function tidy() {
   o.bots = one(o.bots, [0, 1, 2, 3], 0);
   o.name = tidyName(o.name);
   o.mail = tidyMail(o.mail);
-  o.lang = one(o.lang, ['', 'bg', 'en'], '');
+  o.lang = one(o.lang, ['', ...LANGS.map(q => q[0])], '');
   o.riv = int(o.riv, 0, 7, 5);
   o.mute = !!o.mute;
   o.ghost = o.ghost !== false; // призракът

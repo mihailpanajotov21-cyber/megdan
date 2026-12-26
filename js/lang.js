@@ -1,5 +1,7 @@
-// Двата езика на играта. В кода стои българският текст, тук е английският му вариант.
+// Езиците на играта. В кода стои българският текст, тук е английският му вариант, а немският е в de.js.
 // {0}, {1} са стойностите. След | е пояснение за еднакви думи с различен превод, то не се показва.
+import { DE } from './de.js';
+
 const EN = {
   Задачи: 'Tasks',
   Меню: 'Menu',
@@ -132,7 +134,7 @@ const EN = {
   Дюните: 'The Dunes',
   'Бързи завои между пясъчни хълмове.': 'Fast bends between hills of sand.',
   'Старият град': 'Old Town',
-  'Тесни улици между къщите.': 'Narrow streets between the houses.',
+  'Широки улици между старите къщи.': 'Wide streets between the old houses.',
   Каньонът: 'The Canyon',
   'Високи скали и три тунела.': 'Tall cliffs and three tunnels.',
   'Широко и бързо, с две обратни.': 'Wide and fast, with two hairpins.',
@@ -683,15 +685,21 @@ const EN = {
   'Още веднъж': 'Again',
 };
 
-let en = false;
+export const LANGS = [
+  ['bg', 'Български'],
+  ['en', 'English'],
+  ['de', 'Deutsch'],
+];
+const ALL = { en: EN, de: DE };
+let now = 'bg';
 const fixed = []; // надписите, които стоят в самата страница: [възел, свойство, български]
-export const isEn = () => en;
+export const lang = () => now;
 export function t(s, ...a) {
-  const r = en ? (EN[s] ?? s) : s.split('|')[0];
+  const r = now === 'bg' ? s.split('|')[0] : (ALL[now][s] ?? EN[s] ?? s);
   return a.length ? r.replace(/\{(\d)\}/g, (_, i) => a[i]) : r;
 }
-export const dec = s => (en ? String(s) : String(s).replace('.', ',')); // десетична запетая или точка
-export const auto = () => (/^bg\b/i.test(navigator.languages?.[0] || navigator.language || 'bg') ? 'bg' : 'en'); // езикът на телефона
+export const dec = s => (now === 'en' ? String(s) : String(s).replace('.', ',')); // десетична запетая или точка
+export const auto = () => /^(bg|de)\b/i.exec(navigator.languages?.[0] || navigator.language || 'bg')?.[1].toLowerCase() || 'en'; // езикът на телефона
 
 // Запомня българските надписи в страницата, за да могат да се сменят на място
 export function bind(root) {
@@ -702,12 +710,15 @@ export function bind(root) {
     if (cyr.test(e.getAttribute('aria-label'))) fixed.push([e, 'aria-label', e.getAttribute('aria-label')]);
 }
 export function setLang(v) {
-  en = v === 'en';
-  document.documentElement.lang = v;
+  now = ALL[v] ? v : 'bg';
+  document.documentElement.lang = now;
   document.title = t('Sixth Gear');
   for (const [n, k, s] of fixed)
     if (k) n.setAttribute(k, t(s));
     else n.nodeValue = t(s);
 }
 
-export const missing = list => list.filter(s => !(s in EN)); // за проверката
+// за проверката: кои надписи нямат превод и къде {0}, {1} не съвпадат
+const slots = s => (s.match(/\{\d\}/g) || []).sort().join();
+export const missing = (list, v = 'en') => list.filter(s => !(s in ALL[v]) || slots(s) !== slots(ALL[v][s]));
+export const extra = v => Object.keys(ALL[v]).filter(s => !(s in EN));

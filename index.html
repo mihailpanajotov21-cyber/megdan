@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="version" content="26.12.2026, 20:56" data-at="2026-12-26T18:56:00Z">
+<meta name="version" content="26.12.2026, 23:46" data-at="2026-12-26T21:46:00Z">
 <meta name="theme-color" content="#3d0c1b">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
@@ -42,7 +42,8 @@
         <div id="h-low">
           <button class="bt" id="h-learn" hidden><span>Как се играе</span></button>
           <button class="bt" id="h-install" hidden><span>Инсталирай</span></button>
-          <button class="bt" id="h-lang"><span></span></button>
+          <div id="h-langs" role="group" aria-label="Език" hidden></div>
+          <button class="bt" id="h-lang" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/></svg><span></span></button>
         </div>
       </nav>
     </div>
@@ -147,14 +148,15 @@
 
   <section id="result"><div id="res"></div></section>
 </div>
-<script>{ // още преди да се зареди играта: на английски, ако телефонът не е на български или така е избрано
+<script>{ // още преди да се зареди играта: на езика на телефона или на избрания
   let l = '', up = false;
   try { l = JSON.parse(localStorage.getItem('megdan2') || '{}').opt?.lang; up = sessionStorage.getItem('up'); } catch { /* няма памет */ }
-  const en = (l || (/^bg\b/i.test(navigator.languages?.[0] || navigator.language || 'bg') ? 'bg' : 'en')) === 'en', p = document.getElementById('ld-t');
-  if (en) { document.documentElement.lang = 'en'; document.title = 'Sixth Gear'; p.textContent = 'Loading the cars'; }
-  if (up) p.textContent = en ? 'Updating the game' : 'Обновявам играта';
+  l ||= /^(bg|de)\b/i.exec(navigator.languages?.[0] || navigator.language || 'bg')?.[1].toLowerCase() || 'en';
+  const p = document.getElementById('ld-t'), say = { en: ['Loading the cars', 'Updating the game'], de: ['Autos werden geladen', 'Spiel wird aktualisiert'] }[l];
+  if (say) { document.documentElement.lang = l; document.title = 'Sixth Gear'; }
+  if (say || up) p.textContent = (say || ['', 'Обновявам играта'])[+!!up];
 }</script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
-<script type="module" src="js/main.js" onerror="document.getElementById('ld-t').textContent=document.documentElement.lang==='en'?'The game did not load. Check your connection and reload the page.':'Играта не се зареди. Провери връзката и презареди страницата.'"></script>
+<script type="module" src="js/main.js" onerror="document.getElementById('ld-t').textContent={en:'The game did not load. Check your connection and reload the page.',de:'Das Spiel wurde nicht geladen. Prüfe deine Verbindung und lade die Seite neu.'}[document.documentElement.lang]||'Играта не се зареди. Провери връзката и презареди страницата.'"></script>
 </body>
 </html>
