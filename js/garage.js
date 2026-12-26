@@ -74,7 +74,7 @@ export class Plaza {
       return;
     }
     this.rest = Math.max(0, this.rest - dt); // постоява, както си я оставил, после пак тръгва сама
-    this.vel += ((this.rest ? 0 : idle) - this.vel) * (1 - Math.exp(-dt * (this.rest ? 2.6 : 1.2)));
+    this.vel += ((this.rest ? 0 : idle) - this.vel) * (1 - Math.exp(-dt * (this.rest ? 2.6 : idle ? 1.2 : 5)));
     this.ang += this.vel * dt;
   }
 

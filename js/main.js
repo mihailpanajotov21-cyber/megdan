@@ -1885,7 +1885,7 @@ function draw(dt, now) {
   } else {
     const rem = parseFloat(document.documentElement.style.fontSize),
       where = mode === 'garage' ? -12.5 * rem : mode === 'home' ? W * 0.265 : 0;
-    plaza.frame(dt, W, H, where, calm, now, mode === 'garage' ? 'garage' : 'home');
+    plaza.frame(dt, W, H, where, calm || (mode === 'garage' && gui.tab !== 'cars'), now, mode === 'garage' ? 'garage' : 'home'); // докато я нагласяш, колата стои на място
   }
 }
 function loop(now) {
