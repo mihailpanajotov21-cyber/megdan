@@ -14,6 +14,7 @@ import { start } from './base.js';
 
 const PORT = process.env.PORT || 8787;
 const ALLOW = (process.env.ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean); // празно: всички адреси
+if (ALLOW.length) ALLOW.push('https://playsixthgear.com'); // адресът на играта е пуснат винаги
 const SEATS = 5, MAX_ROOMS = 400, MAX_MSG = 4096, MAX_RATE = 80; // съобщения в секунда от един човек
 const MAX_SAME = 40; // телефони от един адрес, за да не напълни един компютър всички стаи
 const rooms = new Map(); // код -> { men: [човек или null], host: място }

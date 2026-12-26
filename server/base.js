@@ -1,6 +1,6 @@
 // Къде стоят ранговете: Firestore, колекция ranks. Пише само този сървър, със свой акаунт (RANK_MAIL и RANK_PASS в Render).
 // Без тях или без връзка всички карат като без акаунт: рангът им стои само на телефона.
-const SITE = process.env.SITE || 'https://mihailpanajotov21-cyber.github.io/megdan/',
+const SITE = process.env.SITE || 'https://playsixthgear.com/',
   FAKE = process.env.FIRE_BASE; // за проверките: вместо Google отговаря местен сървър
 const AUTH = (FAKE || 'https://identitytoolkit.googleapis.com') + '/v1/accounts:',
   FIRE = (FAKE || 'https://firestore.googleapis.com') + '/v1/projects/';

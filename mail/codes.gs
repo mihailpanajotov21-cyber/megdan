@@ -66,7 +66,7 @@ function words(bg) {
     : { lang: 'en', subject: '# is your Sixth Gear code', title: 'Your code', how: 'Type it in the game to continue.', valid: "It works once, for 10 minutes. Don't share it with anyone.", ignore: "If you didn't ask for this code, you can safely ignore this email.", game: 'Open the game', law: 'Privacy' };
 }
 function letter(code, w) {
-  var site = 'https://mihailpanajotov21-cyber.github.io/megdan/', font = 'font-family:Helvetica,Arial,sans-serif;';
+  var site = 'https://playsixthgear.com/', font = 'font-family:Helvetica,Arial,sans-serif;';
   return '<!doctype html><html lang="' + w.lang + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>' +
     '<body style="margin:0;padding:0;background:#f3eef0">' +
     '<div style="display:none;max-height:0;overflow:hidden">' + w.how + '</div>' +
