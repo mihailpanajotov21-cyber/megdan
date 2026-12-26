@@ -5,11 +5,12 @@ import { clamp, wrapA, gapS } from './race.js';
 // corner: каква част от сцеплението смеят да ползват; top: колко под или над максималната скорост карат; hold: по-добри гуми от обявените;
 // wob: колко криволичат; boost: при колко пълен вихър го пускат; gain: колко бързо го пълнят в завоите;
 // kick: колко по-рязко тръгват от старта; full: колко вихър имат на старта;
+// Завоите решават: там добрият играч дрифти, затова и те държат много, а на правите са малко по-бавни от своята кола.
 // wait: колко изчакват, ако са избягали; push: колко настъпват, ако са изостанали. В Solo ги няма: темпото е едно и също от старта до финала
 export const LEVELS = [
-  { corner: 0.97, top: -0.03, hold: 1.08, wob: 0.3, boost: 0.4, gain: 0.12, kick: 1.15, full: 0.3 }, // Easy: и тук карат добре, само колите им са по-бавни
-  { corner: 0.97, top: -0.022, hold: 1.13, wob: 0.25, boost: 0.3, gain: 0.16, kick: 1.2, full: 0.4 }, // Medium
-  { corner: 0.97, top: -0.016, hold: 1.165, wob: 0.2, boost: 0.25, gain: 0.2, kick: 1.25, full: 0.5 }, // Hard
+  { corner: 0.97, top: -0.055, hold: 1.22, wob: 0.3, boost: 0.4, gain: 0.12, kick: 1.15, full: 0.3 }, // Easy
+  { corner: 0.97, top: -0.05, hold: 1.33, wob: 0.25, boost: 0.3, gain: 0.16, kick: 1.2, full: 0.4 }, // Medium
+  { corner: 0.97, top: -0.047, hold: 1.38, wob: 0.2, boost: 0.25, gain: 0.2, kick: 1.25, full: 0.5 }, // Hard
   { corner: 0.97, top: 0, hold: 1.43, wait: 0.08, push: 0.1, late: 1, wob: 0.3, boost: 0.4, gain: 0.12 }, // бронзова купа
   { corner: 0.97, top: 0, hold: 1.42, wait: 0.08, push: 0.1, late: 1, wob: 0.25, boost: 0.35, gain: 0.16 }, // сребърна
   { corner: 0.97, top: 0, hold: 1.44, wait: 0.08, push: 0.1, late: 1, wob: 0.2, boost: 0.25, gain: 0.22 }, // златна
@@ -31,7 +32,10 @@ const lead = (m, me, V) => {
   return d > 0 ? Math.min(d, 1) * (V.wait || 0) : Math.max(d, -0.4) * (V.push || 0);
 };
 // Добавка към максималната скорост, подава се на Racer.step
-export const rubber = (m, me, lvl) => LEVELS[lvl].top + (m.boss ? BOSS_TOP + (LEVELS[lvl].late ? BOSS_RUN * (m.late || 0) : 0.012) : 0) - lead(m, me, LEVELS[lvl]) * 0.15;
+export const rubber = (m, me, lvl) =>
+  LEVELS[lvl].top -
+  (lvl < 3 && !m.st.P.closed ? 0.012 : 0) + // от точка до точка има повече прави, там са с още малко по-бавни
+  (m.boss ? BOSS_TOP + (LEVELS[lvl].late ? BOSS_RUN * (m.late || 0) : 0.012) : 0) - lead(m, me, LEVELS[lvl]) * 0.15;
 
 const SPREAD = [0.9, -0.9, 0, 0.45, -0.45, 0.7, -0.7]; // всеки си има своя страна от пътя, за да не карат в колона
 export function drive(m, cars, lvl, dt, me) {

@@ -154,7 +154,7 @@ const EN = {
   'Бронзов трофей': 'Bronze Trophy',
   'Сребърен трофей': 'Silver Trophy',
   'Златен трофей': 'Gold Trophy',
-  '{0} за първо място': '{0} for first place',
+  'От 4. до 8. място: от {0} до {1}': '4th to 8th place: {0} to {1}',
   'Съперниците карат коли до {0} км/ч.': 'Rivals drive cars up to {0} km/h.',
   'Започнат: {0} от {1} трасета': 'In progress: {0} of {1} tracks',
   'Най-добре: {0}': 'Best: {0}',
