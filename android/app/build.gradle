@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' }
+
+// key.properties и ключът не се качват в GitHub
+def key = new Properties(), kf = rootProject.file('key.properties')
+if (kf.exists()) kf.withInputStream { key.load(it) }
+
+android {
+    namespace 'com.sixthgear.game'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.sixthgear.game' // след първото качване в Google Play не може да се смени
+        minSdk 24
+        targetSdk 36
+        versionCode 1 // с 1 нагоре при всяко качване
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        release {
+            if (kf.exists()) {
+                storeFile rootProject.file(key.storeFile)
+                storePassword key.storePassword
+                keyAlias key.keyAlias
+                keyPassword key.keyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (kf.exists()) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    dependenciesInfo { includeInApk false }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }

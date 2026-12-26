@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Sixth Gear</string>
+    <string name="host" translatable="false">mihailpanajotov21-cyber.github.io</string>
+    <string name="url" translatable="false">https://mihailpanajotov21-cyber.github.io/megdan/</string>
+    <string name="asset_statements" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://mihailpanajotov21-cyber.github.io\" } }]</string>
+</resources>
