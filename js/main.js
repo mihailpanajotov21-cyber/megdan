@@ -41,6 +41,7 @@ import {
 } from './goals.js';
 import { shown, trial } from './ranked.js';
 import { badge } from './badge.js';
+import { rankScreen } from './rise.js';
 import { RANKS } from '../server/rank.js';
 import { tidy, tidyMail } from './tidy.js';
 import { profile } from './profile.js';
@@ -770,30 +771,32 @@ async function garage(from) {
   // пръстът води колата, тя го следва плавно и се довърта, като го вдигнеш
   let id = null,
     x0 = 0;
-  const g = $('garage');
-  g.addEventListener('pointerdown', e => {
-    if (id !== null || e.target.closest('button') || (e.target !== g && !e.target.closest('header, #g-bars'))) return;
-    id = e.pointerId;
-    x0 = map(e.clientX, e.clientY)[0];
-    try {
-      g.setPointerCapture(id);
-    } catch {
-      /* стар браузър */
-    }
-    plaza.grab();
-  });
-  g.addEventListener('pointermove', e => {
-    if (e.pointerId !== id) return;
-    const x = map(e.clientX, e.clientY)[0];
-    plaza.turn((x0 - x) * 0.011, e.timeStamp);
-    x0 = x;
-  });
-  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'])
-    g.addEventListener(n, e => {
-      if (e.pointerId !== id) return;
-      id = null;
-      plaza.drop(e.timeStamp);
+  for (const g of [$('garage'), $('rank')]) {
+    g.addEventListener('pointerdown', e => {
+      if (id !== null || e.target.closest('button') || (e.target !== g && !e.target.closest('header, #g-bars'))) return;
+      if (g.id === 'rank' && rankUi.skip()) return;
+      id = e.pointerId;
+      x0 = map(e.clientX, e.clientY)[0];
+      try {
+        g.setPointerCapture(id);
+      } catch {
+        /* стар браузър */
+      }
+      plaza.grab();
     });
+    g.addEventListener('pointermove', e => {
+      if (e.pointerId !== id) return;
+      const x = map(e.clientX, e.clientY)[0];
+      plaza.turn((x0 - x) * 0.011, e.timeStamp);
+      x0 = x;
+    });
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'])
+      g.addEventListener(n, e => {
+        if (e.pointerId !== id) return;
+        id = null;
+        plaza.drop(e.timeStamp);
+      });
+  }
 }
 
 // --- настройки ---
@@ -1307,6 +1310,9 @@ const friends = online({
   ctx: () => ctx(),
   result: () => result(),
   prepare: (...a) => prepare(...a),
+  get rank() {
+    return rankUi;
+  },
   go: m => go(m),
   has: c => !!fleet.by[c.id],
   duel: o => duel(o),
@@ -1328,6 +1334,8 @@ const friends = online({
     return plaza;
   },
 });
+
+const rankUi = rankScreen({ $, el, btn, snd, calm, go: m => go(m), buzz: ms => ctx().buzz(ms), plaza: () => plaza });
 
 // --- състезание ---
 const TIPS = [
@@ -1909,10 +1917,17 @@ function result() {
     );
   box.append(w, p);
   purses();
+  const up = duo && friends.rk.rose(); // нов ранг: първо анимацията, после резултатът
   if (had === undefined) {
-    snd.coins();
+    if (!up) snd.coins();
     go('result');
   }
+  if (up)
+    rankUi.up(...up, () => {
+      R.toneMappingExposure = play.S.L.exp;
+      go('result');
+      if (play.o.rank) result(); // междувременно другият може да е финиширал
+    });
   box.querySelector('li.me')?.scrollIntoView({ block: 'nearest' }); // при осем коли мястото ми да се вижда
 }
 
@@ -2006,7 +2021,7 @@ function adaptMenu(ms) {
 }
 function draw(dt, now) {
   if (ratio.now !== ratio()) size();
-  if (play) {
+  if (play && mode !== 'rank') {
     play.frame(dt, now);
     const c = play.camera;
     c.aspect = W / H;
@@ -2017,8 +2032,9 @@ function draw(dt, now) {
     R.render(play.S.scene, c);
   } else {
     const rem = parseFloat(document.documentElement.style.fontSize),
-      where = mode === 'garage' ? -12.5 * rem : mode === 'home' ? W * 0.265 : 0;
+      where = mode === 'garage' ? -12.5 * rem : mode === 'home' ? W * 0.265 : mode === 'rank' ? W * 0.21 : 0;
     plaza.frame(dt, W, H, where, calm || (mode === 'garage' && gui.tab !== 'cars'), now, mode === 'garage' ? 'garage' : 'home'); // докато я нагласяш, колата стои на място
+    if (mode === 'rank') rankUi.frame(dt, W, H, dpr);
   }
 }
 function loop(now) {
@@ -2148,6 +2164,9 @@ window.app = {
   },
   get plaza() {
     return plaza;
+  },
+  get rankUi() {
+    return rankUi;
   },
   get gui() {
     return gui;

@@ -354,11 +354,20 @@ export class Sound {
   }
 
   // Едно форсиране: в гаража, като избереш кола
-  rev(id) {
+  // front: чува се и когато всичко друго е заглушено
+  rev(id, front) {
     this.revOff?.();
     if (!this.on || !this.ctx) return;
-    const e = this.engine(id),
-      t0 = performance.now(),
+    const power = this.power;
+    if (front) {
+      this.street();
+      if (!this.front) (this.front = this.ctx.createGain()).connect(this.master);
+      this.front.gain.value = Math.max(0.5, this.loud ?? 1);
+      this.power = this.front;
+    }
+    const e = this.engine(id);
+    this.power = power;
+    const t0 = performance.now(),
       // [секунда, обороти, газ]
       path = [[0, 0.12, 0.2], [0.25, 0.14, 0.3], [0.32, 0.2, 1], [0.75, 0.88, 1], [0.95, 0.94, 1], [1, 0.9, 0], [1.75, 0.3, 0], [2.3, 0.13, 0.1]];
     const h = setInterval(() => {
@@ -452,6 +461,21 @@ export class Sound {
   by(k, side) {
     this.sweep(980, 260, 0.9, 0.3, 0.2 * k, -side * 0.7);
   } // насрещна кола профучава; side: 1 е отляво
+
+  // Щитът: пукнатина, счупване и сглобяване
+  crack(k) {
+    this.sweep(3400, 1500, 0.8, 0.09, 0.5 * k);
+    this.beep(1500 + 500 * k, 0.03, 0.05, 'square');
+  }
+  shatter() {
+    this.hit(1);
+    this.sweep(5200, 2400, 0.5, 0.7, 0.55);
+    for (let i = 0; i < 16; i++) this.beep(1700 + Math.random() * 3600, 0.05 + Math.random() * 0.13, 0.035, 'triangle', 0.02 + Math.random() * 0.5);
+  }
+  forge() {
+    this.hit(0.7);
+    for (const f of [880, 1318, 1971, 2637]) this.beep(f, 0.55, 0.05, 'triangle');
+  }
 
   hit(k = 1) {
     if (!this.on) return;

@@ -735,7 +735,7 @@ export const RKFIN = [
   { id: 'rk1', rank: 1, c: '#cfd9e4', e: '#ffffff', m: 0.6, r: 0.14, cc: 1 },
   { id: 'rk2', rank: 2, c: '#f0ad10', e: '#fff2a8', m: 0.55, r: 0.16, cc: 1 },
   { id: 'rk3', rank: 3, c: '#33b4ff', e: '#f0ddff', m: 0.45, r: 0.1, cc: 1 },
-  { id: 'rk4', rank: 4, c: '#d8001c', e: '#ffc400', m: 0.5, r: 0.12, cc: 1 },
+  { id: 'rk4', rank: 4, c: '#c4001f', e: '#ff97a0', m: 0.5, r: 0.12, cc: 1 },
 ];
 export const STRIPES = [
   { id: 0, name: 'Без', price: 0 },
@@ -909,6 +909,9 @@ export function carMaterial(car, o = {}, same) {
     fade: { value: 1 },
     tin: { value: 0 },
     rk: { value: 0 }, // боя от Ranked: 1 до 5, 0 е обикновена
+    rkN: { value: 0 }, // при нов ранг: боята, която залива колата (0: няма), докъде е стигнала (от носа назад) и блясъкът ѝ
+    wv: { value: 9 },
+    pmN: { value: new THREE.Vector3(0, 0, 1) },
     tm: CLOCK, // общ часовник за всички коли
     dec: { value: null },
     dOn: { value: new THREE.Vector2(0, 0) },
@@ -943,7 +946,7 @@ export function carMaterial(car, o = {}, same) {
       .replace(
         '#include <common>',
         `#include <common>
-        varying vec4 vC, vM; varying vec3 vOP, vON; uniform vec3 p1,pe,p2,pr,p4,p5,p6,p7,pm,dA,dC,cLo,cHi; uniform vec2 dB,dOn; uniform float dap,str,tin,fade,rk,tm; uniform sampler2D dec; float kd, vivid=0.0, rkK=1.0;
+        varying vec4 vC, vM; varying vec3 vOP, vON; uniform vec3 p1,pe,p2,pr,p4,p5,p6,p7,pm,pmN,dA,dC,cLo,cHi; uniform vec2 dB,dOn; uniform float dap,str,tin,fade,rk,rkN,wv,tm; uniform sampler2D dec; float kd, vivid=0.0, rkK=1.0, rq, tn, dq; vec3 pq;
         float h2(vec2 p){p=fract(p*vec2(.3183,.3678)+.1);p+=dot(p,p+19.19);return fract(p.x*p.y*95.43);}
         // боите от Ranked: всяка се движи по свой начин. q: място по купето, tm: секунди
         float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
@@ -951,20 +954,20 @@ export function carMaterial(car, o = {}, same) {
         vec3 rkE=vec3(0.0);
         vec3 rkPaint(float nv){
           vec2 q=vec2(vOP.z,vOP.y*1.25+abs(vOP.x)*.9);
-          if(rk<1.5){ // разтопен бронз: тъмен кован метал, а в тънките пукнатини тече жар
+          if(rq<1.5){ // разтопен бронз: тъмен кован метал, а в тънките пукнатини тече жар
             vec2 w=vec2(fbm(q*1.4+vec2(tm*.07,0.0)),fbm(q*1.4+vec2(5.2,tm*.08)));
             float n=fbm(q*2.3+w*1.8), k=1.0-smoothstep(.0,.030,abs(n-.47)), g=1.0-smoothstep(.0,.13,abs(n-.47));
             float p=.55+.45*sin(tm*1.5+q.x*2.6);
             rkE=vec3(1.0,.52,.12)*k*1.1*p+vec3(.75,.13,.01)*g*g*.30*p;
             return mix(vec3(.10,.040,.020),vec3(.44,.205,.095),smoothstep(.25,.75,fbm(q*5.0+w)))*(1.0-g*.45);
           }
-          if(rk<2.5){ // течен хром: по колата се плъзгат меки светли вълни, а между тях има тъмно отражение
+          if(rq<2.5){ // течен хром: по колата се плъзгат меки светли вълни, а между тях има тъмно отражение
             vec2 w=vec2(fbm(q*.9+vec2(tm*.13,1.7)),fbm(q*.9+vec2(8.1,-tm*.11)));
             float s=.5+.5*sin((q.x*.55+q.y*1.5+w.x*3.4+w.y*2.2)*5.2-tm*1.3+nv*2.0), l=pow(s,14.0);
             rkE=vec3(.80,.90,1.0)*l*.75;
             return mix(vec3(.20,.24,.30),vec3(.80,.86,.93),smoothstep(.0,.75,s));
           }
-          if(rk<3.5){ // злато с искри и лъч, който минава по колата
+          if(rq<3.5){ // злато с искри и лъч, който минава по колата
             float tw=0.0;
             for(int k=0;k<2;k++){ // два слоя четирилъчни звездички
               vec2 g=q*(k==0?9.0:15.0)+float(k)*4.3, c=floor(g); float h=h2(c+float(k)*17.0); vec2 o=fract(g)-.5-(vec2(h2(c+2.1),h2(c+5.9))-.5)*.5;
@@ -975,7 +978,7 @@ export function carMaterial(car, o = {}, same) {
             rkE=vec3(1.0,.86,.48)*(tw*1.9+b*.55);
             return mix(vec3(.30,.115,.006),vec3(1.0,.62,.07),smoothstep(.22,.74,fbm(q*vec2(1.4,3.2)+vec2(tm*.10,0.0))));
           }
-          if(rk<4.5){ // леден кристал: плочки, всяка с отблясък, който се мести
+          if(rq<4.5){ // леден кристал: плочки, всяка с отблясък, който се мести
             vec2 p=q*3.3, i=floor(p); float d=9.0, e=9.0, id=0.0;
             for(int a=-1;a<=1;a++) for(int c=-1;c<=1;c++){ vec2 g=i+vec2(float(a),float(c)); float x=length(p-g-.15-.7*vec2(h2(g),h2(g+3.7))); if(x<d){ e=d; d=x; id=h2(g+11.0); } else if(x<e) e=x; }
             float ln=1.0-smoothstep(.0,.05,e-d), f=.5+.5*sin(id*40.0+tm*1.1+nv*6.0+d*2.2);
@@ -983,11 +986,12 @@ export function carMaterial(car, o = {}, same) {
             rkE=mix(vec3(.55,.88,1.0),ir,.35)*(ln*.30+pow(f,12.0)*.95);
             return mix(mix(vec3(.012,.13,.46),vec3(.22,.66,.98),f*f),ir,.10);
           }
-          // жив огън: ниско е бял и жълт, нагоре и назад става червен и угасва в черно
-          float y=vOP.y-.18, n=fbm(vec2(vOP.z*1.9+tm*1.5,y*2.6-tm*1.9)+fbm(vec2(vOP.z*3.1+tm*.9,y*3.0-tm*1.1)+abs(vOP.x))*1.1);
-          float f=clamp(n*1.75-y*1.05-.12,0.0,1.0);
-          vec3 c=mix(vec3(.06,.004,.004),vec3(.72,.015,.01),smoothstep(.10,.42,f)); c=mix(c,vec3(1.0,.33,.02),smoothstep(.42,.66,f)); c=mix(c,vec3(1.0,.80,.22),smoothstep(.66,.92,f));
-          rkE=c*smoothstep(.30,.95,f)*.85;
+          // рубин: шлифовани фасети, които проблясват една след друга, и светли ръбове между тях
+          vec2 p=q*vec2(3.4,3.26), i=floor(p), f=fract(p), id=vec2(0.0), dr=vec2(0.0); float d1=9.0, d2=9.0;
+          for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)), r=g+vec2(h2(i+g),h2(i+g+17.3))*.8+.1-f; float d=dot(r,r); if(d<d1){ d2=d1; d1=d; id=i+g; dr=r; } else if(d<d2) d2=d; }
+          float h=h2(id+3.1), fc=h2(id+floor(atan(dr.y,dr.x)*1.27+h*6.0)), sh=.5+.5*sin(fc*6.2832+tm*1.3+nv*7.0+q.x*1.2);
+          vec3 c=mix(vec3(.13,.0,.012),vec3(.92,.012,.05),sh*.75+fc*.25);
+          rkE=vec3(1.0,.35,.38)*pow(sh,10.0)*.75+vec3(1.0,.10,.12)*(1.0-smoothstep(.0,.05,sqrt(d2)-sqrt(d1)))*.45;
           return c;
         }
         float ed(float x){ float f=fwidth(x)+1e-5; return smoothstep(-f,f,x); }
@@ -998,12 +1002,14 @@ export function carMaterial(car, o = {}, same) {
         '#include <color_fragment>',
         `#include <color_fragment>
         if(fade<.99&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>fade) discard;
-        kd=floor(vC.a+.5);
+        kd=floor(vC.a+.5); rq=rk; tn=tin; dq=dap; pq=pm; float wd=9.0;
+        if(rkN>.5){ wd=vOP.z-wv+(fbm(vec2(vOP.z*2.0-tm*2.0,vOP.y*4.0+abs(vOP.x)*3.0))-.5)*.9; if(wd>0.0){ rq=rkN; tn=1.0; dq=0.0; pq=pmN; } }
         if(kd<.5) diffuseColor.rgb=pow(vC.rgb,vec3(2.2));
         else if(kd<2.5||kd>6.5){
           float nv=saturate(dot(normalize(vNormal),normalize(vViewPosition)));
-          vec3 pn=rk>.5&&(kd<1.5||kd>6.5)?rkPaint(nv):mix(p1,pe,pow(1.0-nv,2.2)*.6), base=kd<1.5?pn:kd<2.5?p2:mix(pow(vC.rgb,vec3(2.2)),pn,kd<7.5?tin:0.0);
-          if(dap>0.0&&kd<1.5){ vec2 q=vec2(vOP.z,vOP.y*1.25+abs(vOP.x)*.9)*5.2; vec2 i=floor(q); float d=1.0; for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){ vec2 g=i+vec2(float(a),float(b)); float r=.20+.26*h2(g+7.0); d=min(d,length(q-g-vec2(h2(g),h2(g+3.7)))/r); } float k=(1.0-smoothstep(.72,1.05,d))*smoothstep(1.7,-.6,vOP.z)*.75; base=mix(base,vec3(.62,.65,.69),k); }
+          vec3 pn=rq>.5&&(kd<1.5||kd>6.5)?rkPaint(nv):mix(p1,pe,pow(1.0-nv,2.2)*.6), base=kd<1.5?pn:kd<2.5?p2:mix(pow(vC.rgb,vec3(2.2)),pn,kd<7.5?tn:0.0);
+          rkE+=vec3(1.0,.93,.82)*exp(-abs(wd)*6.0)*2.4;
+          if(dq>0.0&&kd<1.5){ vec2 q=vec2(vOP.z,vOP.y*1.25+abs(vOP.x)*.9)*5.2; vec2 i=floor(q); float d=1.0; for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){ vec2 g=i+vec2(float(a),float(b)); float r=.20+.26*h2(g+7.0); d=min(d,length(q-g-vec2(h2(g),h2(g+3.7)))/r); } float k=(1.0-smoothstep(.72,1.05,d))*smoothstep(1.7,-.6,vOP.z)*.75; base=mix(base,vec3(.62,.65,.69),k); }
           float ax=abs(vOP.x), nx=max(0.0,vON.x*sign(vOP.x)), sm=0.0;
           if(str>.5){
             if(str<1.5) sm=box(ax,.09,.27);
@@ -1032,13 +1038,13 @@ export function carMaterial(car, o = {}, same) {
           const bool inn=false;
         #endif`,
       )
-      .replace('#include <roughnessmap_fragment>', 'bool isP=(kd>.5&&kd<1.5)||(kd>6.5&&kd<7.5&&tin>.5); float roughnessFactor=inn?.95:isP?pm.y:vM.y;')
-      .replace('#include <metalnessmap_fragment>', 'bool isR=kd>2.5&&kd<3.5; float metalnessFactor=inn?0.0:isP?pm.x:isR?vM.x*.4:vM.x;')
+      .replace('#include <roughnessmap_fragment>', 'bool isP=(kd>.5&&kd<1.5)||(kd>6.5&&kd<7.5&&tn>.5); float roughnessFactor=inn?.95:isP?pq.y:vM.y;')
+      .replace('#include <metalnessmap_fragment>', 'bool isR=kd>2.5&&kd<3.5; float metalnessFactor=inn?0.0:isP?pq.x:isR?vM.x*.4:vM.x;')
       .replace(
         '#include <emissivemap_fragment>',
         '#include <emissivemap_fragment>\nif(kd>5.5&&kd<6.5) totalEmissiveRadiance+=p6*.42;\nif(isR) totalEmissiveRadiance+=pr*.09;\nif(!inn&&(kd<1.5||(kd>6.5&&kd<7.5))) totalEmissiveRadiance+=rkE*rkK;\n',
       )
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=inn?0.0:isP?vM.z*pm.z:vM.z;')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=inn?0.0:isP?vM.z*pq.z:vM.z;')
       // тонирането избледнява светлите цветове, затова наситеността им се връща накрая
       .replace(
         '#include <tonemapping_fragment>',
@@ -1049,7 +1055,7 @@ export function carMaterial(car, o = {}, same) {
         'float aoV=vM.w*vM.w; reflectedLight.indirectDiffuse*=aoV; clearcoatSpecularIndirect*=smoothstep(0.0,.55,aoV+.02); { float dv=saturate(dot(geometryNormal,geometryViewDir)); reflectedLight.indirectSpecular*=computeSpecularOcclusion(dv,aoV,material.roughness); }',
       );
   };
-  m.customProgramCacheKey = () => 'uber11';
+  m.customProgramCacheKey = () => 'uber12';
   return m;
 }
 
@@ -1281,6 +1287,14 @@ export function makeCar(H, id, o = {}) {
   };
   out.brake = k => red.color.setRGB(0.24 + k * 0.76, 0.006 + k * 0.022, 0.005 + k * 0.01);
   out.lamps = k => white.color.setRGB(0.75 + k * 3, 0.8 + k * 3, 0.88 + k * 3);
+  // Нов ранг: боята му (i) залива колата от носа (z 2.6) до опашката (-2.8); i под нула я маха
+  out.flood = (i, z) => {
+    const U = mat.userData.U,
+      f = RKFIN[i];
+    U.rkN.value = f ? i + 1 : 0;
+    U.wv.value = z;
+    if (f) U.pmN.value.set(f.m, f.r, f.cc);
+  };
   out.fade = f => {
     mat.userData.U.fade.value = f;
     for (const x of trim) x.visible = f > 0.8;

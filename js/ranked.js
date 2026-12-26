@@ -71,7 +71,7 @@ export function ranked(A, O) {
   async function link() {
     if (O.net) return;
     const q = await O.info(),
-      here = A.mode === 'duo' || A.mode === 'race' || A.mode === 'result';
+      here = A.mode === 'duo' || A.mode === 'rank' || A.mode === 'race' || A.mode === 'result';
     if (O.net || !here) return;
     if (!q.url) return say(t(q.off ? 'Няма връзка със сървъра. Провери интернета и пробвай пак.' : 'Ranked работи в приложението.'));
     say(t('Свързвам се…'));
@@ -282,13 +282,20 @@ export function ranked(A, O) {
     // всички рангове: от колко точки са, колко носи победата и коя боя отключват
     const steps = el('div', 'rksteps');
     RANKS.forEach((r, k) => {
-      const d = el('div', k === i ? 'on' : k > q.best && k > i ? 'off' : ''),
+      const d = el('button', k === i ? 'on' : k > q.best && k > i ? 'off' : ''),
         c = el('small'),
         f = RKFIN[k];
       c.append(el('i', 'coin'), money(r.win));
       const p = el('i', 'dot');
       if (f) p.style.backgroundImage = `linear-gradient(115deg, ${f.c} 25%, ${f.e} 55%, ${f.c} 80%)`;
       d.append(badge(k, 2.6), el('b', '', r.id), el('span', '', t('{0} т.', money(r.at))), c, p);
+      d.onclick = () => {
+        snd.tick();
+        A.rank.view(k, () => {
+          A.go('duo');
+          home();
+        });
+      };
       steps.append(d);
     });
     if (admin.rk) line.append(el('b', '', t('Проба от админ: истинският ти ранг не се променя.')));
@@ -503,8 +510,15 @@ export function ranked(A, O) {
       ),
     );
     w.append(badge(b, 4), tx);
-    if (b > a && !verdict.seen) snd.coins();
     return w;
+  }
+  // Качих се: [от, на], но само веднъж за всеки двубой
+  function rose() {
+    if (!last || last.told) return null;
+    last.told = 1;
+    const a = rankOf(last.was),
+      b = rankOf(last.pts);
+    return b > a ? [a, b] : null;
   }
   const buttons = () => [
     btn('go white', t('Търси пак'), () => {
@@ -529,6 +543,7 @@ export function ranked(A, O) {
     started,
     botDone,
     verdict,
+    rose,
     buttons,
     top,
     back() {
