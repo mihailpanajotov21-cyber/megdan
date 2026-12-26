@@ -3,14 +3,14 @@ import * as THREE from 'three';
 import { loadFleet, CARS, carOf, rimOf, kmh, dropGeo } from './cars.js';
 import { STAGES, makePath } from './track.js';
 import { buildStage } from './stage.js';
-import { Play, VIEWS } from './play.js';
+import { Play, VIEWS, PER_RIVAL, soloPay } from './play.js';
 import { readGhost, keepGhost } from './spirit.js';
 import { RECS, HOUSE, top as fastest, beat, house } from './records.js';
 import { Hud, clock, outline } from './hud.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { online } from './online.js';
-import { TIMES, SLIDE_CAP } from './slide.js';
+import { TIMES, SLIDE_CAP, PER } from './slide.js';
 import { LEARN_COINS } from './lesson.js';
 import { Plaza, GarageUI, unlock } from './garage.js';
 import { t, dec, isEn, auto, bind, setLang } from './lang.js';
@@ -72,7 +72,7 @@ const MODES = [
     ['drift', 'Плъзгане'],
     ['cup', 'Трофеи'],
   ],
-  LEVELS = ['Неделен шофьор', 'Таксиджия', 'Рали пилот'],
+  LEVELS = ['Лесно', 'Средно', 'Трудно'],
   PLACES = ['Първо', 'Второ', 'Трето', 'Четвърто', 'Пето', 'Шесто', 'Седмо', 'Осмо'].map(x => x + ' място');
 
 load();
@@ -474,8 +474,17 @@ function slideInfo() {
       box.append(d);
     };
   box.append(el('b', '', t('Как се печели')));
-  row(t('Плъзгай се дълго: на всеки 4 секунди точките се умножават с още едно, до ×5.'));
-  row(t('По ръба на пътя са с половината повече. Удар в стената взима половината серия.'));
+  const pay = (x, v) => {
+    const d = el('div', 'job'),
+      c = el('em');
+    c.append(el('i', 'coin'), v);
+    d.append(el('span', '', x), c);
+    box.append(d);
+  };
+  pay(t('На всеки {0} точки', PER[0]), '+1');
+  pay(t('На всеки {0} точки от най-добрата серия', PER[1]), '+1');
+  row(t('Дълга серия: на всеки 4 секунди множителят расте, до ×5.'));
+  row(t('По ръба: 50% повече. Стена: губиш половин серия.'));
   row(
     had < SLIDE_CAP
       ? t('Днес: {0} от {1} монети, нови след {2}', money(had), money(SLIDE_CAP), CLOCK)
@@ -634,6 +643,10 @@ function solo(keep) {
       }),
     );
   $('s-riv').querySelector('b').textContent = o.riv;
+  // Какво се печели: на бутона за тръгване, под всяка трудност и за всеки съперник
+  $('s-riv').querySelector('em').replaceChildren(el('i', 'coin'), t('+{0} за всеки', PER_RIVAL[o.lvl]));
+  const most = buy ? 0 : race ? soloPay(o.lvl, o.riv) : o.mode === 'drift' ? SLIDE_CAP - slideDay() : 0;
+  $('s-go').lastChild.replaceChildren(...(most > 0 ? [el('i', 'coin'), race && !o.riv ? money(most) : t('до {0}', money(most))] : []));
   $('s-lvl')
     .querySelector('.seg')
     .replaceChildren(
@@ -644,6 +657,9 @@ function solo(keep) {
           snd.tick();
           solo(true);
         });
+        const c = el('small');
+        c.append(el('i', 'coin'), money(soloPay(i, o.riv)));
+        b.append(c);
         b.setAttribute('aria-pressed', o.lvl === i);
         return b;
       }),
@@ -659,9 +675,9 @@ function solo(keep) {
   const [a, b] = $('s-riv').querySelectorAll('button'),
     step = d => {
       save.opt.riv = Math.max(0, Math.min(7, save.opt.riv + d));
-      $('s-riv').querySelector('b').textContent = save.opt.riv;
       snd.tick();
       store();
+      solo(true);
     };
   a.onclick = () => step(-1);
   b.onclick = () => step(1);
@@ -1379,6 +1395,7 @@ async function start() {
     ))
   )
     return;
+  play.cap = SLIDE_CAP - slideDay(); // толкова още може да донесе днес нивото за плъзгане
   play.best = save.rec[st.id]?.[play.slide ? 'pts' + o.time : 'score'] || 0;
   input.clear();
   if (st.mode === 'traffic' && save.rec[st.id]?.score) {
@@ -1666,16 +1683,14 @@ function result() {
     if (best) save.rec[id] = { ...old, [key]: r.score };
     box.append(el('h2', '', best ? t('Нов рекорд') : t('Край')));
     const f = el('div', 'facts');
-    for (const [a, b] of [
-      [t('Точки'), money(r.score)],
+    for (const [a, b, c] of [
+      [t('Точки'), money(r.score), r.pay[0]],
+      [t('Най-добра серия'), money(r.top), r.pay[1]],
       [t('Рекорд'), money(Math.max(r.score, old[key] || 0))],
-      [t('Най-добра серия'), money(r.top)],
       [t('Най-дълга серия'), t('{0} сек', dec(r.long.toFixed(1)))],
       [t('Общо плъзгане'), t('{0} сек', Math.round(r.total))],
     ]) {
-      const d = el('div');
-      d.append(el('span', '', a), el('span', '', b));
-      f.append(d);
+      f.append(payRow(a, b, c));
     }
     box.append(f);
     box.classList.toggle('win', best);
@@ -1757,7 +1772,7 @@ function result() {
     rec = [rec, r.lap ? t('Най-бърза обиколка {0}', clock(r.lap, 2)) : t('Най-много {0} км/ч', r.top)].filter(Boolean).join('. ');
   }
   const alone = !r.traffic && !r.net && !r.slide && !r.learn && !r.trial && r.rows.length === 1,
-    coins = (alone ? 60 : r.coins) + from; // сам на пистата не печели от място
+    coins = r.coins + from;
   save.coins += coins - (had || 0) - (r.won || 0);
   play.paid = coins;
   store();

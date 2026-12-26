@@ -30,7 +30,7 @@ const fresh = () => ({
     mode: 'laps',
     stage: { laps: 'yazovira', race: 'predela', traffic: 'magistralata', drift: 'lunapark', cup: 'bronze', top: 'yazovira' },
     riv: 5,
-    lvl: 1,
+    lvl: 0,
     view: 0,
     rule: 'eq',
     time: 60,

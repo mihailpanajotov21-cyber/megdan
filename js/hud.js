@@ -54,6 +54,7 @@ export class Hud {
         'cbt',
         'pos',
         'of',
+        'win',
         'l1',
         'l2',
         'dl',
@@ -201,6 +202,7 @@ export class Hud {
     this.e.race.classList.toggle('slip', !!play.slide || !!play.trial);
     this.e.race.classList.toggle('learn', !!play.learn);
     this.e.jobs.hidden = !play.traffic;
+    this.set('win', '');
     this.drawer(false);
     this.e.cb.classList.remove('on');
     const c = this.e.map,
@@ -346,6 +348,8 @@ export class Hud {
     } else if (p.slide) {
       const L = p.slide;
       this.set('pos', money(L.score));
+      const c = L.coins();
+      this.set('win', money(Math.min(p.cap, c[0] + c[1])));
       this.set('l1', clock(Math.max(0, L.of ? L.time - Math.max(0, p.t) : p.t))); // без край времето върви напред
       this.set('l2', p.best ? tr('Рекорд {0}', money(p.best)) : '');
       e.cb.classList.toggle('on', L.left > 0);
@@ -361,6 +365,7 @@ export class Hud {
       else {
         this.set('pos', String(k + 1));
         this.set('of', '/' + o.length);
+        this.set('win', o.length > 1 && !p.learn ? money(p.prize(k + 1)) : ''); // толкова носи мястото, ако финишира така
       }
       this.set(
         'l1',

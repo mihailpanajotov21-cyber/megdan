@@ -221,9 +221,9 @@ const RIMN = {
   musala: 'Върхове',
   overkill: 'Ghost',
 };
-const PRICE = { paint: 100, rim: 500, rimC: 80, cal: 60, strC: 60, num: 100, part: [800, 1600, 2600] };
+const PRICE = { paint: 100, rim: 500, rimC: 80, cal: 60, strC: 60, num: 100, part: [1600, 3200, 5200] };
 // Частите струват повече при по-скъпите коли: безплатните плащат основната цена, най-скъпата три пъти по толкова
-const partOf = (id, step) => Math.round((PRICE.part[step] * (1 + carOf(id).price / 12000)) / 50) * 50;
+const partOf = (id, step) => Math.round((PRICE.part[step] * (1 + carOf(id).price / 50000)) / 50) * 50;
 const PART = {
   e: ['Двигател', 'Ускорение и максимална скорост', 2],
   t: ['Гуми', 'Сцепление в завоите и при спиране', 2],

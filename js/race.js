@@ -46,6 +46,7 @@ export class Racer {
     this.boost = 0.15;
     this.skill = 1; // само за съперниците: колко по-добре държат пътя от обявеното
     this.gain = 0; // и колко бързо пълнят вихъра в завоите
+    this.kick = 1; // колко по-рязко тръгват от старта, пак само за тях
     this.done = 0;
     this.t = 0;
     this.maxV = 0;
@@ -259,7 +260,7 @@ export class Racer {
     const pull = this.acc * Math.max(0, 1 - Math.pow(clamp(this.sp / top, 0, 1.3), 1.9));
     let a = 0;
     const press = ease(this.bk) * (this.dr ? 0.22 + 0.4 * clamp(this.need - 1, 0, 1) : 1); // в плъзгане спирачката само върти колата, а ако е влязла твърде бързо, и спира
-    if (gas && this.spin <= 0) a += gas * Math.min(pull, mu * 14 * (c.hook || 1)) * (this.shift > 0 ? 0.3 : 1) * (this.wheel > 0 ? 0.45 : 1);
+    if (gas && this.spin <= 0) a += gas * Math.min(pull, mu * 14 * (c.hook || 1)) * this.kick * (this.shift > 0 ? 0.3 : 1) * (this.wheel > 0 ? 0.45 : 1);
     if (this.burn) a += 9 * clamp(1.3 - this.sp / (top * 1.02), 0, 1);
     a -= Math.sign(this.sp) * (v * v * DRAG * (1 - 0.32 * this.draft) + (gas ? 0 : v > 0.2 ? 1.6 + v * 0.03 : 0));
     if (this.sp > top) a -= (this.sp - top) * 0.9;

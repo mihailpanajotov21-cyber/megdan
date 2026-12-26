@@ -2,20 +2,25 @@
 import { STEP } from './track.js';
 import { clamp, wrapA, gapS } from './race.js';
 
-// corner: каква част от сцеплението смеят да ползват; top: колко под максималната скорост карат; hold: по-добри гуми от обявените;
-// wait: колко изчакват, ако са избягали; push: колко настъпват, ако са изостанали; wob: колко криволичат;
-// boost: при колко пълен вихър го пускат; gain: колко бързо го пълнят в завоите
+// corner: каква част от сцеплението смеят да ползват; top: колко под или над максималната скорост карат; hold: по-добри гуми от обявените;
+// wob: колко криволичат; boost: при колко пълен вихър го пускат; gain: колко бързо го пълнят в завоите;
+// kick: колко по-рязко тръгват от старта; full: колко вихър имат на старта;
+// wait: колко изчакват, ако са избягали; push: колко настъпват, ако са изостанали. В Solo ги няма: темпото е едно и също от старта до финала
 export const LEVELS = [
-  { corner: 0.55, top: -0.07, hold: 1, wait: 0.7, push: 0.5, wob: 1.1, boost: 0.8, gain: 0.02 }, // неделен шофьор
-  { corner: 0.9, top: -0.02, hold: 1.1, wait: 0.3, push: 0.7, wob: 0.5, boost: 0.5, gain: 0.08 }, // таксиджия
-  { corner: 0.97, top: 0.01, hold: 1.34, wait: 0, push: 0.9, wob: 0.2, boost: 0.25, gain: 0.2 }, // рали пилот
-  { corner: 0.97, top: 0, hold: 1.43, wait: 0.08, push: 0.1, wob: 0.3, boost: 0.4, gain: 0.12 }, // бронзова купа
-  { corner: 0.97, top: 0, hold: 1.42, wait: 0.08, push: 0.1, wob: 0.25, boost: 0.35, gain: 0.16 }, // сребърна
-  { corner: 0.97, top: 0, hold: 1.44, wait: 0.08, push: 0.1, wob: 0.2, boost: 0.25, gain: 0.22 }, // златна
+  { corner: 0.97, top: -0.03, hold: 1.08, wob: 0.3, boost: 0.4, gain: 0.12, kick: 1.15, full: 0.3 }, // Easy: и тук карат добре, само колите им са по-бавни
+  { corner: 0.97, top: -0.022, hold: 1.13, wob: 0.25, boost: 0.3, gain: 0.16, kick: 1.2, full: 0.4 }, // Medium
+  { corner: 0.97, top: -0.016, hold: 1.165, wob: 0.2, boost: 0.25, gain: 0.2, kick: 1.25, full: 0.5 }, // Hard
+  { corner: 0.97, top: 0, hold: 1.43, wait: 0.08, push: 0.1, late: 1, wob: 0.3, boost: 0.4, gain: 0.12 }, // бронзова купа
+  { corner: 0.97, top: 0, hold: 1.42, wait: 0.08, push: 0.1, late: 1, wob: 0.25, boost: 0.35, gain: 0.16 }, // сребърна
+  { corner: 0.97, top: 0, hold: 1.44, wait: 0.08, push: 0.1, late: 1, wob: 0.2, boost: 0.25, gain: 0.22 }, // златна
+  { corner: 0.9, top: -0.02, hold: 1.1, wob: 0.5, boost: 0.5, gain: 0.08 }, // с това са карани рекордите на Grandpa Pencho (records.js), не се пипа
 ];
+export const TAPE = 6;
 
-// Grandpa Pencho е малко по-бърз от останалите в завоите и на правата, а докато друг компютърен съперник е пред него, настъпва още (BOSS_RUN)
+// Grandpa Pencho е малко по-бърз от останалите в завоите и на правата. В трофеите, докато друг компютърен съперник е пред него, настъпва още (BOSS_RUN)
+// В Solo не настъпва, затова е с малко по-бърз през цялото време (BOSS_SOLO).
 const BOSS_PACE = 1.03,
+  BOSS_SOLO = 1.06,
   BOSS_TOP = 0.02,
   BOSS_RUN = 0.08;
 
@@ -23,10 +28,10 @@ const BOSS_PACE = 1.03,
 const lead = (m, me, V) => {
   if (!me) return 0;
   const d = (m.S - me.S - 16) / 180;
-  return d > 0 ? Math.min(d, 1) * V.wait : Math.max(d, -0.4) * V.push;
+  return d > 0 ? Math.min(d, 1) * (V.wait || 0) : Math.max(d, -0.4) * (V.push || 0);
 };
 // Добавка към максималната скорост, подава се на Racer.step
-export const rubber = (m, me, lvl) => LEVELS[lvl].top + (m.boss ? BOSS_TOP + BOSS_RUN * (m.late || 0) : 0) - lead(m, me, LEVELS[lvl]) * 0.15;
+export const rubber = (m, me, lvl) => LEVELS[lvl].top + (m.boss ? BOSS_TOP + (LEVELS[lvl].late ? BOSS_RUN * (m.late || 0) : 0.012) : 0) - lead(m, me, LEVELS[lvl]) * 0.15;
 
 const SPREAD = [0.9, -0.9, 0, 0.45, -0.45, 0.7, -0.7]; // всеки си има своя страна от пътя, за да не карат в колона
 export function drive(m, cars, lvl, dt, me) {
@@ -35,20 +40,22 @@ export function drive(m, cars, lvl, dt, me) {
     I = m.inp,
     V = LEVELS[lvl],
     lim = h - 1.2;
+  if (!m.ai && V.full) m.boost = V.full;
   const A = (m.ai ||= {
     w: Math.random() * 9,
     off: m.l,
     lane: SPREAD[cars.indexOf(m) % 7],
     next: 4 + Math.random() * 6,
-    pace: m.boss ? BOSS_PACE : (m.pace || 1 - Math.random() * 0.03) - Math.random() * 0.025,
+    pace: m.boss ? (V.late ? BOSS_PACE : BOSS_SOLO) : (m.pace || 1 - Math.random() * 0.03) - Math.random() * 0.025,
   }); // m.pace: колко е бърз през цялата купа; на всяко трасе е малко по-добър или по-лош
-  if (m.boss) {
+  if (m.boss && V.late) {
     // колко изостава от най-предния компютърен съперник: от 0 до 1
     m.late = 0;
     for (const r of cars) if (r !== m && !r.man && !r.done) m.late = Math.max(m.late, clamp((r.S + 12 - m.S) / 60, 0, 1));
   }
   m.skill = V.hold * (1 + 0.06 * (m.late || 0));
   m.gain = V.gain;
+  m.kick = 1 + ((V.kick || 1) - 1) * clamp((6 - m.t) / 2, 0, 1); // само на старта
   A.w += dt;
   if ((A.next -= dt) < 0) {
     A.next = 5 + Math.random() * 6;
@@ -123,7 +130,7 @@ export function drive(m, cars, lvl, dt, me) {
     follow = 200;
   }
   // вихрушка наблизо
-  if (lvl > 0 && !busy && m.boost < 0.75)
+  if (!busy && m.boost < 0.75)
     for (const t of m.st.things || []) {
       if (t.got) continue;
       let d = t.s - m.s;
@@ -152,5 +159,4 @@ export function drive(m, cars, lvl, dt, me) {
   I.g = I.b ? 0 : m.sp > vs ? 0.3 : 1;
   const straight = Math.abs(at(24)) < 0.003 && Math.abs(at(80)) < 0.004;
   I.n = straight && !I.b && follow > 100 && ahead < 0.3 && (m.burn ? m.boost > 0.05 : m.boost > V.boost) ? 1 : 0;
-  if (lvl === 0 && Math.sin(A.w * 0.31) > 0.93) I.g = 0.2;
 }

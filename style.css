@@ -115,6 +115,9 @@ header .purse { margin-left: auto; }
 
 #solo footer { display: flex; align-items: flex-end; gap: 1.3rem; } #solo .fld .bt { height: 2.9rem; }
 .fld > span { display: block; font-size: .95rem; margin-bottom: .15rem; }
+.fld > span em { font-style: normal; margin-left: .3rem; } .fld > span .coin { width: .85rem; height: .85rem; margin-right: .15rem; vertical-align: -.1em; }
+#s-lvl .seg button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; font-size: 1.2rem; } #s-lvl small { font: 600 .95rem/1 var(--c); display: flex; align-items: center; } #s-lvl .coin { width: .8rem; height: .8rem; margin-right: .2rem; }
+#s-go { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; } #s-go small { font: 700 1.05rem/1 var(--c); display: flex; align-items: center; } #s-go small:empty { display: none; } #s-go .coin { width: .95rem; height: .95rem; margin-right: .25rem; outline: .1rem solid var(--deep); }
 .step { display: flex; align-items: center; background: rgba(243, 233, 234, .12); transform: skewX(0deg); }
 .step button { width: 2.9rem; height: 2.9rem; font-size: 1.9rem; }
 .row .step b { width: 4.6rem; font-size: 1.6rem; } .row .step { align-self: center; }
@@ -212,7 +215,7 @@ textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: 
 #r-race > :not(#r-pads):not(#r-pause):not(#r-view):not(#r-jobs):not(#r-hint) { pointer-events: none; }
 #r-place { left: calc(var(--sl) + 1.2rem); top: calc(var(--st) + .6rem); text-shadow: 0 .05rem .6rem rgba(24, 6, 12, .7); }
 #r-place p:first-child { font: 800 3.25rem/1 var(--d); display: flex; align-items: baseline; }
-#r-of { font-size: 1.45rem; margin-left: .1rem; }
+#r-of { font-size: 1.45rem; margin-left: .1rem; } #r-win { font: 700 1.3rem/1.1 var(--x); color: #ffd98a; } #r-win:empty { display: none; } #r-win::before { content: ''; display: inline-block; width: .95rem; height: .95rem; margin-right: .3rem; vertical-align: -.1em; border-radius: 50%; background: var(--gold); box-shadow: inset 0 0 0 .13rem #b97f17, inset 0 0 0 .24rem #f7d57c; }
 #r-place p:not(:first-child) { font: 700 1.35rem/1.12 var(--x); font-variant-numeric: tabular-nums; }
 #r-dl { color: #ff9f8c; } #r-dl.up { color: #8be0a4; } #r-dl:empty { display: none; }
 #r-map { right: calc(var(--sr) + 5.2rem); top: calc(var(--st) + .5rem); width: 8.2rem; height: 5.6rem; }

@@ -109,7 +109,7 @@ export function tidy() {
   o.q = one(o.q, ['auto', 'low', 'high'], 'auto');
   o.mode = one(o.mode, ['laps', 'race', 'top', 'traffic', 'drift', 'cup'], 'laps');
   o.time = o.time === 120 ? 0 : one(o.time, TIMES, TIMES[0]); // двете минути станаха безкрайно
-  o.lvl = one(o.lvl, [0, 1, 2], 1);
+  o.lvl = one(o.lvl, [0, 1, 2], 0);
   o.view = one(o.view, [0, 1, 2, 3, 4], 0);
   o.rule = one(o.rule, ['eq', 'real'], 'eq');
   o.bots = one(o.bots, [0, 1, 2, 3], 0);

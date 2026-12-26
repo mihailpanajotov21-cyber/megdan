@@ -11,13 +11,20 @@ import { Traffic } from './traffic.js';
 import { Ghost, pack } from './net.js';
 import { eyeOf, hoodOf } from './cabin.js';
 import { Watch } from './goals.js';
-import { Slide, slideCoins, TIMES, FULL } from './slide.js';
+import { Slide, TIMES } from './slide.js';
 import { Lesson } from './lesson.js';
 import { t as tr } from './lang.js';
 import { clock } from './hud.js';
 
 export const VIEWS = ['Отзад близо', 'Отзад отдалече', 'От капака', 'От шофьорското място', 'От небето'];
+const sum = L => L.reduce((a, b) => a + b, 0);
 export const PRIZE = [500, 350, 250, 180, 130, 100, 80, 60];
+// Сам: първото място носи толкова на съперник по трудности, плюс още три пъти по толкова; следващите места са част от него
+export const PER_RIVAL = [30, 60, 120];
+const SHARE = [1, 0.7, 0.5, 0.36, 0.26, 0.2, 0.16, 0.12];
+export const soloPay = (lvl, rivals, place = 1) =>
+  rivals < 1 ? ALONE : Math.round((PER_RIVAL[lvl] * (3 + rivals) * (SHARE[place - 1] || 0)) / 5) * 5;
+export const ALONE = 60; // сам на пистата не печели от място
 // Нулевият е най-бързият и винаги участва. Имената са еднакви на двата езика
 export const NAMES = ['Grandpa Pencho', 'Big Mike', 'Crazy Carl', 'Tyler', 'Ashley', 'Madison', 'Brandon', 'Jessica'];
 // Кои са съперниците: n-1 разбъркани и накрая Grandpa Pencho
@@ -976,10 +983,14 @@ export class Play {
     cam.fov = c.fov;
   }
 
+  // Монетите за това място; в трофеите и онлайн са по PRIZE
+  prize(place) {
+    return this.net || this.o.cars ? PRIZE[place - 1] || 0 : soloPay(this.o.lvl, this.racers.length - 1, place);
+  }
   // Колко монети ще се загубят, ако карането се започне отначало
   earned() {
     if (this.traffic) return this.traffic.coins().all;
-    if (this.slide) return Math.round(slideCoins(this.slide.score + this.slide.sum) * Math.min(1, Math.max(0, this.t) / FULL));
+    if (this.slide) return sum(this.slide.coins());
     return this.runs?.length ? 60 : 0;
   }
   // Какво се показва накрая
@@ -995,7 +1006,8 @@ export class Play {
         top: L.top,
         long: L.long,
         total: L.total,
-        coins: Math.round(slideCoins(L.score) * Math.min(1, Math.max(0, this.t) / FULL)),
+        pay: L.coins(),
+        coins: sum(L.coins()),
       };
     }
     if (this.traffic) {
@@ -1063,7 +1075,7 @@ export class Play {
       rows,
       time: this.me.r.done,
       lap: this.lapT.length ? Math.min(...this.lapT) : 0,
-      coins: PRIZE[place - 1] || 0,
+      coins: this.prize(place),
       top: Math.round(this.me.r.maxV * 3.6),
     };
   }

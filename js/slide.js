@@ -1,13 +1,13 @@
 // „Плъзгане“: точки за дълго каране настрани. Колкото по-бързо и по-настрани, толкова повече; след всеки 4 секунди в една серия точките се умножават с още едно, а по ръба на пътя са с половината повече
 export const TIMES = [60, 0]; // една минута или без край (0): тогава свършва от паузата
-export const FULL = 60; // от толкова секунди нататък монетите са пълни
 export const SLIDE_CAP = 2000; // най-много монети на ден от това ниво
 const RATE = 7,
   STEP_T = 4,
   MAX = 5; // точки за метър в секунда и радиан; през колко секунди расте множителят; докъде
 const EDGE = 2.6; // толкова метра до ръба на асфалта е „по ръба“ и точките са с половината повече
 const KEEP = 1.6; // толкова секунди след плъзгане серията още чака следващото
-export const slideCoins = score => (score > 0 ? Math.round(100 + 3 * Math.sqrt(score)) : 0); // и слабото каране носи нещо, а отличното не стига лимита наведнъж
+export const PER = [20, 10]; // за толкова точки една монета: всички точки; най-добрата серия (плаща се отделно и отгоре)
+export const slideCoins = (score, top) => [Math.floor(score / PER[0]), Math.floor(top / PER[1])];
 
 export class Slide {
   constructor(time) {
@@ -21,6 +21,10 @@ export class Slide {
     this.top = 0; // най-добрата серия
     this.long = 0; // най-дългата, сек
     this.total = 0; // общо плъзгане, сек
+  }
+  // Монетите дотук: [от точките, от най-добрата серия]; сегашната серия също се брои
+  coins() {
+    return slideCoins(this.score + Math.round(this.sum), Math.max(this.top, Math.round(this.sum)));
   }
   get left() {
     return this.sum ? Math.max(0, 1 - this.idle / KEEP) : 0;

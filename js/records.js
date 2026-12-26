@@ -1,6 +1,6 @@
 // „Рекорди“: личната ми най-бърза обиколка на всяко трасе, със записа ѝ. Пази се само на телефона
 import { Racer, DT } from './race.js';
-import { drive } from './ai.js';
+import { drive, TAPE } from './ai.js';
 import { carOf, at } from './cars.js';
 import { Tape, pack64, open64 } from './spirit.js';
 import { tidyTune } from './tidy.js';
@@ -77,7 +77,7 @@ export function house(S, dimOf) {
     n = 0;
   const goal = P.closed ? line + 2 * P.len : P.end * 4;
   while (m.t < 400 && m.S < goal) {
-    if (n++ % 4 === 0) drive(m, [m], 1, DT * 4);
+    if (n++ % 4 === 0) drive(m, [m], TAPE, DT * 4);
     if (P.closed && t0 === null && m.S >= line + P.len) {
       t0 = m.t;
       tape = new Tape(t0, line + P.len);
