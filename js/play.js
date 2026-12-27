@@ -919,6 +919,28 @@ export class Play {
     cam.fov = 56;
   }
 
+  // Между колите: камерата е високо и гледа право по пътя. Колата се мести по екрана, а пътят стои, затова се вижда коя лента е свободна
+  above(dt, far, kv) {
+    const k = this.me,
+      m = k.r,
+      c = this.cam,
+      cam = this.camera,
+      l = m.l * (far ? 0.45 : 0.62), // камерата тръгва настрани само отчасти
+      sk = c.shake * 0.2,
+      j = () => (rnd() - 0.5) * sk;
+    c.side = c.side === undefined ? l : c.side + (l - c.side) * Math.min(1, dt * 9);
+    c.yaw = m.rh;
+    const s = Math.sin(m.rh),
+      q = Math.cos(m.rh),
+      o = c.side - m.l,
+      D = (far ? 10.4 : 7.1) + kv * 0.9 + (m.burn ? 0.5 : 0) + clamp(m.ax, -10, 10) * 0.03,
+      H = far ? 7.2 : 4.6,
+      L = H / Math.tan(far ? 0.385 : 0.335) - D; // накъде гледа: хоризонтът остава малко под горния ръб
+    cam.position.set(k.pos.x - s * D + q * o + j(), k.pos.y + H + j(), k.pos.z - q * D - s * o + j());
+    cam.lookAt(tmp.set(k.pos.x + s * L + q * o, k.pos.y, k.pos.z + q * L - s * o));
+    cam.fov = c.fov;
+  }
+
   // Уредите и воланът отвътре
   dash() {
     const m = this.me.r,
@@ -948,8 +970,9 @@ export class Play {
     if (view === 3) this.dash();
     if (view === 4) return this.sky(dt, kv);
     if (view > 1) return this.ride(dt, view, kv);
-    const away = view === 1 ? 1 : this.traffic ? 0.6 : 0; // между колите се гледа малко по-отвисоко, за да се вижда пътят пред теб
-    if (m.done && !this.traffic) {
+    if (this.traffic) return this.above(dt, this.view === 1, kv);
+    const away = view === 1 ? 1 : 0;
+    if (m.done) {
       // след финала обикаля колата
       this.orbit = (this.orbit ?? 0) + dt;
       const a = c.yaw + Math.PI + 2.5 * Math.min(1, this.orbit / 1.6) + (calm ? 0 : Math.sin(now * 0.00018) * 0.5),
@@ -968,7 +991,7 @@ export class Play {
       cam.fov = 44;
       return;
     }
-    const q = this.t < 0 && !this.traffic ? clamp((-this.t - 0.5) / 3, 0, 1) : 0,
+    const q = this.t < 0 ? clamp((-this.t - 0.5) / 3, 0, 1) : 0,
       e = q * q * (3 - 2 * q); // в началото слиза зад колата
     const D = 4.9 + kv * 0.55 + (m.burn ? 0.5 : 0) + clamp(m.ax, -10, 10) * 0.035 + e * 2.6 + away * 2.9,
       H = 1.62 + e * 0.7 + away * 1.25,

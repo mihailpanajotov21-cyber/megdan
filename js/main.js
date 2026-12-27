@@ -1490,7 +1490,7 @@ async function start() {
   input.clear();
   if (st.mode === 'traffic' && save.rec[st.id]?.score) {
     hud.open(play);
-    hud.drawer(true, play.t + 5);
+    hud.drawer(true, play.t + 3.4);
   } // мисиите се показват за 5 секунди
   else
     hud.open(
