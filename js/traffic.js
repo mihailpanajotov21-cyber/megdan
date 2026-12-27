@@ -51,7 +51,7 @@ export class Traffic {
     this.rear = false;
     this.calmT = 0;
     this.nextB = [0, 0, 0, 0];
-    this.late = 2; // след колко време ще те изпревари някой, ако караш бавно
+    this.late = 4; // след колко време ще те изпревари някой, ако караш бавно
     LANES.forEach((_, i) => {
       while (this.next[i] < AHEAD) {
         if (this.fits(i, this.next[i])) this.spawn(i, this.next[i]);
@@ -364,7 +364,8 @@ export class Traffic {
       }
     }
 
-    if (v < -0.3) this.late = 2.5; // докато играчът дава назад, никой не идва отзад
+    const across = Math.abs(Math.sin(me.vd - me.rh)) > 0.3 && Math.abs(me.sp) < 13; // обръща и заема целия път
+    if (v < -0.3 || across) this.late = 2.5; // докато играчът дава назад или обръща, никой не идва отзад
     // караш ли бавно, другите идват отзад и те изпреварват
     if (v < 20 && !this.rear && (this.late -= dt) <= 0) {
       this.late = 1 + Math.random() * 2.2;
@@ -388,12 +389,12 @@ export class Traffic {
             fv = o.v;
           }
         }
-      if (c.d * c.dir < 0 && (c.dir > 0 || over || this.back) && Math.abs(c.l - me.l) < 2.4) {
+      if (c.d * c.dir < 0 && (c.dir > 0 || over || this.back) && Math.abs(c.l - me.l) < (across ? 9 : 2.4)) {
         const g = Math.abs(c.d) - (me.dim.L + TYPES[c.t].L) / 2;
         if (g > -2 && g < front) {
           front = g;
           fv = Math.max(0, v * c.dir);
-          if (v * c.dir < -0.3 && !this.back) front = Math.max(0, front - 30); // дава назад към него: спира отдалече
+          if (across || (v * c.dir < -0.3 && !this.back)) front = Math.max(0, front - 30); // дава назад към него: спира отдалече
         }
       } // спрял си пред него
       const v0 = c.v0 + (c.push || 0),

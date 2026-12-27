@@ -204,16 +204,18 @@ const strip = () => coarse && innerWidth > innerHeight && innerHeight < Math.min
 let tries = 0; // ако телефонът нарочно пази това място, не се пита безкрай
 const heal = () => {
   if (!wide || !strip() || document.hidden) return;
-  if (mode === 'race' || mode === 'load' || tries > 1) return turn(); // докато някой кара, картината не се пипа
+  if (tries > (mode === 'race' || mode === 'load' ? 0 : 1)) return turn(); // докато някой кара, се опитва само веднъж
   tries++;
   screen.orientation?.unlock?.();
   setTimeout(turn, 120);
 };
 addEventListener('resize', () => setTimeout(heal, 400));
-document.addEventListener('visibilitychange', () => {
+const again = () => {
   tries = 0;
   setTimeout(heal, 600);
-});
+};
+document.addEventListener('visibilitychange', again);
+addEventListener('focus', again); // ивицата идва и след дърпане на лентата с известията, например за запис на екрана
 const full = () => {
   snd.start();
   if (!coarse || full.busy) return;
