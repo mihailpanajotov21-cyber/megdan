@@ -14,6 +14,7 @@ const TWO = [24, 30, 30, 24]; // при насрещно движение: дв�
 const WAY = 3.1; // по-близо от това встрани кола ти е на пътя, м
 const REACH = [110, 230, 3]; // присветването се вижда най-малко от 110 и най-много от 230 м, иначе от 3 сек път: точно когато излиза триъгълникът
 
+const TOP = 20; // дотук расте поредицата
 const COMBO = 7; // толкова секунди чака следващото разминаване, преди поредицата да свърши
 const HAIR = 1.25,
   NEAR_OK = 2; // разминаване: до 1,25 м между двете коли е на косъм, до 2 м пак се брои, но за по-малко точки
@@ -36,7 +37,6 @@ export class Traffic {
     this.run = this.close = 0; // точките без удвояване, от които се смятат монетите: за изминатото и за разминаванията
     this.past = 0; // подминати коли
     this.hot = 0; // колко секунди е карал над 200 км/ч
-    this.at = 0; // къде съм бил при последното разминаване
     this.near = 0;
     this.best = 0;
     this.time = 0;
@@ -462,19 +462,16 @@ export class Traffic {
         }
         if (c.dir < 0 && gap < 4.6 && close > 40) ev.push({ k: 'by', gap, sg: -sd });
         if (gap < NEAR_OK && close > 7) {
-          const moved = !this.two || !this.combo || Math.abs(me.l - this.at) > 1;
-          if (moved) {
-            this.combo = Math.min(9, this.combo + 1);
-            this.at = me.l;
-          } // насреща поредицата расте само ако се движиш между колите, а не стоиш на една линия
+          // 100, 200, 300 и нататък до 2000: всяко следващо разминаване носи със 100 повече, колкото и бързо и в която и лента да си
+          this.combo = Math.min(TOP, this.combo + 1);
           this.comboT = COMBO;
           this.near++;
           this.best = Math.max(this.best, this.combo);
           const hair = gap < HAIR,
-            pts = !moved ? 10 * this.k : (hair ? Math.round((60 + 90 * clamp(1.2 - gap, 0, 1)) / 10) * 10 : 40) * this.combo * this.k; // колкото по-близо, толкова повече точки
+            pts = 100 * this.combo;
           got = pts;
           this.score += pts;
-          this.close += pts / this.k;
+          this.close += pts;
           me.boost = Math.min(1, me.boost + (hair ? 0.13 : 0.08));
           ev.push({ k: 'near', hair, pts, combo: this.combo, sg: -sd, big: !!T.slow, anti: c.dir < 0 });
           if (gap < 0.35 && Math.random() < 0.5) ev.push({ k: 'horn' }); // подплашеният свири

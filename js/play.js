@@ -883,7 +883,7 @@ export class Play {
     c.z += ((calm ? 0 : clamp(-m.ax / 15, -1, 1) * (inn ? 0.026 : 0.01)) - c.z) * t;
     c.look += (clamp((m.yaw || 0) * 0.11, -0.17, 0.17) - (m.spin > 0 ? 0 : clamp(m.b, -0.6, 0.6) * 0.55) - c.look) * t; // поглежда към завоя, а при плъзгане натам, накъдето отива
     const f = (inn ? 57 : 60) + kv * (inn ? 7 : 13) + (m.burn ? 6 : 0),
-      sk = c.shake * (inn ? 0.03 : 0.07) + (m.off ? 0.01 * Math.min(1, Math.abs(m.sp) / 25) : 0) + (calm ? 0 : kv * kv * (inn ? 0.0012 : 0.003)),
+      sk = c.shake * (inn ? 0.03 : 0.07) + (m.off ? 0.01 * Math.min(1, Math.abs(m.sp) / 25) : 0) + (calm || this.traffic ? 0 : kv * kv * (inn ? 0.0012 : 0.003)),
       j = () => (rnd() - 0.5) * sk;
     c.fov += (f - c.fov) * Math.min(1, dt * 5);
     root.updateMatrixWorld();
@@ -929,19 +929,20 @@ export class Play {
       calm = this.G.calm,
       a = far ? 1 : 0,
       l = m.l * 0.9,
-      sk = c.shake * 0.16 + (calm ? 0 : kv * kv * 0.006 + (m.burn ? 0.01 : 0)),
-      j = () => (rnd() - 0.5) * sk;
+      sk = calm ? 0 : c.shake * 0.05, // трепва само при удар: турбото тук е безкрайно и всяко друго трептене дразни
+      j = () => (rnd() - 0.5) * sk,
+      back = kv * 0.55 + (m.burn ? 0.5 : 0) + clamp(m.ax, -10, 10) * 0.035;
+    c.back = c.back === undefined ? back : c.back + (back - c.back) * Math.min(1, dt * 2.5); // при газ и турбо се отдръпва плавно
     c.side = c.side === undefined ? l : c.side + (l - c.side) * Math.min(1, dt * 11);
     c.yaw = m.rh;
     const s = Math.sin(m.rh),
       q = Math.cos(m.rh),
       o = c.side - m.l,
-      D = 4.9 + kv * 0.55 + (m.burn ? 0.5 : 0) + clamp(m.ax, -10, 10) * 0.035 + a * 2.9,
+      D = 4.9 + c.back + a * 2.9,
       H = 1.72 + a * 1.25,
       L = 8 + a * 3;
     cam.position.set(k.pos.x - s * D + q * o + j(), k.pos.y + H + j(), k.pos.z - q * D - s * o + j());
     cam.lookAt(tmp.set(k.pos.x + s * L + q * o, k.pos.y + 1.02 - a * 0.1, k.pos.z + q * L - s * o));
-    cam.rotateZ(calm ? 0 : clamp(m.ay / 60, -0.5, 0.5) * -0.045);
     cam.fov = c.fov;
   }
 

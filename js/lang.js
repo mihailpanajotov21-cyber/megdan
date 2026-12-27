@@ -153,12 +153,12 @@ const EN = {
   Околовръстното: 'The Ring Road',
   'Нощ и пълна газ.': 'Night and full throttle.',
   Магистралата: 'The Motorway',
-  'Турбото не свършва. Над 200 км/ч и между две коли точките са двойни.':
-    'Your Turbo never runs out. Double points above 200 km/h and between two cars.',
+  'Турбото не свършва. Всяко поредно разминаване носи със 100 точки повече.':
+    'Your Turbo never runs out. Each near miss in a row is worth 100 points more.',
   Насрещно: 'Oncoming',
   'Двете леви ленти идват срещу теб. Турбото не свършва, а монетите са двойни.': 'The two left lanes come at you. The Turbo never runs out and coins are doubled.',
-  'Твоите ленти са двете вдясно. Отвъд двойната линия колите идват срещу теб и не се дръпват, но там точките са двойни.':
-    'Your lanes are the two on the right. Past the double line the cars come at you and will not move over, but points are double there.',
+  'Твоите ленти са двете вдясно. Отвъд двойната линия колите идват срещу теб и не се дръпват, но там точките за пътя са двойни.':
+    'Your lanes are the two on the right. Past the double line the cars come at you and will not move over, but distance points are double there.',
   // мисии, задача за деня, трофеи
   Мисии: 'Missions',
   '{0} от {1}': '{0} of {1}',
