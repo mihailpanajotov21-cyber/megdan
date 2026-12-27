@@ -919,25 +919,29 @@ export class Play {
     cam.fov = 56;
   }
 
-  // Между колите: камерата е високо и гледа право по пътя. Колата се мести по екрана, а пътят стои, затова се вижда коя лента е свободна
+  // Между колите: ниско и близо зад колата, както в състезанията, но погледът е право по пътя, а не накъдето сочи носът.
+  // Затова при смяна на лентата картината не се люлее, а колата се отмества малко по екрана
   above(dt, far, kv) {
     const k = this.me,
       m = k.r,
       c = this.cam,
       cam = this.camera,
-      l = m.l * (far ? 0.45 : 0.62), // камерата тръгва настрани само отчасти
-      sk = c.shake * 0.2,
+      calm = this.G.calm,
+      a = far ? 1 : 0,
+      l = m.l * 0.9,
+      sk = c.shake * 0.16 + (calm ? 0 : kv * kv * 0.006 + (m.burn ? 0.01 : 0)),
       j = () => (rnd() - 0.5) * sk;
-    c.side = c.side === undefined ? l : c.side + (l - c.side) * Math.min(1, dt * 9);
+    c.side = c.side === undefined ? l : c.side + (l - c.side) * Math.min(1, dt * 11);
     c.yaw = m.rh;
     const s = Math.sin(m.rh),
       q = Math.cos(m.rh),
       o = c.side - m.l,
-      D = (far ? 10.4 : 7.1) + kv * 0.9 + (m.burn ? 0.5 : 0) + clamp(m.ax, -10, 10) * 0.03,
-      H = far ? 7.2 : 4.6,
-      L = H / Math.tan(far ? 0.385 : 0.335) - D; // накъде гледа: хоризонтът остава малко под горния ръб
+      D = 4.9 + kv * 0.55 + (m.burn ? 0.5 : 0) + clamp(m.ax, -10, 10) * 0.035 + a * 2.9,
+      H = 1.72 + a * 1.25,
+      L = 8 + a * 3;
     cam.position.set(k.pos.x - s * D + q * o + j(), k.pos.y + H + j(), k.pos.z - q * D - s * o + j());
-    cam.lookAt(tmp.set(k.pos.x + s * L + q * o, k.pos.y, k.pos.z + q * L - s * o));
+    cam.lookAt(tmp.set(k.pos.x + s * L + q * o, k.pos.y + 1.02 - a * 0.1, k.pos.z + q * L - s * o));
+    cam.rotateZ(calm ? 0 : clamp(m.ay / 60, -0.5, 0.5) * -0.045);
     cam.fov = c.fov;
   }
 
