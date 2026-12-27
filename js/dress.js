@@ -972,7 +972,7 @@ export function dress({ S, scene, key, inst, spot, yaw, R, q, wl, h, L, P, id, c
     const steel = new THREE.MeshStandardMaterial({ color: '#6c727a', roughness: 0.55, metalness: 0.4 }),
       st = [],
       boards = [];
-    for (let z = 1200, k = 1; z < end; z += 1000, k++) {
+    for (let z = 200, k = 0; z < end; z += 1000, k++) {
       for (const sd of [-1, 1]) st.push({ p: V(sd * (wl + 1.4), 3.4, z), q: yaw(0), s: V(0.34, 8, 0.34) });
       st.push({ p: V(0, 7.2, z), q: yaw(0), s: V(wl * 2 + 3.1, 0.3, 0.3) });
       const cv = document.createElement('canvas'),
@@ -1002,7 +1002,7 @@ export function dress({ S, scene, key, inst, spot, yaw, R, q, wl, h, L, P, id, c
         x.fillStyle = '#fbf5f1';
         x.textAlign = 'center';
         x.font = `italic 900 112px ${FONT}`;
-        x.fillText(tr('{0} км', base + k), 256, 119);
+        x.fillText(tr('{0} км', Math.abs(base + k)), 256, 119);
         tx.needsUpdate = true;
       }
     };

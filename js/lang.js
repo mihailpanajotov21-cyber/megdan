@@ -153,8 +153,9 @@ const EN = {
   Околовръстното: 'The Ring Road',
   'Нощ и пълна газ.': 'Night and full throttle.',
   Магистралата: 'The Motorway',
-  'Турбото не свършва. Разминаванията носят точки само над 200 км/ч.':
-    'Your Turbo never runs out. Near misses score only above 200 km/h.',
+  'Обратно на движението няма точки': 'No points for driving the wrong way',
+  'Разминаванията носят точки само над 200 км/ч: 100, 200, 300…':
+    'Near misses score only above 200 km/h: 100, 200, 300…',
   Насрещно: 'Oncoming',
   'Точки само над 200 км/ч': 'Points only above 200 km/h',
   'Две ленти идват срещу теб. Монетите са двойни. Разминаванията носят точки само над 200 км/ч.': 'Two lanes come at you. Coins are doubled. Near misses score only above 200 km/h.',
@@ -174,7 +175,6 @@ const EN = {
   'Накарай {0} коли да се дръпнат с фаровете': 'Flash {0} cars out of your way',
   'Размини се на косъм с {0} камиона или автобуса': 'Brush past {0} trucks or buses',
   'Мини {0} пъти между две коли': 'Slip between two cars {0} times',
-  'Пусни турбото {0} пъти': 'Use the Turbo {0} times',
   'Карай {0} км в насрещното в едно каране': 'Drive {0} km on the oncoming side in one run',
   'Размини се на косъм с {0} насрещни коли': 'Brush past {0} oncoming cars',
   'Мисията е готова: +{0}': 'Mission done: +{0}',

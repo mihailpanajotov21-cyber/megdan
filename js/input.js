@@ -173,7 +173,7 @@ export class Input {
         if (
           p.left
             ? p.y < (this.road && p.x < f.x + f.w ? f.y - 34 * u : H * 0.28)
-            : p.x < z.brake.x - 70 * u || p.y < (p.x < z.boost.x - 30 * u ? z.brake.y - 46 * u : z.boost.y - 26 * u)
+            : p.x < z.brake.x - 70 * u || p.y < (this.road || p.x < z.boost.x - 30 * u ? z.brake.y - 46 * u : z.boost.y - 26 * u)
         )
           continue;
         p.on = true;
@@ -200,7 +200,7 @@ export class Input {
         }
       } else {
         const m = 10 * u;
-        if (p.y < z.gas.y - m * 0.3 && p.x > z.boost.x - 30 * u) {
+        if (!this.road && p.y < z.gas.y - m * 0.3 && p.x > z.boost.x - 30 * u) {
           n = 1;
           g = 1;
           this.held.n = this.held.g = true;

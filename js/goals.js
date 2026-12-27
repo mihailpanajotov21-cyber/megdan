@@ -31,7 +31,6 @@ export const JOBS = {
   flash: { n: [5, 10, 15, 25], say: n => t('Накарай {0} коли да се дръпнат с фаровете', n) },
   big: { n: [2, 4, 6, 9], say: n => t('Размини се на косъм с {0} камиона или автобуса', n) },
   gate: { n: [2, 4, 7, 10], say: n => t('Мини {0} пъти между две коли', n) },
-  boost: { n: [5, 10, 20, 30], say: n => t('Пусни турбото {0} пъти', n) },
   anti: { n: [1, 2, 4, 6], run: 1, km: 1, two: 1, say: n => t('Карай {0} км в насрещното в едно каране', n) },
   face: { n: [5, 10, 18, 30], two: 1, say: n => t('Размини се на косъм с {0} насрещни коли', n) },
 };
@@ -168,10 +167,10 @@ export class Watch {
     JOBS[j.k].run ? this.r.set(j, this.get(j) + v) : (j.p = (j.p || 0) + v);
   }
 
-  // Една стъпка между колите. ev: случките от Traffic.step; f: { flash, boost } какво е пуснал сега
+  // Една стъпка между колите. ev: случките от Traffic.step; f: { flash } какво е пуснал сега
   road(dt, m, T, ev, f) {
     const S = this.s,
-      d = Math.max(0, m.sp) * dt,
+      d = T.back ? 0 : Math.max(0, m.sp) * dt, // обратно на движението не се брои
       near = ev.filter(e => e.k === 'near'),
       hit = ev.some(e => e.k === 'hit' || e.k === 'crash'),
       got = T.score - (this.last || 0),
@@ -183,7 +182,7 @@ export class Watch {
     c.free = m.inp.b > 0.1 ? 0 : c.free + d;
     c.dist += d;
     c.score = T.score;
-    c.fast = m.sp < FAST ? 0 : c.fast + dt;
+    c.fast = m.sp < FAST || T.back ? 0 : c.fast + dt;
     c.clean = hit ? 0 : c.clean + d;
     c.anti += T.wrong ? d : 0;
     for (const k in c) if (c[k] > (best[k] || 0)) best[k] = Math.round(c[k] * 10) / 10;
@@ -198,12 +197,11 @@ export class Watch {
       else if (j.k === 'free') m.inp.b > 0.1 ? zero() : this.add(j, d);
       else if (j.k === 'dist' || j.k === 'drive') this.add(j, d);
       else if (j.k === 'score') this.add(j, got);
-      else if (j.k === 'fast') m.sp < FAST ? zero() : this.add(j, dt);
+      else if (j.k === 'fast') m.sp < FAST || T.back ? zero() : this.add(j, dt);
       else if (j.k === 'clean') hit ? zero() : this.add(j, d);
       else if (j.k === 'flash') this.add(j, f.flash ? 1 : 0);
       else if (j.k === 'big') this.add(j, near.filter(e => e.big).length);
       else if (j.k === 'gate') this.add(j, ev.filter(e => e.k === 'gate').length);
-      else if (j.k === 'boost') this.add(j, f.boost ? 1 : 0);
       else if (j.k === 'anti') this.add(j, T.wrong ? d : 0);
       else if (j.k === 'face') this.add(j, near.filter(e => e.anti).length);
       if ((JOBS[j.k].run ? this.get(j) : j.p) >= jobNeed(j)) out.push(j);

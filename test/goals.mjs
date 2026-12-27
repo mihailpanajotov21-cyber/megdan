@@ -31,7 +31,7 @@ const setDay = (y, m, d, h = 12) => { globalThis.Date = class extends RealDate {
       m.sp = 78 + 10 * Math.sin(t * .13 + run);
       T.score += m.sp * dt * 2;
       T.dist += m.sp * dt;
-      for (const a of w.road(dt, m, T, ev, { flash: Math.random() < .006, boost: Math.random() < .004 })) {
+      for (const a of w.road(dt, m, T, ev, { flash: Math.random() < .006 })) {
         sum += a.coins; done++; kinds[a.job.k] = (kinds[a.job.k] || 0) + 1;
         must(G.COINS.includes(a.coins), 'награда ' + a.coins);
         must(a.job.k !== save.jobs.list[0].k && !save.jobs.list.some(j => j.k === a.job.k), 'същият вид се върна веднага: ' + a.job.k);

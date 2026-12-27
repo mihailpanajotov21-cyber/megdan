@@ -1,7 +1,7 @@
 // „Между колите“: чуждите коли по магистралата, разминавания на косъм, удари и присветване с фаровете
 import * as THREE from 'three';
 import { STEP, LANES } from './track.js';
-import { clamp } from './race.js';
+import { clamp, wrapA } from './race.js';
 import { AUTOS as TYPES, makeAutos } from './autos.js';
 import { beam, twin } from './fx.js';
 
@@ -46,6 +46,11 @@ export class Traffic {
     this.rest = 0; // откога не е мръднал настрани (само насреща)
     this.side = 0; // от коя страна е минала последната кола
     this.sideT = 0;
+    this.back = false; // обърнал е и кара обратно
+    this.front = true; // има ли коли напред и назад; назад се пускат чак когато играчът се обърне
+    this.rear = false;
+    this.calmT = 0;
+    this.nextB = [0, 0, 0, 0];
     this.late = 2; // след колко време ще те изпревари някой, ако караш бавно
     LANES.forEach((_, i) => {
       while (this.next[i] < AHEAD) {
@@ -75,6 +80,40 @@ export class Traffic {
   room(i, k) {
     const r = Math.random();
     return !this.two ? 32 + 30 * k + r * (55 + 65 * k) : i < 2 ? 100 + 80 * k + r * (120 + 90 * k) : 50 + 34 * k + r * (72 + 70 * k);
+  }
+
+  // Пуска коли в едната посока, преди играчът да погледне натам
+  fill(sg) {
+    const k = clamp(1 - this.dist / 9000, 0, 1),
+      next = sg > 0 ? this.next : this.nextB;
+    LANES.forEach((_, i) => {
+      let d = 210 + Math.random() * 120; // докато обръща, никой не го настига
+      while (d < AHEAD) {
+        if (this.list.length < MAX && this.fits(i, sg * d)) this.spawn(i, sg * d);
+        d += this.room(sg > 0 ? i : 3 - i, k);
+      }
+      next[i] = d;
+    });
+  }
+
+  // Накъде гледа играчът и от коя страна трябва да има коли
+  look2(me, dt) {
+    const e = Math.abs(wrapA(me.vd - me.rh));
+    this.back = e > Math.PI / 2;
+    if (e > 0.6 && !this.rear) {
+      this.rear = true;
+      this.fill(-1);
+    }
+    if (e < 2.5 && !this.front) {
+      this.front = true;
+      this.fill(1);
+    }
+    this.calmT = e < 0.55 || e > 2.6 ? this.calmT + dt : 0;
+    if (this.calmT > 1.5) {
+      // отдавна гледа само в едната посока: зад него не трябват коли
+      if (e < 1) this.rear = false;
+      else this.front = false;
+    }
   }
 
   // Мрежите: по една подробна и една за далеч на вид, рисуват се наведнъж
@@ -203,6 +242,7 @@ export class Traffic {
   // Колата, която ще види присветването: най-близката на пътя ти, ако вече си достатъчно зад нея. Насрещните не се дръпват.
   aim(me) {
     let best = null;
+    if (this.back) return best;
     for (const c of this.list) {
       const gap = c.d - TYPES[c.t].L / 2 - me.dim.L / 2;
       if (c.dir < 0 || gap < 0 || (best && c.d > best.d) || Math.min(Math.abs(c.l - me.l), Math.abs(LANES[c.to] - me.l)) > WAY) continue;
@@ -282,11 +322,13 @@ export class Traffic {
     const v = me.sp * Math.cos(me.vd - me.rh),
       ev = []; // с колко напредвам по пътя, накъдето и да сочи носът
     this.time += dt;
+    if (!over) this.look2(me, dt);
+    const F = this.back ? -1 : 1;
     if (!over) {
       this.dist += Math.max(0, v) * dt;
       const wrong = this.two && me.l > 0.4,
-        quick = me.sp >= FAST;
-      this.k = (wrong ? 2 : 1) * (quick ? 2 : 1);
+        quick = me.sp >= FAST && !this.back; // обратно на пътя не носи точки
+      this.k = this.back ? 1 : (wrong ? 2 : 1) * (quick ? 2 : 1);
       if (wrong) this.anti += Math.max(0, v) * dt;
       this.wrong = wrong;
       const go = Math.max(0, v) * dt * (v > 28 ? v / 42 : 0.3);
@@ -306,16 +348,25 @@ export class Traffic {
     // нови коли: с пътя стават по-гъсти
     const gapK = clamp(1 - this.dist / 9000, 0, 1);
     for (let i = 0; i < 4; i++) {
+      if (this.rear) {
+        this.nextB[i] -= Math.max(0, this.speed[i] * this.dir(i) - v) * dt;
+        if (this.nextB[i] < AHEAD && this.list.length < MAX) {
+          const d = Math.max(this.nextB[i], AHEAD - 30);
+          if (this.fits(i, -d)) this.spawn(i, -d);
+          this.nextB[i] = d + this.room(3 - i, gapK);
+        }
+      }
       this.next[i] -= Math.max(0, v - this.speed[i] * this.dir(i)) * dt; // и да спреш, пътят отпред не се изпразва
-      if (this.next[i] < AHEAD && this.list.length < MAX) {
+      if (this.front && this.next[i] < AHEAD && this.list.length < MAX) {
         const d = Math.max(this.next[i], AHEAD - 30);
         if (this.fits(i, d)) this.spawn(i, d);
         this.next[i] = d + this.room(i, gapK);
       }
     }
 
+    if (v < -0.3) this.late = 2.5; // докато играчът дава назад, никой не идва отзад
     // караш ли бавно, другите идват отзад и те изпреварват
-    if (v < 20 && (this.late -= dt) <= 0) {
+    if (v < 20 && !this.rear && (this.late -= dt) <= 0) {
       this.late = 1 + Math.random() * 2.2;
       const i = this.two ? 2 + Math.floor(Math.random() * 2) : Math.floor(Math.random() * 4);
       if (this.list.length < MAX && this.list.every(c => (c.lane !== i && c.to !== i) || Math.abs(c.d + 42) > 26)) {
@@ -337,11 +388,12 @@ export class Traffic {
             fv = o.v;
           }
         }
-      if (c.d * c.dir < 0 && (c.dir > 0 || over) && Math.abs(c.l - me.l) < 2.4) {
+      if (c.d * c.dir < 0 && (c.dir > 0 || over || this.back) && Math.abs(c.l - me.l) < 2.4) {
         const g = Math.abs(c.d) - (me.dim.L + TYPES[c.t].L) / 2;
         if (g > -2 && g < front) {
           front = g;
           fv = Math.max(0, v * c.dir);
+          if (v * c.dir < -0.3 && !this.back) front = Math.max(0, front - 30); // дава назад към него: спира отдалече
         }
       } // спрял си пред него
       const v0 = c.v0 + (c.push || 0),
@@ -430,12 +482,12 @@ export class Traffic {
           c.hit = 9;
         } else {
           // лек удар отзад или отпред
-          if (c.d > 0) {
-            me.sp = Math.max(0, c.v * c.dir - 1.5);
-            c.v = Math.max(0, c.v + 2 * c.dir);
+          if (c.d * F > 0) {
+            me.sp = Math.max(0, c.v * c.dir * F - 1.5);
+            c.v = Math.max(0, c.v + 2 * c.dir * F);
           } else {
             me.sp += 2;
-            c.v = Math.max(0, v - 2);
+            c.v = Math.max(0, v * F - 2);
           }
           me.vel();
           c.d += Math.sign(c.d || 1) * back;
@@ -486,7 +538,7 @@ export class Traffic {
       }
       if (c.hit) c.hit = Math.max(0, c.hit - dt);
     }
-    this.list = this.list.filter(c => c.d > -BEHIND && c.d < AHEAD + 60);
+    this.list = this.list.filter(c => c.d > (this.rear ? -AHEAD - 60 : -BEHIND) && c.d < (this.front ? AHEAD + 60 : BEHIND));
     return ev;
   }
 
@@ -502,14 +554,15 @@ export class Traffic {
 
   // Първата кола, в която ще се удариш, ако не направиш нищо: колата и след колко секунди
   ahead(me) {
-    const v = me.sp * Math.cos(me.vd - me.rh);
+    const F = this.back ? -1 : 1,
+      v = me.sp * Math.cos(me.vd - me.rh);
     let best = null,
       T0 = 9;
     for (const c of this.list) {
       const T = TYPES[c.t],
         w = (T.w + 1.9) / 2 + 0.15,
-        close = v - c.v * c.dir,
-        gap = c.d - (T.L + me.dim.L) / 2;
+        close = (v - c.v * c.dir) * F,
+        gap = c.d * F - (T.L + me.dim.L) / 2;
       if (gap < 0 || close < 9 || (Math.abs(c.l - me.l) > w && (c.lane === c.to || Math.abs(LANES[c.to] - me.l) > w))) continue;
       if (gap / close < T0) {
         T0 = gap / close;
@@ -534,7 +587,8 @@ export class Traffic {
           z: new THREE.Vector3(),
           c: new THREE.Color(),
         }),
-      n = TYPES.map(() => [0, 0]);
+      n = TYPES.map(() => [0, 0]),
+      F = eye && eye.z > me.z ? -1 : 1; // откъм коя страна се гледат колите
     let sh = 0,
       hn = 0,
       pn = 0;
@@ -566,25 +620,25 @@ export class Traffic {
           .scale(M.z.set((T.w + 0.1) / 0.625, 1, (T.L + 0.15) / 0.797))
           .setPosition(p.x, p.y + 0.005, p.z),
       );
-      if (!this.halo || c.d < 0) continue;
+      if (!this.halo || c.d * F < 0) continue;
       // сиянието расте с разстоянието, за да се вижда и от километър; стои малко по-близо до камерата, за да не го реже пътят
-      const back = c.dir > 0,
-        q = M.z.set(p.x, p.y + (T.slow ? 0.8 : back ? 0.72 : 0.6), p.z - T.L / 2 - 0.1),
-        D = Math.max(1, c.d),
+      const back = c.dir * F > 0,
+        q = M.z.set(p.x, p.y + (T.slow ? 0.8 : back ? 0.72 : 0.6), p.z - F * (T.L / 2 + 0.1)),
+        D = Math.max(1, c.d * F),
         near = eye ? 0.35 : 0,
         W = T.w * (back ? 1.5 + D / 62 : 1.7 + D / 46) * (1 - near);
       if (eye) q.lerp(eye, near);
-      M.s.makeScale(W, W * 0.62, 1).setPosition(q.x, q.y, q.z);
+      M.s.makeScale(W * F, W * 0.62, F).setPosition(q.x, q.y, q.z);
       this.halo.setMatrixAt(hn, M.s);
       if (back) {
         // стоповете светят по-силно, когато спира и когато е на пътя ти и я настигаш
-        const T0 = (c.d - 6) / Math.max(1, me.sp - c.v),
+        const T0 = (D - 6) / Math.max(1, me.sp - c.v),
           u = Math.abs(c.l - me.l) < WAY && me.sp > c.v ? clamp(1.5 - T0 / 2.4, 0, 1) : 0;
         this.halo.setColorAt(hn++, M.c.setRGB(1, 0.11, 0.06).multiplyScalar((0.75 + c.brake * 0.9 + u * 1.1) * clamp((D - 12) / 40, 0, 1)));
         continue;
       }
       this.halo.setColorAt(hn++, M.c.setScalar((0.95 + c.hi * 1.6) * clamp((D - 9) / 34, 0, 1)));
-      this.pool.setMatrixAt(pn, M.s.makeRotationY(Math.PI).setPosition(p.x, p.y, p.z - T.L / 2 + 2.2));
+      this.pool.setMatrixAt(pn, M.s.makeRotationY(F > 0 ? Math.PI : 0).setPosition(p.x, p.y, p.z - F * (T.L / 2 - 2.2)));
       this.pool.setColorAt(pn++, M.c.setScalar(D < 300 ? 0.55 + c.hi * 0.8 : 0));
     }
     if (this.halo) {
@@ -605,7 +659,7 @@ export class Traffic {
     if ((this.mark.visible = k > 0)) {
       const c = A.c,
         T = TYPES[c.t],
-        f = (me.s + c.d - T.L / 2) / STEP,
+        f = (me.s + c.d - ((this.back ? -1 : 1) * T.L) / 2) / STEP,
         i = P.at(Math.floor(f)),
         p = S.at(i, c.l).lerp(S.at(P.at(i + 1), c.l), f - Math.floor(f)),
         z = 0.072 * p.distanceTo(eye),

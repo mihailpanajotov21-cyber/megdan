@@ -66,7 +66,7 @@ export class Play {
     this.over = 0;
     this.jolt = 0;
     this.view = o.view || 0;
-    this.cam = { yaw: S.P.h[S.P.line], shake: 0, fov: 58, y: null, x: 0, z: 0, look: 0 };
+    this.cam = { yaw: S.P.h[S.P.line], shake: 0, fov: 58, y: null, x: 0, z: 0, look: 0, ang: 0 };
     this.head = new THREE.Object3D();
     this.head.rotation.order = 'YXZ';
     this.camera = new THREE.PerspectiveCamera(58, 2, 0.12, 9500);
@@ -124,7 +124,7 @@ export class Play {
     this.me = this.add(o.car, n, { name: tr('Ти'), me: true, tune: o.tune, up: o.up, suit: '#c2281d' });
     this.me.r.man = true;
     if (this.traffic) {
-      this.me.r.put(200, -2, 27);
+      this.me.r.put(222, -2, 27); // малко след портала на 200 м
       this.me.r.boost = 0.3;
       this.me.c.root.add((this.glow = glow()));
     }
@@ -283,7 +283,11 @@ export class Play {
       if (look) this.seen = this.traffic.flash(me);
       const ev = this.traffic.step(dt, me);
       for (const e of ev) this.road(e);
-      for (const a of this.watch.road(dt, me, this.traffic, ev, { flash: look && this.seen === 2, boost: me.fire })) {
+      if (this.traffic.back && !this.told && me.sp > 6) {
+        this.told = true;
+        hud.say(tr('Обратно на движението няма точки'), 2.2);
+      }
+      for (const a of this.watch.road(dt, me, this.traffic, ev, { flash: look && this.seen === 2 })) {
         hud.award(a);
         snd.coins();
       }
@@ -669,7 +673,7 @@ export class Play {
       this.tick(DT);
       this.acc -= DT;
     }
-    if (this.P.loop && this.me.r.s > this.P.loop + 260) this.back(this.P.loop);
+    if (this.P.loop) this.wrap(this.P.loop);
     this.pose(dt, this.acc / DT);
     this.path?.step(this.me.r, this.view);
     this.spirit?.step(this.mark()[0], this.me.pos);
@@ -687,6 +691,16 @@ export class Play {
     this.S.view(this.camera);
     if (this.S.rain) this.S.rain.vl.value.set(this.me.r.vx, 0, this.me.r.vz);
     if (this.over > 0 && (this.over -= dt) <= 0) this.ended = true;
+  }
+
+  // Пътят е без край и в двете посоки: колата стои там, където околността стига докъдето гледа камерата
+  wrap(T) {
+    const m = this.me.r,
+      e = Math.abs(wrapA(m.vd - m.rh));
+    if (e > 2.3) return m.s < T && this.back(-T);
+    if (e > 0.75) return m.s < 1100 ? this.back(-T) : m.s > 3100 && this.back(T);
+    if (m.s > T + 260) this.back(T);
+    else if (m.sp < 0 && m.s < 120) this.back(-T); // на заден ход от самото начало
   }
 
   // Правата е без край: след T метра всичко се връща с T назад, а околността там е същата
@@ -905,7 +919,7 @@ export class Play {
       P = this.P,
       S = v => v * v * (3 - 2 * v),
       e = this.t < 0 && !this.traffic ? S(clamp((-this.t - 0.5) / 3, 0, 1)) : 0;
-    const to = P.h[P.at(m.i + Math.round((8 + Math.max(0, m.sp) * 0.42) / STEP))];
+    const to = P.h[P.at(m.i + Math.round((8 + Math.max(0, m.sp) * 0.42) / STEP))] + c.ang;
     c.sky = c.sky === undefined ? to : c.sky + wrapA(to - c.sky) * Math.min(1, dt * 3);
     c.up = c.up === undefined ? kv : c.up + (kv - c.up) * Math.min(1, dt * 1.6);
     // колата стои под средата на екрана, над скоростта: погледът е с .2 рад по-нагоре от нея
@@ -932,20 +946,21 @@ export class Play {
       calm = this.G.calm,
       a = far ? 1 : 0,
       l = m.l * 0.9,
-      sk = calm ? 0 : c.shake * 0.05, // трепва само при удар: турбото тук е безкрайно и всяко друго трептене дразни
+      sk = calm ? 0 : c.shake * 0.05, // трепва само при удар: всяко друго трептене дразни
       j = () => (rnd() - 0.5) * sk,
       back = kv * 0.55 + (m.burn ? 0.5 : 0) + clamp(m.ax, -10, 10) * 0.035;
-    c.back = c.back === undefined ? back : c.back + (back - c.back) * Math.min(1, dt * 2.5); // при газ и турбо се отдръпва плавно
+    c.back = c.back === undefined ? back : c.back + (back - c.back) * Math.min(1, dt * 2.5); // при газ се отдръпва плавно
     c.side = c.side === undefined ? l : c.side + (l - c.side) * Math.min(1, dt * 11);
-    c.yaw = m.rh;
-    const s = Math.sin(m.rh),
-      q = Math.cos(m.rh),
-      o = c.side - m.l,
+    c.yaw = m.rh + c.ang;
+    const s = Math.sin(c.yaw),
+      q = Math.cos(c.yaw),
+      X = Math.cos(m.rh) * (c.side - m.l), // колко встрани от колата, напреки на пътя
+      Z = -Math.sin(m.rh) * (c.side - m.l),
       D = 4.9 + c.back + a * 2.9,
       H = 1.72 + a * 1.25,
       L = 8 + a * 3;
-    cam.position.set(k.pos.x - s * D + q * o + j(), k.pos.y + H + j(), k.pos.z - q * D - s * o + j());
-    cam.lookAt(tmp.set(k.pos.x + s * L + q * o, k.pos.y + 1.02 - a * 0.1, k.pos.z + q * L - s * o));
+    cam.position.set(k.pos.x - s * D + X + j(), k.pos.y + H + j(), k.pos.z - q * D + Z + j());
+    cam.lookAt(tmp.set(k.pos.x + s * L + X, k.pos.y + 1.02 - a * 0.1, k.pos.z + q * L + Z));
     cam.fov = c.fov;
   }
 
@@ -973,6 +988,12 @@ export class Play {
     c.fov += (f - c.fov) * Math.min(1, dt * 4);
     c.shake *= Math.exp(-dt * 5.5);
     cam.up.set(0, 1, 0);
+    if (this.traffic && !m.wreck && !m.done) {
+      // между колите погледът е по пътя; обърне ли колата, картината плавно се обръща с нея. Докато само сменя ленти, не мърда
+      const e = wrapA(m.vd - m.rh),
+        u = clamp((Math.abs(e) - 0.8) / 1.54, 0, 1);
+      c.ang += wrapA(Math.sign(e) * Math.PI * u * u * (3 - 2 * u) - c.ang) * Math.min(1, dt * 5);
+    }
     const view = m.done || m.wreck ? 0 : this.view; // след финала и при удар колата се гледа отвън
     k.c.inside(view === 3);
     if (view === 3) this.dash();
