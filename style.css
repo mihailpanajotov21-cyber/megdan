@@ -74,6 +74,7 @@ header .purse { margin-left: auto; }
 #home .purse { position: absolute; right: calc(var(--sr) + 1.3rem); top: calc(var(--st) + 1rem); background: var(--dusk); border-radius: .35rem; padding: .5rem .85rem; }
 
 #h-me { position: absolute; right: calc(var(--sr) + 1.3rem); top: calc(var(--st) + 4.2rem); height: 2.75rem; padding: 0 .95rem; font-size: 1.2rem; background: rgba(61, 12, 27, .86); }
+.age.miss { outline: .2rem solid var(--gold); outline-offset: .45rem; border-radius: .2rem; animation: miss .4s; } @keyframes miss { 25% { transform: translateX(-.5rem); } 75% { transform: translateX(.5rem); } }
 .age { display: flex; align-items: center; gap: .7rem; font: 500 1.1rem/1.2 var(--c); } .age input { width: 1.7rem; height: 1.7rem; flex: none; accent-color: var(--red); } .mail { font: 700 1.3rem/1.2 var(--x); overflow-wrap: anywhere; user-select: text; }
 
 /* задача за деня: горе, между логото и монетите */

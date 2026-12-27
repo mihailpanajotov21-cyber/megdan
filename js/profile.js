@@ -1,13 +1,33 @@
 // Екранът „Профил“: име, имейл и, ако е включен, акаунт
 import { t } from './lang.js';
 import { save, store, adopt } from './store.js';
-import { tidyName, tidyMail } from './tidy.js';
+import { tidyName, tidyMail, likelyMail } from './tidy.js';
 import { acc, signUp, signIn, forgot, leave, erase, pull, push, begin, ask, enter, why } from './account.js';
 
+// Докато човек чете писмото, телефонът често затваря страницата. Помни се, че кодът е пратен, за да продължи оттам
+const WAITS = 'megdan-code',
+  LIVE = 10 * 60000; // колкото важи кодът
+const waiting = () => {
+  try {
+    const q = JSON.parse(localStorage.getItem(WAITS) || 'null');
+    return q && tidyMail(q.mail) && Date.now() - q.at < LIVE ? q : null;
+  } catch {
+    return null;
+  }
+};
+const wait = q => {
+  try {
+    q ? localStorage.setItem(WAITS, JSON.stringify(q)) : localStorage.removeItem(WAITS);
+  } catch {
+    /* няма памет */
+  }
+  return q;
+};
+
 export function profile({ $, el, btn, row, snd, go, money, fresh }) {
-  let make = true,
-    clash = null,
-    sent = null; // { mail, make } докато чакаме кода от писмото
+  let sent = waiting(), // { mail, age, make, at } докато чакаме кода от писмото
+    make = sent?.make ?? true,
+    clash = null;
   const field = (type, label, value, fn, o = {}) => {
     const i = el('input');
     Object.assign(i, { type, value: value || '', placeholder: label, spellcheck: false, ...o });
@@ -57,6 +77,7 @@ export function profile({ $, el, btn, row, snd, go, money, fresh }) {
       e?.preventDefault?.();
       snd.tick();
       b.disabled = true;
+      [...$('prof').children].find(q => q.contains(b))?.after(note); // отговорът е точно под копчето, а не най-долу
       tell(t('Момент…'));
       try {
         await f();
@@ -152,7 +173,12 @@ export function profile({ $, el, btn, row, snd, go, money, fresh }) {
       box.type = 'checkbox';
       box.checked = !!sent?.age;
       age.append(box, el('span', '', t('На 16 или повече години съм, или родител ми помага.')));
-      const aged = () => !make || box.checked;
+      const aged = () => {
+        const ok = !make || box.checked;
+        age.classList.toggle('miss', !ok);
+        return ok;
+      };
+      box.onchange = () => age.classList.remove('miss');
       if (sent) {
         const q = sent,
           c = code(),
@@ -160,7 +186,7 @@ export function profile({ $, el, btn, row, snd, go, money, fresh }) {
           again = btn('bt', t('Прати нов код'), () => {}),
           back = btn('bt', t('Друг имейл'), () => {
             snd.tick();
-            sent = null;
+            sent = wait(null);
             open();
           }),
           f = el('form', 'inline');
@@ -179,7 +205,7 @@ export function profile({ $, el, btn, row, snd, go, money, fresh }) {
             snd.no();
             return open(t(why(x)));
           }
-          sent = null;
+          sent = wait(null);
           save.opt.mail = q.mail;
           await enterWith(isNew);
           open(clash ? '' : isNew ? t('Акаунтът е готов.') : t('Влезе.'));
@@ -187,10 +213,13 @@ export function profile({ $, el, btn, row, snd, go, money, fresh }) {
         again.onclick = run(again, async () => {
           await ask(q.mail);
           c.value = '';
+          q.at = Date.now();
+          wait(q);
           tell(t('Пратих нов код. Старият вече не важи.'));
         });
         if (q.code) c.value = q.code;
         L.push(row(t('Код от имейла'), t('Пратих го на {0}. Виж и в спам.', q.mail), f));
+        L.push(row('', t('Идва до минута от sixthgearcontact@gmail.com. Няма ли го, провери дали имейлът е верен.')));
         if (make && !q.age) L.push(row('', '', age));
         else box.checked = true;
         L.push(row('', '', again, back));
@@ -206,13 +235,32 @@ export function profile({ $, el, btn, row, snd, go, money, fresh }) {
           });
         f.append(m, ok);
         f.onsubmit = run(ok, async () => {
-          const v = tidyMail(m.value).toLowerCase();
+          const v = tidyMail(m.value).toLowerCase(),
+            hint = likelyMail(v);
           if (!v) throw new Error('INVALID_EMAIL');
-          if (!aged()) return tell(t('Първо отметни възрастта.'));
+          if (!aged()) return tell(t('Още не съм пратил код. Първо отметни възрастта.'));
+          if (hint && hint !== v && asked !== v) {
+            // gmial.com и подобни: пита веднъж, преди да прати код на грешно място
+            asked = v;
+            const yes = btn('go red', t('Да, поправи го'), () => {
+                m.value = hint;
+                fix.remove();
+                f.requestSubmit();
+              }),
+              no = btn('bt', t('Не, прати така'), () => {
+                fix.remove();
+                f.requestSubmit();
+              }),
+              fix = row('', t('Може би е {0}?', hint), yes, no);
+            tell('');
+            [...$('prof').children].find(q => q.contains(f)).after(fix);
+            return;
+          }
           await ask(v);
-          sent = { mail: v, age: make };
+          sent = wait({ mail: v, age: make, make, at: Date.now() });
           open();
         });
+        let asked = '';
         L.push(row(make ? t('Нов акаунт') : t('Влизане'), make ? t('По желание. Пази монетите и колите ти и на друг телефон. Без парола.') : t('Пращам ти код на имейла. Без парола.'), f));
         if (make) L.push(row('', '', age));
         L.push(row('', '', other));

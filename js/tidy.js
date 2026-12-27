@@ -17,6 +17,27 @@ export const tidyName = v => (typeof v === 'string' ? [...v.replace(/[\p{C}\s]+/
 // имейл или нищо
 export const tidyMail = v => (typeof v === 'string' && v.length <= 80 && /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(v.trim()) ? v.trim() : '');
 
+// Най-честите сгрешени пощи: gmial.com, gmail.con, hotmial.com. Връща вероятния верен имейл или празно
+const POSTS = ['gmail.com', 'hotmail.com', 'outlook.com', 'yahoo.com', 'icloud.com', 'live.com', 'proton.me', 'abv.bg', 'mail.bg', 'gmx.de', 'gmx.net', 'web.de', 'mail.ru', 'yandex.ru'];
+const REAL = [...POSTS, 'ymail.com', 'mail.com', 'email.com', 'gmx.com', 'gmx.at', 'gmx.ch', 'me.com', 'mac.com', 'aol.com', 'msn.com', 'live.de', 'yahoo.de', 'hotmail.de', 'yandex.com', 'bk.ru', 'inbox.ru', 'list.ru'];
+const far = (a, b) => {
+  // колко букви се различават; две разменени съседни са една грешка
+  const D = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) D[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) {
+      D[i][j] = Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) D[i][j] = Math.min(D[i][j], D[i - 2][j - 2] + 1);
+    }
+  return D[a.length][b.length];
+};
+export const likelyMail = v => {
+  const [who, at] = v.toLowerCase().split('@');
+  if (!at || REAL.includes(at)) return '';
+  const best = POSTS.map(p => [far(at, p), p]).sort((a, b) => a[0] - b[0])[0];
+  return best[0] <= (best[1].length > 8 ? 2 : 1) ? who + '@' + best[1] : '';
+};
+
 // Боите от преди 24.12.2026 и по-ярките, които ги смениха
 const VIVID = {
   '#d3261c': '#e30613',
