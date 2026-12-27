@@ -638,15 +638,16 @@ function solo(keep) {
         solo();
       });
       b.setAttribute('aria-pressed', o.mode === k);
-      if (k === 'traffic') {
-        // двата раздела са един до друг, затова надписът стои над двата
-        const tip = el('em', 'earn');
-        tip.append(el('i', 'coin'), t('Препоръчано за монети'));
-        b.append(tip);
-      }
       return b;
     }),
   );
+  // „Между колите“ и „Плъзгане“ са в обща златна рамка, а под тях пише, че от тях се печели най-бързо
+  const both = el('div', 'earn'),
+    tip = el('em'),
+    [a, b] = MODES.map(([k], i) => ['traffic', 'drift'].includes(k) && $('s-mode').children[i]).filter(Boolean);
+  a.before(both);
+  tip.append(el('i', 'coin'), t('Препоръчано за монети'));
+  both.append(a, b, tip);
   box.replaceChildren(
     ...(o.mode === 'cup'
       ? CUPS.map(cupCard)
