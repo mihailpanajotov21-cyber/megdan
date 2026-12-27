@@ -31,7 +31,7 @@ export class Traffic {
     if (seen) this.look();
     this.combo = 0;
     this.comboT = 0;
-    this.next = this.two ? [520, 430, 105, 170] : LANES.map((_, i) => 95 + i * 37);
+    this.next = this.two ? [620, 480, 260, 130] : [430, 300, 210, 120]; // първата кола във всяка лента
     this.dist = 0;
     this.score = 0;
     this.run = this.close = 0; // точките без удвояване, от които се смятат монетите: за изминатото и за разминаванията
@@ -55,7 +55,7 @@ export class Traffic {
     LANES.forEach((_, i) => {
       while (this.next[i] < AHEAD) {
         if (this.fits(i, this.next[i])) this.spawn(i, this.next[i]);
-        this.next[i] += this.two ? this.room(i, 1) : 62 + Math.random() * 80;
+        this.next[i] += this.room(i, 1);
       }
     });
   }
@@ -77,9 +77,14 @@ export class Traffic {
     );
   }
   // Път до следващата кола в лентата; k: 1 в началото, 0 след 9 км. Насрещните идват много по-бързо, затова са по-редки.
+  // Отгоре в началото пътят е почти празен и се пълни постепенно.
   room(i, k) {
     const r = Math.random();
-    return !this.two ? 32 + 30 * k + r * (55 + 65 * k) : i < 2 ? 100 + 80 * k + r * (120 + 90 * k) : 50 + 34 * k + r * (72 + 70 * k);
+    return this.thin() * (!this.two ? 32 + 30 * k + r * (55 + 65 * k) : i < 2 ? 100 + 80 * k + r * (120 + 90 * k) : 50 + 34 * k + r * (72 + 70 * k));
+  }
+  // Колко пъти по-редки са колите: 4 на старта, 1 от третия километър нататък
+  thin() {
+    return 1 + 3 * clamp(1 - this.dist / 3000, 0, 1) ** 1.3;
   }
 
   // Пуска коли в едната посока, преди играчът да погледне натам
@@ -368,7 +373,7 @@ export class Traffic {
     if (v < -0.3 || across) this.late = 2.5; // докато играчът дава назад или обръща, никой не идва отзад
     // караш ли бавно, другите идват отзад и те изпреварват
     if (v < 20 && !this.rear && (this.late -= dt) <= 0) {
-      this.late = 1 + Math.random() * 2.2;
+      this.late = (1 + Math.random() * 2.2) * this.thin();
       const i = this.two ? 2 + Math.floor(Math.random() * 2) : Math.floor(Math.random() * 4);
       if (this.list.length < MAX && this.list.every(c => (c.lane !== i && c.to !== i) || Math.abs(c.d + 42) > 26)) {
         this.spawn(i, -42);
