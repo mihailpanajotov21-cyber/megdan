@@ -1,11 +1,11 @@
 // Пази играта в телефона, за да тръгва и без интернет. VERSION и FILES се попълват при подготовка на страницата.
 // FILES: файл и отпечатък. При нова версия се теглят само променените файлове, останалите се взимат от старата.
-const VERSION = 'megdan-ce0a5cbe76';
+const VERSION = 'megdan-c5cddd49f6';
 const FILES = {
-  "./": "b2e1d23bed18b279d5e8cc64184c33fab53ca7b7",
+  "./": "b8fb25da4df20812ca93c782297ccddc10ea92b8",
   "admin.json": "",
   "fonts.css": "f11b899cdb45e5c2dd7b8c5f35ba8ccd91612892",
-  "index.html": "b2e1d23bed18b279d5e8cc64184c33fab53ca7b7",
+  "index.html": "b8fb25da4df20812ca93c782297ccddc10ea92b8",
   "logo.svg": "0ad87e03f75c21cb8836d2338f224750b0fe3c83",
   "manifest.webmanifest": "371001d06e1eccab5fe1d39f2413d1fb00487f67",
   "server/rank.js": "1225d9300c39f108dac56c1a543a464c52e2e32a",
@@ -71,7 +71,7 @@ const FILES = {
   "js/lesson.js": "ffe013eddf3f2f8af82ed76cf9564c1d78554699",
   "js/line.js": "be1626b4c52bf2af9e909c9c10a5d8b0af4caf4c",
   "js/looks.js": "08edfc8dcbde448d43c702241e7721d082498762",
-  "js/main.js": "4fc4ca27af96869539ccee17e62e8a3697553b34",
+  "js/main.js": "07b90bd1c77b02ffe4fec985df31c906bb7cc49f",
   "js/mats.js": "0372287cadafd7d70fcd2557a4cded05c4d6c678",
   "js/net.js": "0ba464648c523b5d6dea93daa9c00231afd22528",
   "js/online.js": "7a6b12076cc906b318d5eedd9543bfff42891673",

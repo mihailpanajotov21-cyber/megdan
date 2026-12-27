@@ -198,12 +198,17 @@ function purses() {
 const turn = () => screen.orientation?.lock?.('landscape')?.catch?.(() => {}),
   wide = matchMedia('(display-mode:fullscreen)').matches;
 if (wide && coarse) turn();
-// Понякога Android връща играта с празна черна ивица на мястото на лентата с часовника. Тогава страницата е по-ниска от екрана
+// В инсталираното приложение цял екран не се иска никога: то вече е такова, а при искане Chrome слага надпис върху играта.
+// Понякога Android го връща с празна черна ивица на мястото на лентата с часовника (страницата е по-ниска от екрана). Тогава посоката се пуска и се иска наново
 const strip = () => coarse && innerWidth > innerHeight && innerHeight < Math.min(screen.width, screen.height) - 12;
-const heal = () => {
-  if (wide && strip() && !document.hidden) turn(); // често стига само да се поиска пак посоката
-};
 let tries = 0; // ако телефонът нарочно пази това място, не се пита безкрай
+const heal = () => {
+  if (!wide || !strip() || document.hidden) return;
+  if (mode === 'race' || mode === 'load' || tries > 1) return turn(); // докато някой кара, картината не се пипа
+  tries++;
+  screen.orientation?.unlock?.();
+  setTimeout(turn, 120);
+};
 addEventListener('resize', () => setTimeout(heal, 400));
 document.addEventListener('visibilitychange', () => {
   tries = 0;
@@ -212,10 +217,8 @@ document.addEventListener('visibilitychange', () => {
 const full = () => {
   snd.start();
   if (!coarse || full.busy) return;
-  const short = strip() && tries < 3;
-  if ((document.fullscreenElement || wide) && !short) return void ((rot || !full.turned) && ((full.turned = true), turn()));
+  if (document.fullscreenElement || wide) return void ((rot || !full.turned) && ((full.turned = true), turn()));
   full.busy = true;
-  if (short) tries++;
   document.documentElement
     .requestFullscreen?.({ navigationUI: 'hide' })
     ?.then?.(turn)
@@ -227,7 +230,7 @@ const full = () => {
 addEventListener(
   'pointerup',
   () => {
-    if ((mode !== 'race' && mode !== 'load') || (mode === 'race' && strip() && tries < 3)) full();
+    if (mode !== 'race' && mode !== 'load') full();
   },
   true,
 ); // и след като някой излезе от цял екран
