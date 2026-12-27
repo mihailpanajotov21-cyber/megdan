@@ -198,11 +198,24 @@ function purses() {
 const turn = () => screen.orientation?.lock?.('landscape')?.catch?.(() => {}),
   wide = matchMedia('(display-mode:fullscreen)').matches;
 if (wide && coarse) turn();
+// Понякога Android връща играта с празна черна ивица на мястото на лентата с часовника. Тогава страницата е по-ниска от екрана
+const strip = () => coarse && innerWidth > innerHeight && innerHeight < Math.min(screen.width, screen.height) - 12;
+const heal = () => {
+  if (wide && strip() && !document.hidden) turn(); // често стига само да се поиска пак посоката
+};
+let tries = 0; // ако телефонът нарочно пази това място, не се пита безкрай
+addEventListener('resize', () => setTimeout(heal, 400));
+document.addEventListener('visibilitychange', () => {
+  tries = 0;
+  setTimeout(heal, 600);
+});
 const full = () => {
   snd.start();
   if (!coarse || full.busy) return;
-  if (document.fullscreenElement || wide) return void ((rot || !full.turned) && ((full.turned = true), turn()));
+  const short = strip() && tries < 3;
+  if ((document.fullscreenElement || wide) && !short) return void ((rot || !full.turned) && ((full.turned = true), turn()));
   full.busy = true;
+  if (short) tries++;
   document.documentElement
     .requestFullscreen?.({ navigationUI: 'hide' })
     ?.then?.(turn)
@@ -214,7 +227,7 @@ const full = () => {
 addEventListener(
   'pointerup',
   () => {
-    if (mode !== 'race' && mode !== 'load') full();
+    if ((mode !== 'race' && mode !== 'load') || (mode === 'race' && strip() && tries < 3)) full();
   },
   true,
 ); // и след като някой излезе от цял екран
