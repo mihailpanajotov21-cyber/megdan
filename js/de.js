@@ -654,4 +654,5 @@ export const DE = {
   'Най-много {0} км/ч': 'Höchsttempo {0} km/h',
   Трасета: 'Strecken',
   'Още веднъж': 'Noch einmal',
+  'Препоръчано за монети': 'Empfohlen zum Münzen verdienen',
 };

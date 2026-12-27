@@ -1,6 +1,8 @@
 // Езиците на играта. В кода стои българският текст, тук е английският му вариант, а немският е в de.js.
 // {0}, {1} са стойностите. След | е пояснение за еднакви думи с различен превод, то не се показва.
 import { DE } from './de.js';
+import { RU } from './ru.js';
+import { TR } from './tr.js';
 
 const EN = {
   Задачи: 'Tasks',
@@ -686,14 +688,17 @@ const EN = {
   'Най-много {0} км/ч': 'Top speed {0} km/h',
   Трасета: 'Tracks',
   'Още веднъж': 'Again',
+  'Препоръчано за монети': 'Recommended for earning coins',
 };
 
 export const LANGS = [
   ['bg', 'Български'],
   ['en', 'English'],
   ['de', 'Deutsch'],
+  ['ru', 'Русский'],
+  ['tr', 'Türkçe'],
 ];
-const ALL = { en: EN, de: DE };
+const ALL = { en: EN, de: DE, ru: RU, tr: TR };
 let now = 'bg';
 const fixed = []; // надписите, които стоят в самата страница: [възел, свойство, български]
 export const lang = () => now;
@@ -702,7 +707,7 @@ export function t(s, ...a) {
   return a.length ? r.replace(/\{(\d)\}/g, (_, i) => a[i]) : r;
 }
 export const dec = s => (now === 'en' ? String(s) : String(s).replace('.', ',')); // десетична запетая или точка
-export const auto = () => /^(bg|de)\b/i.exec(navigator.languages?.[0] || navigator.language || 'bg')?.[1].toLowerCase() || 'en'; // езикът на телефона
+export const auto = () => /^(bg|de|ru|tr)\b/i.exec(navigator.languages?.[0] || navigator.language || 'bg')?.[1].toLowerCase() || 'en'; // езикът на телефона
 
 // Запомня българските надписи в страницата, за да могат да се сменят на място
 export function bind(root) {

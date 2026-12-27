@@ -1,6 +1,6 @@
 // Звукът на всяка кола идва от запис на истински двигател (data/snd, откъде е всеки: data/snd/README.md).
 // Във файла има по седем откъса с газ и четири без газ, всеки на точни обороти; audio.js ги прелива според оборотите и газта.
-// vol: сила; turbo: шум на турбото; pop: пукане при пусната газ; jet: реактивен шум
+// vol: сила; turbo: шум на турбото; pop: пукане при пусната газ; jet: реактивен шум; ev: електрическа, без запис (volts в audio.js)
 export const MOTORS = {
   petrohan: { vol: 1, turbo: 0.6, pop: 0.7 },
   tenekiata: { vol: 0.95 },
@@ -9,7 +9,7 @@ export const MOTORS = {
   donka: { vol: 1.05, pop: 0.4 },
   vihren: { vol: 1 },
   krivets: { vol: 0.95, pop: 0.4 },
-  tok: { vol: 1.05 },
+  tok: { vol: 1.05, ev: true },
   smyana: { vol: 1, turbo: 1 },
   glarus: { vol: 1 },
   trakia: { vol: 1.05 },

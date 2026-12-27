@@ -17,7 +17,7 @@ const lits = s => { // низовете извън коментарите
 const skip = new Set(['Български', 'Пети Sixth Gear 29', ' място', 'време']), raw = [];
 for (const f of readdirSync(J)) {
   if (f === 'stats.js') continue; // страницата със статистиката е само за собственика и е само на български
-  if (!f.endsWith('.js') || f === 'lang.js' || f === 'dress.js' || f === 'autos.js') continue; // билбордовете, табелите и надписите по колите остават на български
+  if (!f.endsWith('.js') || f === 'lang.js' || f === 'dress.js' || f === 'autos.js' || LANGS.some(([v]) => f === v + '.js')) continue; // билбордовете, табелите и надписите по колите остават на български
   const s = readFileSync(new URL(f, J), 'utf8');
   for (const [i, x, tpl] of lits(s)) if (cyr.test(x) && !skip.has(x)) { if (tpl) raw.push(f + ': ' + x.slice(0, 70)); else list.add(/^(Първо|Второ|Трето|Четвърто|Пето|Шесто|Седмо|Осмо)$/.test(x) ? x + ' място' : x); }
 }

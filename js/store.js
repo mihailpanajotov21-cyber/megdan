@@ -128,7 +128,7 @@ export async function cloudSave() {
   }
 }
 
-export const money = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, { en: ',', de: '.' }[lang()] || '\u202f');
+export const money = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, { en: ',', de: '.', tr: '.' }[lang()] || '\u202f');
 export const can = price => admin.on || save.coins >= price;
 export function pay(price) {
   if (!can(price)) return false;

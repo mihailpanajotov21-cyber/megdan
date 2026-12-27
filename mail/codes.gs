@@ -65,6 +65,10 @@ function words(l) {
     ? { lang: 'bg', subject: '# е твоят код за Sixth Gear', title: 'Твоят код', how: 'Напиши го в играта, за да продължиш.', valid: 'Важи 10 минути и само веднъж. Не го давай на никого.', ignore: 'Ако не си го искал ти, просто не обръщай внимание на това писмо.', game: 'Към играта', law: 'Поверителност' }
     : l === 'de'
     ? { lang: 'de', subject: '# ist dein Code für Sixth Gear', title: 'Dein Code', how: 'Gib ihn im Spiel ein, um weiterzumachen.', valid: 'Er gilt 10 Minuten und nur einmal. Gib ihn niemandem.', ignore: 'Wenn du keinen Code angefordert hast, kannst du diese E-Mail einfach ignorieren.', game: 'Zum Spiel', law: 'Datenschutz' }
+    : l === 'ru'
+    ? { lang: 'ru', subject: '# — твой код для Sixth Gear', title: 'Твой код', how: 'Введи его в игре, чтобы продолжить.', valid: 'Он действует 10 минут и только один раз. Никому его не давай.', ignore: 'Если ты не запрашивал код, просто не обращай внимания на это письмо.', game: 'К игре', law: 'Конфиденциальность' }
+    : l === 'tr'
+    ? { lang: 'tr', subject: '# Sixth Gear kodun', title: 'Kodun', how: 'Devam etmek için oyunda yaz.', valid: '10 dakika ve yalnızca bir kez geçerlidir. Kimseyle paylaşma.', ignore: 'Bu kodu sen istemediysen bu e-postayı görmezden gelebilirsin.', game: 'Oyuna git', law: 'Gizlilik' }
     : { lang: 'en', subject: '# is your Sixth Gear code', title: 'Your code', how: 'Type it in the game to continue.', valid: "It works once, for 10 minutes. Don't share it with anyone.", ignore: "If you didn't ask for this code, you can safely ignore this email.", game: 'Open the game', law: 'Privacy' };
 }
 function letter(code, w) {

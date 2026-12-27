@@ -638,6 +638,12 @@ function solo(keep) {
         solo();
       });
       b.setAttribute('aria-pressed', o.mode === k);
+      if (k === 'traffic') {
+        // двата раздела са един до друг, затова надписът стои над двата
+        const tip = el('em', 'earn');
+        tip.append(el('i', 'coin'), t('Препоръчано за монети'));
+        b.append(tip);
+      }
       return b;
     }),
   );
@@ -1673,14 +1679,19 @@ $('c').addEventListener('webglcontextrestored', () => {
 });
 
 // --- резултат ---
+const paid = c => {
+  const s = el('span', '', '+' + money(c));
+  s.append(el('i', 'coin'));
+  return s;
+};
 const row2 = (a, b) => {
   const d = el('div');
-  d.append(el('span', '', a), el('span', '', b));
+  d.append(el('span', '', a), b instanceof Node ? b : el('span', '', b));
   return d;
 };
 const payRow = (a, b, c) => {
   const d = row2(a, b);
-  d.append(el('span', '', c === undefined ? '' : '+' + money(c)));
+  d.append(c === undefined ? el('span') : paid(c));
   return d;
 };
 function result() {
@@ -1910,7 +1921,7 @@ function result() {
     plus = done.reduce((s, a) => s + a.coins + (a.extra || 0), 0);
   if (plus) {
     const f = box.querySelector('.facts') || box.appendChild(el('div', 'facts more')),
-      add = (a, b) => f.append(r.traffic ? payRow(a, '', b) : row2(a, '+' + money(b)));
+      add = (a, b) => f.append(r.traffic ? payRow(a, '', b) : row2(a, paid(b)));
     for (const a of done) if (a.big) add(t('{0} точки', money(a.big)), a.coins);
     if (J.length)
       add(

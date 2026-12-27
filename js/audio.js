@@ -114,7 +114,7 @@ export class Sound {
   // Преди старта, за да са готови, докато тече отброяването
   warm(me, others = []) {
     if (!this.on) return;
-    for (const id of [me, 'common', ...others]) this.motor(id).catch(() => {});
+    for (const id of [me, 'common', ...others]) if (!MOTORS[id]?.ev) this.motor(id).catch(() => {});
   }
   // Ехото на улицата около моята кола
   street() {
@@ -137,6 +137,105 @@ export class Sound {
     v.connect(g);
     g.connect(this.power);
     return v;
+  }
+
+  // Гърмежите от ауспуха: остър пукот без височина, кратък шум и глух удар отдолу. Прави се веднъж по няколко от вид
+  shots() {
+    if (this.shot) return this.shot;
+    const c = this.ctx,
+      R = c.sampleRate,
+      make = big => {
+        const n = Math.floor(R * (big ? 0.3 : 0.09)),
+          b = c.createBuffer(1, n, R),
+          d = b.getChannelData(0),
+          fall = big ? 0.03 + Math.random() * 0.02 : 0.005 + Math.random() * 0.008,
+          low = (big ? 48 : 95) + Math.random() * 25,
+          back = Math.floor(R * (0.004 + Math.random() * 0.007)); // отражението в тръбата
+        let l = 0,
+          h = 0,
+          ph = 0,
+          top = 0;
+        for (let i = 0; i < n; i++) {
+          const t = i / R,
+            w = Math.random() * 2 - 1,
+            f = (big ? 700 : 1800) + 9000 * Math.exp(-t / (big ? 0.014 : 0.004));
+          l += (w - l) * (1 - Math.exp((-6.283 * f) / R));
+          h += (l - h) * (1 - Math.exp((-6.283 * (big ? 70 : 380)) / R));
+          ph += (6.283 * low * (1 + 1.6 * Math.exp(-t / 0.012))) / R;
+          const y = 2.6 * w * Math.exp(-t / 0.0011) + 2.4 * (l - h) * Math.exp(-t / fall) + (big ? 0.8 : 0.4) * Math.sin(ph) * Math.exp(-t / (big ? 0.05 : 0.012));
+          d[i] = Math.tanh(1.7 * y) - (i > back ? 0.3 * d[i - back] : 0);
+          top = Math.max(top, Math.abs(d[i]));
+        }
+        const e = Math.floor(R * 0.01);
+        for (let i = 0; i < n; i++) d[i] *= (0.98 / top) * Math.min(1, (n - i) / e);
+        return b;
+      };
+    return (this.shot = { big: Array.from({ length: 5 }, () => make(true)), small: Array.from({ length: 9 }, () => make(false)) });
+  }
+
+  // Електрически мотор: нисък акорд, вой на зъбните колела, който расте със скоростта, и въздух около него. Без предавки и ауспух
+  volts(out, stops, far) {
+    const c = this.ctx,
+      mix = c.createGain(),
+      shape = c.createWaveShaper(),
+      rough = c.createGain(), // трептенето при тръгване
+      cv = new Float32Array(513),
+      wave = q => c.createPeriodicWave(new Float32Array(q.length), new Float32Array(q)),
+      soft = wave([0, 1, 0.42, 0.3, 0.1, 0.16, 0.05, 0.07]),
+      thin = wave([0, 1, 0.16, 0.22, 0.04, 0.07]);
+    for (let i = 0; i < 513; i++) cv[i] = Math.tanh(((i - 256) / 256) * 2.2);
+    shape.curve = cv;
+    rough.connect(mix);
+    mix.connect(shape);
+    shape.connect(out);
+    const osc = (w, cents = 0) => {
+      const o = c.createOscillator(),
+        g = c.createGain();
+      typeof w === 'string' ? (o.type = w) : o.setPeriodicWave(w);
+      o.detune.value = cents;
+      o.frequency.value = 40;
+      g.gain.value = 0;
+      o.connect(g);
+      g.connect(rough);
+      o.start();
+      stops.push(o);
+      return { f: o.frequency, d: o.detune, g: g.gain };
+    };
+    const hum = [osc(soft, -5), osc(soft, 6), osc(soft, 3)],
+      cry = [osc(thin, -4), osc(thin, 7), osc(soft, 2)],
+      inv = far ? null : osc('sine'),
+      air = this.loop('bandpass', 900, 2.2, mix),
+      am = c.createOscillator(),
+      ad = c.createGain(),
+      vib = c.createOscillator(),
+      vd = c.createGain();
+    stops.push(air.s, am, vib);
+    am.frequency.value = 34;
+    ad.gain.value = 0;
+    am.connect(ad);
+    ad.connect(rough.gain);
+    am.start();
+    vib.frequency.value = 5.3;
+    vd.gain.value = 5;
+    vib.connect(vd);
+    for (const q of cry) vd.connect(q.d);
+    vib.start();
+    // u: колко бързо се върти, от 0 до 1; load: газта; burn: турбото
+    return (u, load, burn, to) => {
+      const lo = 44 + 128 * u,
+        hi = 150 + 1750 * Math.pow(u, 0.9),
+        go = Math.min(1, u * 6),
+        l = (0.3 + 0.7 * load) * (burn ? 1.35 : 1);
+      [1, 1.5, 2.005].forEach((k, i) => (to(hum[i].f, lo * k, 0.03), to(hum[i].g, [0.34, 0.2, 0.13][i] * l, 0.05)));
+      [1, 1.335, 0.5].forEach((k, i) => (to(cry[i].f, hi * k, 0.03), to(cry[i].g, [0.2, 0.1, 0.2][i] * go * l * (1 - 0.35 * u), 0.05)));
+      if (inv) {
+        to(inv.f, 6200 - 2600 * Math.min(1, u * 5), 0.05);
+        to(inv.g, 0.014 * load * Math.max(0, 1 - u * 3), 0.05);
+      }
+      to(air.fl.frequency, Math.min(6500, hi * 1.35), 0.04);
+      to(air.g.gain, (0.1 + 0.5 * load) * go * (0.5 + 0.5 * u) * (burn ? 1.6 : 1), 0.05);
+      to(ad.gain, 0.32 * load * Math.max(0.12, 1 - u * 2.2), 0.05);
+    };
   }
 
   // Двигател на една кола. set(...) се вика на всеки кадър, vol и pan са за чуждите коли, x: { burn: турбото е пуснато }
@@ -184,12 +283,12 @@ export class Sound {
       ar = far ? null : hiss('bandpass', 900, 0.5); // въздухът, който нахлува с „Турбо“
     let dead = false,
       M = null, // записите, щом се заредят
-      X = null,
       on = [],
       off = [],
       je = null,
       ty = null; // гумите, от запис
-    this.motor(id)
+    const ev = s.ev ? this.volts(lp, stops, far) : null;
+    if (!ev) this.motor(id)
       .then(m => {
         if (dead) return;
         on = m.on.map(q => reel(q));
@@ -201,22 +300,31 @@ export class Sound {
       this.motor('common')
         .then(m => {
           if (dead) return;
-          X = m;
           ty = reel(m.tire[0], this.bus);
           if (s.jet && m.jet) je = reel(m.jet[0], vol);
         })
         .catch(() => {});
-    const thump = (t, g, rate) => {
-      if (!X) return;
-      const n = c.createBufferSource(),
+    const thump = (t, g, kind = 'big') => {
+      const L = this.shots()[kind],
+        n = c.createBufferSource(),
         a = c.createGain();
-      n.buffer = X.bang[Math.floor(Math.random() * X.bang.length)].b;
-      n.playbackRate.value = rate;
+      n.buffer = L[Math.floor(Math.random() * L.length)];
+      n.playbackRate.value = 0.93 + Math.random() * 0.14;
       a.gain.value = g;
       n.connect(a);
       a.connect(vol);
       a.connect(this.street());
       n.start(t);
+    };
+    // Пращене: n пукота на неравни разстояния, повечето ситни и по някой голям. Връща кога свършва
+    const crackle = (t, n, g, gap) => {
+      for (let i = 0; i < n; i++) {
+        const big = Math.random() < 0.2,
+          k = g * (1 - (0.55 * i) / n);
+        thump(t, k * (big ? 0.5 + Math.random() * 0.3 : 0.22 + 0.6 * Math.random() ** 2), big ? 'big' : 'small');
+        t += gap * (0.25 - 0.8 * Math.log(1 - 0.92 * Math.random()));
+      }
+      return t;
     };
     // излишният въздух от турбото: „пшш“
     const blow = (t, k) => {
@@ -256,13 +364,12 @@ export class Sound {
           to = (p, y, k = T) => p.setTargetAtTime(y, t, k);
         last = t;
         // сваляне на предавка: двигателят форсира и ауспухът гърми на откос
-        if (!far && x.gear) {
+        if (!far && !ev && x.gear) {
           if (x.gear < gear && rpm > 0.3) {
             blip = 0.16;
-            const n = (thr > 0.5 ? 2 : 4) + Math.floor(Math.random() * 3);
-            let a = Math.max(t + 0.05, Math.min(busy, t + 0.25));
-            for (let i = 0; i < n; i++, a += 0.045 + Math.random() * 0.11) thump(a, (0.95 - 0.09 * i) * (0.65 + Math.random() * 0.35) * s.vol, 0.62 + Math.random() * 0.5);
-            busy = a;
+            const a = Math.max(t + 0.04, Math.min(busy, t + 0.2));
+            thump(a, (0.7 + Math.random() * 0.2) * s.vol);
+            busy = crackle(a + 0.05, (thr > 0.5 ? 3 : 7) + Math.floor(Math.random() * 6), 0.95 * s.vol, 0.042);
           }
           gear = x.gear;
         }
@@ -271,6 +378,8 @@ export class Sound {
         load += (thr - load) * Math.min(1, dt * (thr > load ? 20 : 12));
         wob += ((Math.random() - 0.5) * 0.05 - wob) * Math.min(1, dt * 7); // никой двигател не стои на съвсем равни обороти
         rpm = Math.max(0, Math.min(1.1, rpm));
+        const spin = !ev ? rpm : x.rev === true ? rpm * 0.85 : Math.min(1.2, v / 84); // електрическата няма предавки: воят върви със скоростта
+        if (ev) ev(spin, load, x.burn, to);
         if (M) {
           const now = (M.lo + rpm * (M.hi - M.lo)) * (1 + wob * (rpm < 0.2 ? 1 : 0.35));
           // между двата най-близки записа, по логаритъм
@@ -287,17 +396,19 @@ export class Sound {
           mix(on, far ? 0.5 + 0.5 * load : Math.sqrt(load));
           mix(off, Math.sqrt(1 - load) * 0.85);
         }
-        to(out.gain, (0.6 + 0.75 * rpm) * (far ? 0.5 : 1) * (0.55 + 0.45 * load) * s.vol * (x.burn ? 1.3 : 1) * (x.shift > 0 ? 0.3 : 1) * (1 + wob * 4), x.shift > 0 ? 0.012 : 0.03);
+        // спряла кола без газ не се чува
+        const awake = x.rev === true ? 1 : Math.min(1, Math.max(v / 3, thr * 4));
+        to(out.gain, awake * (0.6 + 0.75 * spin) * (far ? 0.5 : 1) * (0.55 + 0.45 * load) * s.vol * (x.burn ? 1.3 : 1) * (x.shift > 0 && !ev ? 0.3 : 1) * (1 + wob * (ev ? 1 : 4)), x.shift > 0 && !ev ? 0.012 : awake < 1 ? 0.12 : 0.03);
         if (ar) {
           to(ar.g, x.burn ? 0.5 : 0, x.burn ? 0.12 : 0.05);
           to(ar.f, 700 + rpm * 1100, 0.06);
         }
         to(lp.frequency, far ? 4200 : 4500 + 7500 * load + 3000 * rpm, 0.05);
 
-        if (!far) {
+        if (!far && !ev) {
           // смяна на предавка: ревът прекъсва, изстрел и пак започва
           const now = x.shift > 0;
-          if (now && !cut && rpm > 0.45) thump(t + 0.01, 0.5 * s.vol, 0.75 + Math.random() * 0.4);
+          if (now && !cut && rpm > 0.45) thump(t + 0.01, 0.45 * s.vol);
           cut = now;
           if (thr > 0.4 && !blip) {
             idle = 0;
@@ -308,8 +419,7 @@ export class Sound {
             // 0.17 сек: смяната на предавка е по-кратка, затова там не пука
             if (was < 0.17 && idle >= 0.17 && hot > 0.6) {
               if (tu && spool > 0.4) blow(t, spool * s.turbo);
-              const n = 1 + Math.floor(Math.random() * 1.6 + (s.pop || 0.3) * 1.4);
-              for (let i = 0, a = t + 0.04; i < n; i++, a += 0.13 + Math.random() * 0.3) thump(a, (0.45 + Math.random() * 0.35) * hot * s.vol, 0.6 + Math.random() * 0.3);
+              crackle(t + 0.03, 3 + Math.floor(Math.random() * 3 + (s.pop || 0.3) * 7), 0.75 * hot * s.vol, 0.075);
             }
           }
         }
@@ -322,7 +432,7 @@ export class Sound {
         if (je) {
           const k = Math.min(1, v / 139);
           to(je.r, 0.7 + 0.75 * k, 0.1);
-          to(je.g, (0.04 + 0.34 * k) * (0.5 + 0.5 * load) + (x.burn ? 0.22 : 0), 0.08);
+          to(je.g, awake * (0.04 + 0.34 * k) * (0.5 + 0.5 * load) + (x.burn ? 0.22 : 0), 0.08);
         }
         if (ty) {
           const k = off2 ? 0 : Math.min(1, slip * 1.1);
@@ -377,7 +487,7 @@ export class Sound {
       const a = path[i - 1],
         b = path[i],
         k = (t - a[0]) / (b[0] - a[0]);
-      e.set(a[1] + (b[1] - a[1]) * k, a[2], 0, 0, false, 0.8);
+      e.set(a[1] + (b[1] - a[1]) * k, a[2], 0, 0, false, 0.8, 0, { rev: true });
     }, 16);
     this.revOff = () => {
       clearInterval(h);

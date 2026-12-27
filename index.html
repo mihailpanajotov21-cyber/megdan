@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="version" content="27.12.2026, 02:05" data-at="2026-12-27T00:05:00Z">
+<meta name="version" content="27.12.2026, 12:40" data-at="2026-12-27T10:40:00Z">
 <meta name="theme-color" content="#3d0c1b">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
@@ -151,13 +151,13 @@
 <script>{ // още преди да се зареди играта: на езика на телефона или на избрания
   let l = '', up = false;
   try { l = JSON.parse(localStorage.getItem('megdan2') || '{}').opt?.lang; up = sessionStorage.getItem('up'); } catch { /* няма памет */ }
-  l ||= /^(bg|de)\b/i.exec(navigator.languages?.[0] || navigator.language || 'bg')?.[1].toLowerCase() || 'en';
-  const p = document.getElementById('ld-t'), say = { en: ['Loading the cars', 'Updating the game'], de: ['Autos werden geladen', 'Spiel wird aktualisiert'] }[l];
+  l ||= /^(bg|de|ru|tr)\b/i.exec(navigator.languages?.[0] || navigator.language || 'bg')?.[1].toLowerCase() || 'en';
+  const p = document.getElementById('ld-t'), say = { en: ['Loading the cars', 'Updating the game'], de: ['Autos werden geladen', 'Spiel wird aktualisiert'], ru: ['Загружаю машины', 'Обновляю игру'], tr: ['Arabalar yükleniyor', 'Oyun güncelleniyor'] }[l];
   if (say) { document.documentElement.lang = l; document.title = 'Sixth Gear'; }
   if (say || up) p.textContent = (say || ['', 'Обновявам играта'])[+!!up];
 }</script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 <script type="module" src="js/visit.js"></script>
-<script type="module" src="js/main.js" onerror="document.getElementById('ld-t').textContent={en:'The game did not load. Check your connection and reload the page.',de:'Das Spiel wurde nicht geladen. Prüfe deine Verbindung und lade die Seite neu.'}[document.documentElement.lang]||'Играта не се зареди. Провери връзката и презареди страницата.'"></script>
+<script type="module" src="js/main.js" onerror="document.getElementById('ld-t').textContent={en:'The game did not load. Check your connection and reload the page.',de:'Das Spiel wurde nicht geladen. Prüfe deine Verbindung und lade die Seite neu.',ru:'Игра не загрузилась. Проверь соединение и обнови страницу.',tr:'Oyun yüklenemedi. Bağlantını kontrol et ve sayfayı yenile.'}[document.documentElement.lang]||'Играта не се зареди. Провери връзката и презареди страницата.'"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@
 | Bubblegum | рали кола | 319395, 319397 (Tito Lahaye) |
 | Rookie | Porsche, Mercedes 190E 16V | 90404, 162501 |
 | Frostbite | Ferrari 360, Camaro | 113188, 370277 |
-| Voltage | Chevrolet Camaro | 370277 |
+| Voltage | без запис, смята се в играта | |
 | Night Shift | кола, тръгва и набира | 433584 (jacklmurr27) |
 | Sunburn | Corvette от 50-те и от 1974, Camaro | 182785 (wellalbee1), 432638 (DigPro120), 370277 |
 | Highway King | Aston Martin Rapide V12, Camaro | 320096 (Paul368), 370277 |
