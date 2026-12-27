@@ -1,8 +1,9 @@
 // Звукът: двигатели (js/motors.js), гуми, вятър, удари и бутони
 import { MOTORS, RHYTHM, unpack } from './motors.js';
 
-const POPS = 1.28, // добавката към гърмежите от ауспуха: стават три пъти по-силни спрямо двигателя
-  ALL = 0.45; // и целият звук слиза толкова, за да се поберат, без да се изкривят
+const OWN = false, // пука ли всяка кола посвоему (bang в motors.js) и по-силно; изключено, докато не се изберат звуците
+  POPS = OWN ? 1.28 : 0, // добавката към гърмежите от ауспуха: стават три пъти по-силни спрямо двигателя
+  ALL = OWN ? 0.45 : 1; // и целият звук слиза толкова, за да се поберат, без да се изкривят
 
 export class Sound {
   constructor() {
@@ -48,7 +49,7 @@ export class Sound {
     const half = c.createGain();
     half.gain.value = 0.5 * ALL; // кривата покрива от -2 до 2
     this.fx = c.createGain(); // бутоните, монетите и ударите остават почти колкото бяха
-    this.fx.gain.value = 1.8;
+    this.fx.gain.value = OWN ? 1.8 : 1;
     this.fx.connect(m);
     soft.connect(half);
     half.connect(edge);
@@ -334,7 +335,7 @@ export class Sound {
       n.start(t);
       if (K?.len) n.stop(t + K.len * 4);
     };
-    const K = s.bang,
+    const K = OWN ? s.bang : null,
       tone = K?.f ? c.createBiquadFilter() : c.createGain(); // как звучи ауспухът на тази кола
     if (K?.f) {
       tone.type = K.f[0];
