@@ -147,7 +147,7 @@ export const DE = {
   Магистралата: 'Die Autobahn',
   'Турбото не свършва. Над 200 км/ч и между две коли точките са двойни.': 'Dein Turbo geht nie aus. Doppelte Punkte über 200 km/h und zwischen zwei Autos.',
   Насрещно: 'Gegenverkehr',
-  'Двете леви ленти идват срещу теб. Монетите са двойни, а насрещно и точките.': 'Auf den zwei linken Spuren kommen sie dir entgegen. Doppelte Münzen, dort auch doppelte Punkte.',
+  'Двете леви ленти идват срещу теб. Турбото не свършва, а монетите са двойни.': 'Links kommen sie dir entgegen. Der Turbo geht nie aus, Münzen zählen doppelt.',
   'Твоите ленти са двете вдясно. Отвъд двойната линия колите идват срещу теб и не се дръпват, но там точките са двойни.': 'Deine Spuren sind die zwei rechten. Hinter der doppelten Linie kommen dir Autos entgegen und weichen nicht aus, aber dort zählen Punkte doppelt.',
   Мисии: 'Missionen',
   '{0} от {1}': '{0} von {1}',

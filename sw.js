@@ -1,11 +1,11 @@
 // Пази играта в телефона, за да тръгва и без интернет. VERSION и FILES се попълват при подготовка на страницата.
 // FILES: файл и отпечатък. При нова версия се теглят само променените файлове, останалите се взимат от старата.
-const VERSION = 'megdan-c6266c67c3';
+const VERSION = 'megdan-c954c01be9';
 const FILES = {
-  "./": "e75741063f5dbbb64802e3eb551a0519ad49dbed",
+  "./": "3b2e239ef1e6f8a1021dc72cae7f0176570ed4df",
   "admin.json": "",
   "fonts.css": "f11b899cdb45e5c2dd7b8c5f35ba8ccd91612892",
-  "index.html": "e75741063f5dbbb64802e3eb551a0519ad49dbed",
+  "index.html": "3b2e239ef1e6f8a1021dc72cae7f0176570ed4df",
   "logo.svg": "0ad87e03f75c21cb8836d2338f224750b0fe3c83",
   "manifest.webmanifest": "371001d06e1eccab5fe1d39f2413d1fb00487f67",
   "server/rank.js": "1225d9300c39f108dac56c1a543a464c52e2e32a",
@@ -64,10 +64,10 @@ const FILES = {
   "js/goals.js": "16e79ebe8f83cf2150b1c1ecb182fc53e3f934a5",
   "js/hud.js": "0537de5f4659ee6f533aa313439458b08cbb50b0",
   "js/input.js": "0511f995631990d1babd5f77604eb4a9a454a062",
-  "js/ru.js": "d675e55f352fe2d254040040e1b65c7d73ab1ef4",
-  "js/tr.js": "edea75ee8f9f2168fb0bf1c2b20f9dd56d87d63c",
-  "js/de.js": "c2654f9658b8adbd2b9f61143b2f9ea58db10b99",
-  "js/lang.js": "b072d9dbe0347ab3b569178054d18dd3328199a4",
+  "js/ru.js": "30f628df4e3e036b5a03cf7c2d6bc532bc5819bc",
+  "js/tr.js": "9c8e4ae6d9dbb2f93beb59e2463911c69724e193",
+  "js/de.js": "288114e77241d21dad5cefaa94b1dfee64f2383d",
+  "js/lang.js": "85e8a34ac0f31258a531d3c31b984c33a52ec2b8",
   "js/lesson.js": "ffe013eddf3f2f8af82ed76cf9564c1d78554699",
   "js/line.js": "be1626b4c52bf2af9e909c9c10a5d8b0af4caf4c",
   "js/looks.js": "08edfc8dcbde448d43c702241e7721d082498762",
@@ -78,7 +78,7 @@ const FILES = {
   "js/places.js": "c82d7405cdd9186abc209547fa3b93a05e487c74",
   "js/play.js": "f8e63dd29f53ce4539e47d39b062bcb8b73a3873",
   "js/props.js": "c7ee532d62195f8f34fa23084ed22f30bdf7faef",
-  "js/race.js": "c9a06e478b6b17f63ce1b8cf955af0092a1e1974",
+  "js/race.js": "8d5a02dd5a7ed287d1684fe8dfd6f64596731df3",
   "js/ranked.js": "15c29d3a272da3a2f0b96f47873659c7c2465af4",
   "js/rise.js": "c7bb0b53ef1cbb0db26dc82dc5962f10bfc873a7",
   "js/records.js": "579fd127e05583348e784f2726279f2bc2c535a7",
@@ -87,7 +87,7 @@ const FILES = {
   "js/stage.js": "92b9ec82b1233eb963bc5ba23a64ccf516c19d3b",
   "js/store.js": "b3d99612a87f68f0c5882461d0fe51cd1e1e2efa",
   "js/tidy.js": "87d4f3c65d08db108469540fad7c6fd685b29254",
-  "js/track.js": "74a08ce5f444e6678b9d4389f104fdb18e5e4898",
+  "js/track.js": "a74dee699e933e10c148a633c8de6be274207b38",
   "js/traffic.js": "4270022f09152d3d1fc3a1820c048927d1422cae",
   "js/visit.js": "8b93166bed50c5674dd1a9916baa561133b8f0b4",
   "js/world.js": "72f602009369f6bc5d8083a734234de28f56fffb",

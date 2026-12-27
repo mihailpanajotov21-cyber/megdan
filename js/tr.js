@@ -147,7 +147,7 @@ export const TR = {
   Магистралата: 'Otoyol',
   'Турбото не свършва. Над 200 км/ч и между две коли точките са двойни.': 'Turbo hiç bitmez. 200 km/sa üstünde ve iki araba arasında puanlar iki kat.',
   Насрещно: 'Karşı yön',
-  'Двете леви ленти идват срещу теб. Монетите са двойни, а насрещно и точките.': 'Soldaki iki şerit sana doğru gelir. Jetonlar iki kat, karşı yönde puanlar da.',
+  'Двете леви ленти идват срещу теб. Турбото не свършва, а монетите са двойни.': 'Soldaki iki şerit sana doğru gelir. Turbo hiç bitmez, jetonlar iki kat.',
   'Твоите ленти са двете вдясно. Отвъд двойната линия колите идват срещу теб и не се дръпват, но там точките са двойни.': 'Senin şeritlerin sağdaki iki şerit. Çift çizginin ötesinde arabalar sana doğru gelir ve çekilmez, ama orada puanlar iki kattır.',
   Мисии: 'Görevler',
   '{0} от {1}': '{0} / {1}',

@@ -156,8 +156,7 @@ const EN = {
   'Турбото не свършва. Над 200 км/ч и между две коли точките са двойни.':
     'Your Turbo never runs out. Double points above 200 km/h and between two cars.',
   Насрещно: 'Oncoming',
-  'Двете леви ленти идват срещу теб. Монетите са двойни, а насрещно и точките.':
-    'The two left lanes come at you. Double coins, and double points on that side.',
+  'Двете леви ленти идват срещу теб. Турбото не свършва, а монетите са двойни.': 'The two left lanes come at you. The Turbo never runs out and coins are doubled.',
   'Твоите ленти са двете вдясно. Отвъд двойната линия колите идват срещу теб и не се дръпват, но там точките са двойни.':
     'Your lanes are the two on the right. Past the double line the cars come at you and will not move over, but points are double there.',
   // мисии, задача за деня, трофеи
