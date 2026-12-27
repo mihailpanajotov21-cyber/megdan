@@ -571,6 +571,9 @@ export class Play {
     else if (e.k === 'near') {
       snd.pass();
       hud.near(e.pts, e.combo, e.hair);
+    } else if (e.k === 'slow') {
+      snd.pass();
+      hud.slow();
     } else if (e.k === 'horn') snd.horn();
     else {
       this.spark(m.x + Math.cos(m.rh) * e.sg * 0.95, m.y + 0.5, m.z - Math.sin(m.rh) * e.sg * 0.95, m, e.k === 'crash' ? 34 : 9);

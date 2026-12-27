@@ -461,8 +461,9 @@ export class Traffic {
           }
         }
         if (c.dir < 0 && gap < 4.6 && close > 40) ev.push({ k: 'by', gap, sg: -sd });
-        if (gap < NEAR_OK && close > 7) {
-          // 100, 200, 300 и нататък до 2000: всяко следващо разминаване носи със 100 повече, колкото и бързо и в която и лента да си
+        if (gap < NEAR_OK && close > 7 && me.sp < FAST) ev.push({ k: 'slow' }); // под 200 км/ч разминаването не се брои и играта го казва
+        else if (gap < NEAR_OK && close > 7) {
+          // 100, 200, 300 и нататък до 2000: всяко следващо разминаване носи със 100 повече, в която и лента да си, но само над 200 км/ч
           this.combo = Math.min(TOP, this.combo + 1);
           this.comboT = COMBO;
           this.near++;

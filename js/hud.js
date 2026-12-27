@@ -306,6 +306,13 @@ export class Hud {
     this.e.near.replaceChildren(n);
     this.got();
   }
+  // Мина на косъм, но под 200 км/ч: без точки, с ясна причина
+  slow() {
+    const n = document.createElement('div');
+    n.className = 'slow';
+    n.textContent = tr('Точки само над 200 км/ч');
+    this.e.near.replaceChildren(n);
+  }
   // Прибрана серия в нивото за плъзгане
   bank(pts, lost) {
     const n = document.createElement('div');
