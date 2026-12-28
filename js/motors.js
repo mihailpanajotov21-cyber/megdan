@@ -5,21 +5,21 @@
 //   r: по-дебело (под 1) или по-тънко; f: филтър [вид, честота, Q, dB]; len: след колко секунди секва; g: изравнява силата
 //   go: ритъмът, виж RHYTHM; n: най-малко гърмежи и колко най-много отгоре; gap: през колко секунди
 export const MOTORS = {
-  petrohan: { vol: 1, turbo: 0.6, pop: 0.7, bang: { go: 'even', n: [7, 4], gap: 0.05, r: 1, len: 0.05, f: ['highpass', 260, 0.7], g: 1 } },
+  petrohan: { vol: 1, turbo: 0.6, pop: 0.7, bang: { go: 'old', n: [5, 3], gap: 0.085, r: 0.9, len: 0.16, f: ['lowshelf', 240, 0.7, 4], g: 1.12 } },
   tenekiata: { vol: 0.95, bang: { go: 'rare', n: [2, 1], gap: 0.17, r: 0.95, len: 0.07, f: ['peaking', 2100, 5, 17], g: 0.68 } },
   sharkolia: { vol: 1.1, pop: 0.5, bang: { go: 'rare', n: [3, 1], gap: 0.15, r: 0.5, len: 0.2, f: ['lowpass', 1300, 0.7], g: 0.85 } },
   brasnach: { vol: 0.95, pop: 0.4, bang: { go: 'wild', n: [6, 4], gap: 0.055, r: 1.5, len: 0.035, f: ['highpass', 700, 0.7], g: 1.15 } },
   donka: { vol: 1.05, pop: 0.4, bang: { go: 'pair', n: [4, 2], gap: 0.062, r: 1.15, len: 0.05, g: 1.05 } },
   vihren: { vol: 1, bang: { go: 'rare', n: [1, 1], gap: 0.2, r: 0.85, len: 0.09, f: ['lowpass', 1800, 0.7], g: 1 } },
-  krivets: { vol: 0.95, pop: 0.4, bang: { go: 'wild', n: [4, 3], gap: 0.09, r: 1.05, len: 0.045, f: ['highshelf', 3200, 0.7, 14], g: 0.85 } },
+  krivets: { vol: 0.95, pop: 0.4, bang: { go: 'old', n: [4, 3], gap: 0.1, r: 1.22, len: 0.15, f: ['highshelf', 2600, 0.7, 5], g: 1.07 } },
   tok: { vol: 1.05, ev: true },
-  smyana: { vol: 1, turbo: 1, bang: { go: 'even', n: [9, 3], gap: 0.036, r: 0.8, len: 0.022, f: ['lowpass', 2600, 0.7], g: 1.3 } },
+  smyana: { vol: 1, turbo: 1, bang: { go: 'slow', n: [4, 1], gap: 0.095, r: 0.74, len: 0.2, f: ['lowshelf', 260, 0.7, 5], g: 1.17 } },
   glarus: { vol: 1, bang: { go: 'slow', n: [3, 1], gap: 0.13, r: 0.68, len: 0.16, f: ['lowpass', 2200, 0.7], g: 1 } },
   trakia: { vol: 1.05, bang: { go: 'even', n: [6, 2], gap: 0.075, r: 0.6, len: 0.1, f: ['lowpass', 1300, 0.7], g: 0.85 } },
-  sokol: { vol: 1, pop: 0.3, bang: { go: 'three', n: [6, 3], gap: 0.034, r: 1.35, len: 0.026, f: ['highpass', 380, 0.7], g: 0.9 } },
+  sokol: { vol: 1, pop: 0.3, bang: { go: 'old', n: [5, 3], gap: 0.08, r: 1.14, len: 0.15, f: ['highpass', 140, 0.7], g: 1.02 } },
   zmey: { vol: 1.15, pop: 1 },
-  hala: { vol: 1.1, turbo: 0.8, bang: { go: 'rush', n: [7, 2], gap: 0.16, r: 0.95, len: 0.06, g: 0.95 } },
-  musala: { vol: 1.1, pop: 0.6, bang: { go: 'boom', n: [6, 3], gap: 0.05, r: 1.2, len: 0.045, g: 1.4 } },
+  hala: { vol: 1.1, turbo: 0.8, bang: { go: 'rare', n: [3, 1], gap: 0.16, r: 0.7, len: 0.24, f: ['lowshelf', 260, 0.7, 5], g: 1.05 } },
+  musala: { vol: 1.1, pop: 0.6, bang: { go: 'old', n: [5, 2], gap: 0.1, r: 0.94, len: 0.22, f: ['lowshelf', 250, 0.7, 5], g: 1.02 } },
   overkill: { vol: 1.1, pop: 0.5, jet: 1, bang: { go: 'old', n: [4, 3], gap: 0.1, r: 0.74, len: 0.22, f: ['lowshelf', 260, 0.7, 7], g: 0.9 } },
 };
 
