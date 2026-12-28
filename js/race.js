@@ -21,6 +21,7 @@ const SCRUB = 24; // колко скорост губи в плъзгане, а�
 const PEDAL = [0.3, 0.12]; // за колко секунди спирачката хваща и пуска
 const SWING = 3.7; // в нивото за плъзгане носът минава от едната на другата страна по-бавно, рад/с
 const COAST = 0.8; // там след пуснати газ и „Плъзгане“ колата още толкова секунди се носи настрани
+export const LEAST = 50 / 3.6; // между колите тръгва с толкова и не пада под толкова, каквото и да натиснеш, м/с
 // Между колите колата завива с предните колела, както е наистина: отива само натам, накъдето сочи носът, и го върти толкова бързо,
 // колкото позволяват скоростта и гумите. Стрелката я води под ъгъл спрямо пътя, пуснеш ли я, сама се изправя. Не обръща и не дрифти.
 const REAR = 1.3; // от средата до задната ос, м
@@ -220,8 +221,7 @@ export class Racer {
     }
     if (o.hands && gas && brk && !this.dr && this.sp < 14) brk = 0; // „Плъзгане“ на място: тръгва като от газ
 
-    // стрелка: кратко натискане мести малко, дълго завива докрай; soft е чувствителността от настройките, 1 е обичайната
-    const soft = o.hands ? I.k || 1 : 1;
+    // стрелка: кратко натискане мести малко, дълго завива докрай
     if (this.dr) {
       this.hold = 9;
       this.hs = this.dr;
@@ -229,19 +229,18 @@ export class Racer {
     else if (I.d) {
       const g = Math.sign(s),
         k = clamp((v - 8) / 18, 0, 1),
-        from = clamp(TAP[0] * soft, 0.08, 0.6),
-        till = TAP[1] / (soft * soft); // при по-висока чувствителност тръгва по-силно и стига докрай по-бързо
+        [from, till] = TAP;
       this.hold = g && g === this.hs ? this.hold + dt : 0;
       if (g && gas > 0.5 && brk > 0.5) this.hold = Math.max(this.hold, till * 0.65); // иска да плъзга: завива по-решително
       this.hs = g;
-      s *= (1 - k * (1 - from) * (1 - ease(clamp(this.hold / till, 0, 1)))) * Math.min(1, 0.45 + 0.55 * soft);
+      s *= 1 - k * (1 - from) * (1 - ease(clamp(this.hold / till, 0, 1)));
     }
     // спирачката хваща постепенно
     this.bk = o.hands ? clamp(this.bk + clamp(brk - this.bk, -dt / PEDAL[1], dt / PEDAL[0]), 0, 1) : brk;
 
     // волан: веднага завива, още по-бързо се връща
     const back = s === 0 || s * this.steer < 0;
-    const rate = (back ? 13 : 9 * clamp(soft, 0.7, 1.3)) * dt;
+    const rate = (back ? 13 : 9) * dt;
     this.steer += clamp(s - this.steer, -rate, rate);
 
     // --- плъзгане: газ и спирачка заедно в завой; после се държи само с газта
@@ -302,6 +301,10 @@ export class Racer {
     }
     const was = this.sp;
     this.sp += a * dt;
+    if (free && !this.wreck && !this.done && this.sp < LEAST) {
+      this.sp = LEAST;
+      a = Math.max(a, 0);
+    }
     if (st.cfg.loop && o.hands && !gas && !brk && Math.abs(this.sp) < 0.25) this.sp = 0; // спира съвсем, а не пълзи с 1 км/ч
     if ((was > 0 && this.sp < 0 && (this.done || !(brk && !gas))) || (was < 0 && this.sp > 0 && this.done)) this.sp = 0;
     this.ax += (a - this.ax) * Math.min(1, dt * 7);
@@ -344,9 +347,8 @@ export class Racer {
         A = ROAD.grip * mu * (home ? 1.25 : 1),
         far = st.wall - 1.15, // до мантинелата се изправя навреме, без да я удря
         near = q => (q > 0 ? Math.min(Math.sqrt(A * q), q * 5) : q * 5), // колко бързо може още да отива натам
-        top = ROAD.aside * clamp(0.6 + 0.4 * soft, 0.7, 1.4),
-        most = (ROAD.most[0] + ROAD.most[1] * clamp((7 - V) / 5, 0, 1)) * clamp(0.6 + 0.4 * soft, 0.7, 1.25),
-        want = clamp(raw * Math.min(top, V * Math.sin(most)), -near(far + this.l), near(far - this.l)),
+        most = ROAD.most[0] + ROAD.most[1] * clamp((7 - V) / 5, 0, 1),
+        want = clamp(raw * Math.min(ROAD.aside, V * Math.sin(most)), -near(far + this.l), near(far - this.l)),
         e = (V > 0.3 ? Math.asin(clamp(want / this.sp, -0.6, 0.6)) : off) - off, // на заден ход носът сочи обратно
         lim = Math.min(V / ROAD.tight, A / Math.max(V, 1)),
         j = lim / (home ? 0.11 : ROAD.hand),
@@ -486,7 +488,7 @@ export class Racer {
       ov = Math.abs(this.l) - lim;
     this.x -= nx * ov;
     this.z -= nz * ov;
-    if (st.cfg.loop && this.man && !this.wreck && Math.abs(this.sp) < 12) {
+    if (st.cfg.loop && this.man && !this.wreck && Math.abs(this.sp) < LEAST + 2) {
       // между колите бавно в мантинелата: опира и се плъзга, без да подскача и да се завърта сама
       if (vn > 0) this.sp *= 1 - Math.min(1, (6 * dt * vn) / Math.max(1, Math.abs(this.sp)));
       this.vel();

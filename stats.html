@@ -47,6 +47,12 @@ section { margin-top: 2.6rem; }
 .seg [aria-pressed=true] { background: var(--marble); color: var(--dusk); }
 .seg + section { margin-top: 1.3rem; }
 
+.ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem; margin: .7rem 0 .6rem; }
+.ways button { display: grid; align-content: start; gap: .3rem; padding: .7rem .7rem .75rem; border-radius: .35rem; background: rgba(243, 233, 234, .12); text-align: left; }
+.ways b { font: 800 clamp(1.5rem, 7.4vw, 2.1rem)/1 var(--d); } .ways span { font: 600 1.08rem/1.12 var(--x); color: var(--mist); }
+.ways [aria-pressed=true] { background: var(--marble); color: var(--dusk); } .ways [aria-pressed=true] span { color: var(--dusk); }
+.near { margin-top: 1.6rem; }
+
 .bars { display: flex; align-items: flex-end; gap: 2px; height: 9.5rem; margin-top: 1rem; border-bottom: 2px solid var(--rail); touch-action: pan-y; }
 .bars button { flex: 1; height: 100%; display: flex; align-items: flex-end; }
 .bars i { display: block; width: 100%; height: calc(var(--v) * 100%); min-height: 2px; background: #a98792; border-radius: 3px 3px 0 0; transition: height .5s cubic-bezier(.2, .8, .2, 1); }
@@ -113,13 +119,14 @@ footer { margin-top: 3rem; padding-top: 1.1rem; border-top: 1px solid var(--line
 
   <div id="all" hidden>
     <div class="seg" id="seg" role="group" aria-label="Период"></div>
-    <section><h2 id="bt"></h2><p class="read" id="read" aria-live="polite"></p><div class="bars" id="bars"></div><div class="ax" id="ax"></div></section>
+    <section><h2>Колко пъти е пусната</h2><div class="ways" id="ways" role="group" aria-label="Как да се брои"></div><p class="say" id="way" aria-live="polite"></p></section>
+    <section class="near"><h2 id="bt"></h2><p class="read" id="read" aria-live="polite"></p><div class="bars" id="bars"></div><div class="ax" id="ax"></div><p class="say" id="young" hidden>Броенето започна на 27 декември, затова 7 дни, 30 дни и Всичко още дават еднакви числа.</p></section>
     <section><h2>Кой води хората</h2><p class="say" id="refsay"></p><ol class="lanes" id="refs"></ol></section>
     <section><h2 id="lt"></h2><ul class="lands" id="lands"></ul><p class="say" id="more"></p></section>
     <section id="ph"><h2>На какво играят</h2><div class="mix" id="mix"></div><ul class="key" id="mk"></ul><p class="say" id="langs"></p></section>
     <section id="hr"><h2 id="ht"></h2><p class="say">Полезно е, когато избираш в колко да пуснеш клипа.</p><div class="bars" id="hbars"></div><div class="ax" id="hax"></div></section>
     <footer>
-      <p>Едно посещение е едно отваряне на играта. Ако човекът я пусне пак до 8 часа, не се брои втори път.</p>
+      <p>Държавите, телефоните и откъде идват хората се броят на 8 часа. В самия GoatCounter общото число е по-голямо, защото събира и трите броения.</p>
       <a href="https://console.firebase.google.com/project/sixth-gear-63cf3/authentication/users">Колко души имат акаунт</a>
       <a href="https://sixthgear.goatcounter.com">Всички числа в GoatCounter</a>
       <button class="link" id="out">Махни ключа от този телефон</button>

@@ -529,8 +529,6 @@ export const DE = {
   Волан: 'Lenkrad',
   Накланяне: 'Neigen',
   'Тук телефонът не дава наклона. Работи в приложението, дотогава остават стрелките.': 'Neigen geht hier nicht. In der App klappt es, bis dahin bleiben die Pfeile.',
-  Чувствителност: 'Empfindlichkeit',
-  'Колко рязко завива наляво и надясно.': 'Wie scharf das Auto nach links und rechts lenkt.',
   Изглед: 'Ansicht',
   Бутони: 'Tasten',
   'Колко големи са, докато караш.': 'Wie groß sie beim Fahren sind.',

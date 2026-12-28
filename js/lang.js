@@ -554,8 +554,6 @@ const EN = {
   Накланяне: 'Tilt',
   'Тук телефонът не дава наклона. Работи в приложението, дотогава остават стрелките.':
     'Tilt is not available here. It works in the app, until then you keep the arrows.',
-  Чувствителност: 'Sensitivity',
-  'Колко рязко завива наляво и надясно.': 'How sharply it turns left and right.',
   Изглед: 'View',
   Бутони: 'Buttons',
   'Колко големи са, докато караш.': 'How big they are while you drive.',

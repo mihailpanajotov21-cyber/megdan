@@ -198,8 +198,9 @@ function purses() {
 const turn = () => screen.orientation?.lock?.('landscape')?.catch?.(() => {}),
   wide = matchMedia('(display-mode:fullscreen)').matches;
 if (wide && coarse) turn();
-// В инсталираното приложение цял екран не се иска никога: то вече е такова, а при искане Chrome слага надпис върху играта.
-// Понякога Android го връща с празна черна ивица на мястото на лентата с часовника (страницата е по-ниска от екрана). Тогава посоката се пуска и се иска наново
+// В инсталираното приложение цял екран не се иска: то вече е такова, а при искане Chrome слага надпис върху играта и го държи дълго.
+// Понякога след дърпане на известията остава празна черна ивица на мястото на лентата с часовника (страницата е по-ниска от екрана):
+// Android вече я е скрил, но Chrome още пази мястото ѝ.
 const strip = () => {
   if (!coarse || innerWidth <= innerHeight) return false;
   // най-високата картина, която този екран е давал легнал: така ивицата се усеща и ако телефонът брои екрана без нея
@@ -213,33 +214,87 @@ const strip = () => {
   return innerHeight < Math.max(was, Math.min(screen.width, screen.height)) - 12;
 };
 strip();
-let tries = 0; // ако телефонът нарочно пази това място, не се пита безкрай
-const heal = () => {
-  if (!wide || !strip() || document.hidden) return;
-  if (tries > (mode === 'race' || mode === 'load' ? 0 : 1)) return turn(); // докато някой кара, се опитва само веднъж
-  tries++;
-  screen.orientation?.unlock?.();
-  setTimeout(turn, 120);
+const pause4 = ms => new Promise(r => setTimeout(r, ms)),
+  port = document.querySelector('meta[name=viewport]'),
+  // всяко кара Android да премери прозореца наново; от най-незабележимото нататък
+  CURE = {
+    wake: async () => (await navigator.wakeLock.request('screen')).release(),
+    fit: async () => {
+      const c = port.content;
+      port.content = c.replace('cover', 'contain');
+      await pause4(260);
+      port.content = c;
+    },
+    turn: async () => {
+      screen.orientation.unlock();
+      await pause4(120);
+      await screen.orientation.lock('landscape');
+    },
+    flip: async () => {
+      // обръща картината за миг наопаки и обратно, затова само в менютата
+      await screen.orientation.lock(screen.orientation.type === 'landscape-primary' ? 'landscape-secondary' : 'landscape-primary');
+      await pause4(420);
+      await screen.orientation.lock('landscape');
+    },
+  };
+// кое е помогнало на този телефон: пише се най-долу в настройките, за да се вижда от снимка
+const cures = () => {
+  try {
+    return JSON.parse(localStorage.sgCure || '{}');
+  } catch {
+    return {};
+  }
 };
-addEventListener('resize', () => setTimeout(heal, 400));
-// Не помогне ли тихият начин, при следващото докосване се иска истински цял екран. Chrome показва за малко своя надпис, но ивицата изчезва.
-let asks = 0;
-const widen = () => {
-  if (!wide || document.fullscreenElement || asks > 1 || !strip()) return;
-  asks++;
-  document.documentElement
-    .requestFullscreen?.({ navigationUI: 'hide' })
-    ?.then?.(turn)
-    .catch(() => {});
+const cured = (n, ok) => {
+  const L = cures();
+  (L[n] ||= [0, 0])[ok ? 0 : 1]++;
+  try {
+    localStorage.sgCure = JSON.stringify(L);
+  } catch {}
 };
-addEventListener('pointerup', () => performance.now() - (widen.t || 0) > 900 && widen(), true);
+let curing = false,
+  tap = false; // тихите начини не помогнаха: при следващото докосване в менюто цял екран се пуска и веднага се спира
+const heal = async () => {
+  if (curing || !wide || document.hidden || document.fullscreenElement || !strip()) return;
+  curing = true;
+  tap = false;
+  for (const n in CURE) {
+    if (n === 'flip' && (mode === 'race' || mode === 'load')) continue;
+    try {
+      await CURE[n]();
+    } catch {
+      continue; // този телефон не го може
+    }
+    await pause4(600);
+    cured(n, !strip());
+    if (!strip() || document.hidden) break;
+  }
+  curing = false;
+  tap = strip();
+};
+const blink = async () => {
+  if (!tap || curing || mode === 'race' || mode === 'load' || document.fullscreenElement || !strip()) return;
+  tap = false;
+  curing = true;
+  try {
+    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    for (let i = 0; i < 12 && strip(); i++) await pause4(50);
+    await document.exitFullscreen();
+    await pause4(3800);
+    cured('full', !strip());
+  } catch {}
+  curing = false;
+};
+addEventListener('pointerup', blink, true);
+// Chrome сам скрива лентата чак 3 секунди след известията, затова по-рано не се пипа нищо
+let soon = 0;
 const again = () => {
-  tries = asks = 0;
-  widen.t = performance.now(); // първо се опитва тихо
-  setTimeout(heal, 600);
+  clearTimeout(soon);
+  soon = setTimeout(heal, 3900);
 };
+addEventListener('resize', again);
+addEventListener('focus', again);
 document.addEventListener('visibilitychange', again);
-addEventListener('focus', again); // ивицата идва и след дърпане на лентата с известията, например за запис на екрана
 const full = () => {
   snd.start();
   if (!coarse || full.busy) return;
@@ -974,13 +1029,6 @@ function settings() {
   ];
   rows.push(
     row(
-      t('Чувствителност'),
-      t('Колко рязко завива наляво и надясно.'),
-      steps(o.turn, 0.5, 1.5, v => put('turn', v)),
-    ),
-  );
-  rows.push(
-    row(
       t('Изглед'),
       t('По време на каране се сменя и с бутона до паузата.'),
       seg(
@@ -1201,7 +1249,8 @@ function settings() {
     d = at && new Date(at),
     z = n => String(n).padStart(2, '0'),
     ver = d && `${z(d.getDate())}.${z(d.getMonth() + 1)}.${d.getFullYear()}, ${z(d.getHours())}:${z(d.getMinutes())}`; // по часовника на телефона
-  if (ver && !live) rows.push(el('p', 'dim', t('Версия {0}', ver)));
+  const C = Object.entries(cures()); // само на телефон, на който е имало черна ивица: кое колко пъти я е махнало и колко не
+  if (ver && !live) rows.push(el('p', 'dim', [t('Версия {0}', ver), ...(C.length ? [`${innerWidth}×${innerHeight}`, ...C.map(([n, [y, x]]) => `${n} ${y}/${x}`)] : [])].join(', ')));
   $('set-rows').replaceChildren(...rows);
   go('settings');
 }

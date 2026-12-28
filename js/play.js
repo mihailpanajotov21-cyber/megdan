@@ -1,6 +1,6 @@
 // Едно състезание: решетка, стъпки на физиката, съперници, камера, частици, финал
 import * as THREE from 'three';
-import { Racer, DT, clamp, wrapA, gapS, things, drafts } from './race.js';
+import { Racer, DT, LEAST, clamp, wrapA, gapS, things, drafts } from './race.js';
 import { drive, rubber } from './ai.js';
 import { makeCar, carOf, CARS, rivalsFor, bossCar, tame } from './cars.js';
 import { STEP } from './track.js';
@@ -124,7 +124,7 @@ export class Play {
     this.me = this.add(o.car, n, { name: tr('Ти'), me: true, tune: o.tune, up: o.up, suit: '#c2281d' });
     this.me.r.man = true;
     if (this.traffic) {
-      this.me.r.put(222, -2, 0); // малко след портала на 200 м
+      this.me.r.put(222, -2, LEAST); // малко след портала на 200 м
       this.me.r.boost = 0.3;
       this.me.c.root.add((this.glow = glow()));
     }
@@ -237,7 +237,6 @@ export class Play {
       me.inp.b = i.b;
       me.inp.n = i.n;
       me.inp.d = i.d;
-      me.inp.k = i.k;
     }
 
     if (go && this.tape && !me.done) this.tape.add(me);

@@ -154,8 +154,8 @@ export function tidy() {
     }
   } // рекордът от 2 минути важи и без край
   o.steer = one(o.steer, ['arrows', 'wheel', 'tilt'], 'arrows');
-  o.turn = int((o.turn ?? [0.8, 1, 1.3][o.sens] ?? 1) * 10, 5, 15, 10) / 10; // чувствителност на завиването; sens е от старите версии
-  delete o.sens;
+  delete o.sens; // чувствителността на завиването вече я няма
+  delete o.turn;
   o.q = one(o.q, ['auto', 'low', 'high'], 'auto');
   o.mode = one(o.mode, ['laps', 'race', 'top', 'traffic', 'drift', 'cup'], 'laps');
   o.time = o.time === 120 ? 0 : one(o.time, TIMES, TIMES[0]); // двете минути станаха безкрайно

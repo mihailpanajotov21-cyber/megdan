@@ -1,7 +1,7 @@
 // „Между колите“: чуждите коли по магистралата, разминавания на косъм, удари и присветване с фаровете
 import * as THREE from 'three';
 import { STEP, LANES } from './track.js';
-import { clamp, wrapA } from './race.js';
+import { clamp, wrapA, LEAST } from './race.js';
 import { AUTOS as TYPES, makeAutos } from './autos.js';
 import { beam, twin } from './fx.js';
 
@@ -474,7 +474,7 @@ export class Traffic {
         } else {
           // лек удар отзад или отпред
           if (c.d > 0) {
-            me.sp = Math.max(0, Math.min(me.sp, c.v * c.dir - 1.5));
+            me.sp = Math.max(LEAST, Math.min(me.sp, c.v * c.dir - 1.5));
             if (!c.bye) c.v = Math.max(0, c.v + 2 * c.dir);
           } else {
             me.sp += 2;

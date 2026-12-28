@@ -1,5 +1,11 @@
 // Страницата със статистиката (stats.html). Чете GoatCounter с ключ само за четене, който собственикът слага сам и стои само на телефона му.
-const API = 'https://sixthgear.goatcounter.com/api/v0/', KEY = 'megdan-stats', FIRST = '2026-12-26';
+const API = 'https://sixthgear.goatcounter.com/api/v0/', KEY = 'megdan-stats', FIRST = '2026-12-26', LATER = '2026-12-28';
+// Трите броения: име в GoatCounter, надпис и какво значи. Последните две започнаха на 28.12.2026 вечерта.
+const WAYS = [
+  ['/', 'на 8 часа', 'Същият телефон се брои пак чак след 8 часа.'],
+  ['day', 'веднъж на ден', 'Един телефон се брои веднъж на ден, колкото и пъти да пусне играта.'],
+  ['open', 'всяко отваряне', 'Брои се всяко пускане на играта, без почивка.'],
+];
 export const GEARS = [10, 100, 500, 1000, 5000, 10000];
 const $ = id => document.getElementById(id),
   el = (tag, txt = '', o = {}) => { const e = document.createElement(tag); e.textContent = txt; for (const k in o) k.startsWith('--') ? e.style.setProperty(k, o[k]) : e.setAttribute(k, o[k]); return e; },
@@ -73,9 +79,9 @@ function bars(box, list, say, rest) {
 
 // ---------- страницата ----------
 const PER = [['Днес', 0], ['7 дни', 6], ['30 дни', 29], ['Всичко', null]];
-let per = 1, D = null, was = null, busy = 0;
+let per = 1, way = 0, D = null, was = null, busy = 0, parts = 0;
 const from = () => (PER[per][1] === null ? FIRST : [ymd(back(PER[per][1])), FIRST].sort()[1]);
-const dayOf = s => D.days.get(s) || { daily: 0, hourly: [] };
+const dayOf = (s, w = 0) => D.w[w]?.get(s) || { daily: 0, hourly: [] };
 
 function top() {
   const now = new Date(), h = now.getHours(), a = dayOf(ymd(now)), y = dayOf(ymd(back(1))), n = a.daily,
@@ -84,25 +90,36 @@ function top() {
   $('cmp').textContent = was !== null && n > was ? `Току-що ${n - was === 1 ? 'влезе още един' : `влязоха още ${n - was}`}` : !y.daily ? (n ? 'Вчера по това време нямаше никой' : 'Пусни клип и гледай как се пълни') : d > 0 ? `${num(d)} повече от вчера по това време` : d < 0 ? `${num(-d)} по-малко от вчера по това време` : 'Точно колкото вчера по това време';
   was = n;
   gate(D.total);
-  const first = [...D.days].filter(x => x[1].daily).map(x => x[0]).sort()[0];
+  const first = [...D.w[0]].filter(x => x[1].daily).map(x => x[0]).sort()[0];
   $('since').textContent = first ? `Общо ${num(D.total)} ${times(D.total)} от ${new Date(first + 'T12:00').toLocaleDateString('bg', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Още няма нито едно посещение';
+}
+function ways() { // трите числа за избрания период; натиснатото е на графиката отдолу
+  const start = from();
+  $('ways').replaceChildren(...WAYS.map(([, name], i) => {
+    const b = el('button', '', { type: 'button', 'aria-pressed': i === way }), m = D.w[i];
+    b.append(el('b', m ? num(sum([...m].filter(([s]) => s >= start).map(([, v]) => v.daily))) : '…'), el('span', name));
+    b.onclick = () => { way = i; ways(); chart(); };
+    return b;
+  }));
+  $('way').textContent = WAYS[way][2] + (way && start <= LATER ? ' Броенето започна на 28 декември вечерта.' : '');
 }
 function chart() {
   const today = PER[per][1] === 0;
   let list = [];
-  if (today) list = Array.from({ length: 24 }, (_, i) => ({ n: dayOf(ymd(new Date())).hourly[i] || 0, k: `между ${i} и ${i + 1} ч.` }));
+  if (today) list = Array.from({ length: 24 }, (_, i) => ({ n: dayOf(ymd(new Date()), way).hourly[i] || 0, k: `между ${i} и ${i + 1} ч.` }));
   else {
-    const start = from();
-    for (let i = 0; ; i++) { const s = ymd(back(i)); if (s < start) break; list.unshift({ n: dayOf(s).daily, s, k: long(s) }); }
+    const start = PER[per][1] === null ? FIRST : ymd(back(PER[per][1])); // седмицата е винаги 7 стълбчета, а месецът 30, и преди да има посещения
+    for (let i = 0; ; i++) { const s = ymd(back(i)); if (s < start) break; list.unshift({ n: dayOf(s, way).daily, s, k: long(s) }); }
     if (list.length > 45) { const w = []; for (let i = list.length; i > 0; i -= 7) { const c = list.slice(Math.max(0, i - 7), i); w.unshift({ n: sum(c.map(x => x.n)), s: c[0].s, k: `седмицата от ${short(c[0].s)}` }); } list = w; }
   }
   const week = list[0]?.k.startsWith('сед');
+  $('young').hidden = today || ymd(back(6)) >= FIRST;
   $('bt').textContent = today ? 'Днес по часове' : week ? 'По седмици' : 'По дни';
-  bars($('bars'), list, x => `${x.k}: ${num(x.n)}`, (x, best) => { $('read').textContent = x ? `${x.k[0].toUpperCase() + x.k.slice(1)}: ${num(x.n)}` : best ? `Рекорд: ${num(best.n)}, ${best.k}` : 'Още няма посещения'; });
+  bars($('bars'), list, x => `${x.k}: ${num(x.n)}`, (x, best) => { $('read').textContent = x ? `${x.k[0].toUpperCase() + x.k.slice(1)}: ${num(x.n)}` : best ? `Рекорд: ${num(best.n)}, ${best.k}` : D.w[way] ? 'Още няма посещения' : 'Зарежда се'; });
   const clock = () => [0, 6, 12, 18, 23].map(h => el('span', h ? h : '0 ч.', { '--h': h }));
   $('hax').replaceChildren(...clock());
   $('ax').replaceChildren(...(today ? clock() : [list[0], list.length > 2 && list[(list.length - 1) >> 1], list.length > 1 && list.at(-1)].filter(Boolean).map(x => el('span', short(x.s)))));
-  const hrs = Array.from({ length: 24 }, (_, i) => ({ n: sum([...D.days].filter(([s]) => s >= from()).map(([, v]) => v.hourly[i] || 0)), i }));
+  const hrs = Array.from({ length: 24 }, (_, i) => ({ n: sum([...D.w[0]].filter(([s]) => s >= from()).map(([, v]) => v.hourly[i] || 0)), i }));
   $('hr').hidden = today || sum(hrs.map(x => x.n)) < 30; // при малко хора часът нищо не значи
   if (!$('hr').hidden) bars($('hbars'), hrs, x => `${x.i} ч.: ${num(x.n)}`, (x, best) => { $('ht').textContent = x ? `Около ${x.i} ч.: ${num(x.n)} ${times(x.n)}` : `Най-силният час е ${best.i} ч.`; });
 }
@@ -130,21 +147,30 @@ const PART = {
   },
 };
 const SAID = { toprefs: 'refsay', locations: 'lt', languages: 'langs' }, WAIT = 'Зарежда се';
+const clock = () => `в ${new Date().toLocaleTimeString('bg', { hour: '2-digit', minute: '2-digit' })}`;
 const say = (s, ok) => { $('now').className = ok ? 'now' : 'now off'; $('now').replaceChildren(el('i'), s); };
 function door(msg = '') { $('all').hidden = $('sum').hidden = true; $('door').hidden = false; $('bad').textContent = msg; $('now').textContent = ''; }
 
-async function load() {
+// all: и откъде, къде и на какво; само числата се опресняват на 2 минути, другото на 8, защото GoatCounter дава до 500 заявки на час
+async function load(all = true) {
   const id = ++busy;
   say('Чета числата', false);
   try {
-    const t = await ask('stats/total', span(FIRST));
+    const map = t => new Map((t.stats || []).map(s => [s.day.slice(0, 10), { daily: s.daily || 0, hourly: s.hourly || [] }])),
+      only = p => ({ include_paths: p, path_by_name: true }), t = await ask('stats/total', { ...span(FIRST), ...only('/') });
     if (id !== busy) return;
-    D = { total: t.total || 0, days: new Map((t.stats || []).map(s => [s.day.slice(0, 10), { daily: s.daily || 0, hourly: s.hourly || [] }])) };
+    D = { total: t.total || 0, w: [map(t), D?.w[1], D?.w[2]] };
     try { localStorage.setItem(KEY, key); } catch { /* ще се иска пак */ }
     $('door').hidden = true; $('all').hidden = $('sum').hidden = false; $('key').value = '';
-    top(); chart();
-    const q = { ...span(from()), limit: 50 };
+    top(); ways(); chart();
     let bad = 0;
+    for (const i of [1, 2]) {
+      try { const x = await ask('stats/total', { ...span(FIRST), ...only(WAYS[i][0]) }); if (id !== busy) return; D.w[i] = map(x); ways(); if (way === i) chart(); }
+      catch (e) { if (id !== busy) return; if (e.status === 401 || e.status === 403) throw e; bad++; }
+    }
+    const q = { ...span(from()), limit: 50, ...only('/') };
+    if (!all && Date.now() - parts < 48e4) return say(bad ? 'Част от числата не дойдоха' : clock(), !bad);
+    parts = 0;
     for (const p in SAID) if (!$(SAID[p]).textContent || /^Не се/.test($(SAID[p]).textContent)) $(SAID[p]).textContent = WAIT;
     for (const p in PART) {
       try {
@@ -155,10 +181,11 @@ async function load() {
         if (id !== busy) return;
         if (e.status === 401 || e.status === 403) throw e;
         bad++;
-        if (SAID[p] && $(SAID[p]).textContent === WAIT) $(SAID[p]).textContent = 'Не се зареди. Пробвам пак след минута.';
+        if (SAID[p] && $(SAID[p]).textContent === WAIT) $(SAID[p]).textContent = 'Не се зареди. Пробвам пак след малко.';
       }
     }
-    say(bad ? 'Част от числата не дойдоха' : `в ${new Date().toLocaleTimeString('bg', { hour: '2-digit', minute: '2-digit' })}`, !bad);
+    if (!bad) parts = Date.now();
+    say(bad ? 'Част от числата не дойдоха' : clock(), !bad);
   } catch (e) {
     if (id !== busy) return;
     if (e.status === 401 || e.status === 403) { try { localStorage.removeItem(KEY); } catch { /* няма памет */ } key = ''; return door(e.status === 401 ? 'GoatCounter не позна ключа. Копирай го целия и пробвай пак.' : 'Този ключ няма право да чете. Направи нов с отметка на Read statistics.'); }
@@ -172,6 +199,6 @@ if (globalThis.document) {
   $('door').onsubmit = async e => { e.preventDefault(); const v = $('key').value.trim(); if (!/^[\x21-\x7e]{10,}$/.test(v)) return ($('bad').textContent = 'Това не прилича на ключ. Копирай го целия.'); key = v; $('bad').textContent = ''; const b = e.submitter; if (b) b.disabled = true; await load(); if (b) b.disabled = false; };
   $('out').onclick = () => { try { localStorage.removeItem(KEY); } catch { /* няма памет */ } key = ''; D = was = null; busy++; door(); scrollTo(0, 0); };
   key ? load() : door();
-  setInterval(() => key && D && !document.hidden && load(), 60000);
-  document.addEventListener('visibilitychange', () => !document.hidden && key && D && load());
+  setInterval(() => key && D && !document.hidden && load(false), 120000);
+  document.addEventListener('visibilitychange', () => !document.hidden && key && D && load(false));
 }

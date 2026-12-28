@@ -153,8 +153,7 @@ export class Input {
     this.gamepad();
     const o = this.out,
       z = this.zones(),
-      k = this.key,
-      sens = this.opt.turn || 1;
+      k = this.key;
     let d = k.l || k.r ? 1 : this.pad.d,
       s = (k.l ? 1 : 0) - (k.r ? 1 : 0) || this.pad.s,
       g = k.g ? 1 : this.pad.g,
@@ -188,7 +187,7 @@ export class Input {
             p.whl = true;
             p.x0 = p.x;
           }
-          s = clamp(((p.x0 - p.x) / (72 * u)) * sens, -1, 1);
+          s = clamp((p.x0 - p.x) / (72 * u), -1, 1);
         } else if (this.opt.steer !== 'tilt' || !this.tiltOn) {
           // в празното между стрелките остава последната посока, за да не се сменя без да искаш
           const a = z.arrows,
@@ -218,12 +217,11 @@ export class Input {
       }
     }
     if (this.opt.steer === 'tilt' && this.tiltOn && !s) {
-      const a = this.tilt * sens;
+      const a = this.tilt;
       s = Math.abs(a) < 0.03 ? 0 : clamp(-a / 0.42, -1, 1);
     }
     if (g > 0.3 && !(o.g > 0.3)) this.gasAt = now;
     o.s = s;
-    o.k = sens;
     o.d = d; // 1: завива се със стрелки, а не с волан или накланяне
     o.g = g;
     o.b = b;

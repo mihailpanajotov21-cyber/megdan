@@ -529,8 +529,6 @@ export const TR = {
   Волан: 'Direksiyon simidi',
   Накланяне: 'Eğme',
   'Тук телефонът не дава наклона. Работи в приложението, дотогава остават стрелките.': 'Telefon burada eğimi vermiyor. Uygulamada çalışır, o zamana kadar oklar kalır.',
-  Чувствителност: 'Hassasiyet',
-  'Колко рязко завива наляво и надясно.': 'Sola ve sağa ne kadar keskin döndüğü.',
   Изглед: 'Görünüm',
   Бутони: 'Düğmeler',
   'Колко големи са, докато караш.': 'Sürerken ne kadar büyük oldukları.',
