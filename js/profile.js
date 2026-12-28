@@ -24,7 +24,7 @@ const wait = q => {
   return q;
 };
 
-export function profile({ $, el, btn, row, snd, go, money, fresh }) {
+export function profile({ $, el, btn, row, snd, go, money, fresh, badges }) {
   let sent = waiting(), // { mail, age, make, at } докато чакаме кода от писмото
     make = sent?.make ?? true,
     clash = null;
@@ -98,7 +98,7 @@ export function profile({ $, el, btn, row, snd, go, money, fresh }) {
       { maxLength: 10, autocomplete: 'off' },
     );
     name.setAttribute('aria-label', t('Твоето име'));
-    const L = [row(t('Твоето име'), t('Виждат го другите, когато карате заедно.'), name)];
+    const L = [badges(), row(t('Твоето име'), t('Виждат го другите, когато карате заедно.'), name)];
 
     if (!acc.cfg) {
       const m = mail(save.opt.mail);

@@ -7,7 +7,7 @@ export const VIEWS = [
   { id: 'zalez', name: 'Залез' },
   { id: 'planina', name: 'Планина' },
   { id: 'pustinya', name: 'Пустиня' },
-  { id: 'more', name: 'Край морето' },
+  { id: 'more', name: 'Море' },
   { id: 'grad', name: 'Нощен град' },
   { id: 'gora', name: 'Гора' },
 ];

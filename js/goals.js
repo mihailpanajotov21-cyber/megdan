@@ -76,7 +76,7 @@ export function jobPart(j, live) {
   const d = JOBS[j.k],
     v = Math.min(jobNeed(j), (d.run ? live?.get(j) : j.p) || 0),
     f = d.km ? n => dec((Math.floor(n / 100) / 10).toFixed(1)) : n => money(Math.floor(n));
-  return { part: v / jobNeed(j), text: t('{0} от {1}', f(v), d.km ? t('{0} км', d.n[j.i]) : f(jobNeed(j))) };
+  return { part: v / jobNeed(j), text: d.km ? t('{0} от {1} км', f(v), d.n[j.i]) : t('{0} от {1}', f(v), f(jobNeed(j))) };
 }
 
 // ---------------------------------------------------------------- задача за деня

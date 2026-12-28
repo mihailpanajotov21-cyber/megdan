@@ -1,6 +1,7 @@
 // Екранът по време на каране: място, обиколка, скорост, турбо, карта, бутони
 import { clamp } from './race.js';
 import { money } from './store.js';
+import { pace } from './units.js';
 import { jobs, jobText, jobPart, jobPay, nearJob } from './goals.js';
 import { t as tr, dec } from './lang.js';
 
@@ -368,9 +369,8 @@ export class Hud {
   bank(pts, lost) {
     const n = document.createElement('div');
     n.innerHTML = '<b></b><span></span>';
-    if (lost) n.className = 'lost';
-    n.firstChild.textContent = (lost ? '\u2212' : '+') + money(pts);
-    n.lastChild.textContent = lost ? tr('Стената взе серията') : tr('Прибрани');
+    n.firstChild.textContent = '+' + money(pts);
+    n.lastChild.textContent = lost ? tr('Стена: серията свърши, точките остават') : tr('Прибрани');
     this.e.near.replaceChildren(n);
   }
   finish(place, text) {
@@ -387,7 +387,7 @@ export class Hud {
       i = this.input,
       held = i.held || {};
     e.race.classList.toggle('cab', p.view === 3 && !m.done && !m.wreck); // отвътре скоростта е на таблото
-    this.set('spd', String(Math.round(Math.abs(m.sp) * 3.6)));
+    this.set('spd', String(pace(Math.abs(m.sp) * 3.6)));
     this.set('gear', tr(m.sp < -0.5 ? 'назад' : ['', '1-ва', '2-ра', '3-та', '4-та', '5-а', '6-а'][m.gear]));
     if (p.traffic) {
       e.flash.classList.toggle('rdy', !m.done && !!p.traffic.aim(m)); // свети, когато колата отпред ще го види

@@ -463,6 +463,13 @@ export class Sound {
   coins() {
     [988, 1319, 1568, 2093].forEach((f, i) => this.beep(f, 0.14, 0.09, 'triangle', i * 0.07));
   }
+  // Нов бадж: медалът каца, метален звън и кратка фанфара
+  medal() {
+    this.hit(0.75);
+    for (const [f, g] of [[1244, 0.07], [1865, 0.05], [2793, 0.035]]) this.beep(f, 0.9, g, 'triangle');
+    [523, 659, 784, 1047].forEach((f, i) => this.beep(f, i === 3 ? 0.55 : 0.13, 0.11, 'triangle', 0.28 + i * 0.12));
+    [262, 392].forEach(f => this.beep(f, 0.6, 0.07, 'sawtooth', 0.64));
+  }
   no() {
     this.beep(196, 0.16, 0.12, 'square');
     this.beep(156, 0.2, 0.12, 'square', 0.13);

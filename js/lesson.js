@@ -1,13 +1,15 @@
 // Краткото обучение: пет стъпки на празно трасе, всяка чака да я направиш
 import { t } from './lang.js';
+import { save } from './store.js';
+import { stepKeys } from './keys.js';
 
 export const LEARN_COINS = 300; // само първия път
 // look: кои бутони светят; keys: с какво става от клавиатура; go: започва стъпката; part: колко от нея е готово, от 0 до 1
 const STEPS = [
-  { say: () => t('Дръж газта.'), keys: '↑', look: ['gas'], part: m => m.sp / 26 },
+  { say: () => t('Дръж газта.'), keys: 'g', look: ['gas'], part: m => m.sp / 26 },
   {
     say: () => t('Завий малко наляво, после надясно.'),
-    keys: '← →',
+    keys: 'lr',
     look: ['arr', 'whl'],
     part: (m, q, dt) => {
       const s = m.inp.s;
@@ -18,7 +20,7 @@ const STEPS = [
   },
   {
     say: () => t('Сега спри със спирачката.'),
-    keys: '↓',
+    keys: 'b',
     look: ['brk'],
     part: (m, q) => {
       q.v = Math.max(q.v || 14, m.sp);
@@ -27,7 +29,7 @@ const STEPS = [
   },
   {
     say: () => t('В завоя дръж „Плъзгане“ и завий навътре.'),
-    keys: '↑ ↓ + ←',
+    keys: 'x+l',
     look: ['both', 'arr', 'whl'],
     part: (m, q, dt) => {
       if (m.dr && m.sp > 11) q.t = (q.t || 0) + dt;
@@ -36,7 +38,7 @@ const STEPS = [
   },
   {
     say: () => t('Плъзгането пълни турбото. Пусни го!'),
-    keys: 'Shift',
+    keys: 'n',
     look: ['boost'],
     go: m => {
       m.boost = 1;
@@ -61,7 +63,7 @@ export class Lesson {
     return STEPS[this.i];
   }
   text() {
-    return this.now.say() + (this.keys ? ' ' + t('Клавиши: {0}', this.now.keys) : '');
+    return this.now.say() + (this.keys ? ' ' + t('Клавиши: {0}', stepKeys(save.opt, this.now.keys)) : '');
   }
   // Връща step, когато започва нова стъпка, и end, когато всичко е направено
   step(dt, m) {

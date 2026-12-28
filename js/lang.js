@@ -4,6 +4,7 @@ import { DE } from './de.js';
 import { RU } from './ru.js';
 import { TR } from './tr.js';
 
+import { local } from './units.js';
 const EN = {
   Задачи: 'Tasks',
   Меню: 'Menu',
@@ -176,6 +177,61 @@ const EN = {
   'по {0}': '{0} each',
   '{0} точки, взета': '{0} points, claimed',
   'Пропусни': 'Skip',
+  'Виж баджовете': 'See badges',
+  'Баджове': 'Badges',
+  'Залез': 'Sunset',
+  'Планина': 'Mountains',
+  'Пустиня': 'Desert',
+  'Море': 'Sea',
+  'Нощен град': 'Night city',
+  'Гора': 'Woods',
+  'км': 'km',
+  'години': 'years',
+  'ден': 'day',
+  'дни': 'days',
+  'Най-висока скорост': 'Top speed',
+  '{0} години подред': '{0} years in a row',
+  '1 ден': '1 day',
+  '{0} дни подред': '{0} days in a row',
+  'Нов рекорд: {0} точки': 'New record: {0} points',
+  'Рекорд: {0} точки': 'Record: {0} points',
+  '{0} км изминати': '{0} km driven',
+  'Мина {0} км/ч': 'You passed {0} km/h',
+  'Топ 100: #{0}': 'Top 100: #{0}',
+  'Влизаш всеки ден': 'You play every day',
+  'Изминат път': 'Distance',
+  'Поредица': 'Streak',
+  'Следва: {0} км': 'Next: {0} km',
+  '{0} от {1} км': '{0} of {1} km',
+  'Влез в Топ 100': 'Get into the Top 100',
+  'Твой е': 'It\'s yours',
+  'Още {0} дни': '{0} more days',
+  'Еднократни награди': 'One-time rewards',
+  'Толкова точки в едно каране в Traffic. Всяка награда се взема веднъж.': 'Score this much in one Traffic run. You get each reward once.',
+  'Баджът се обновява сам, щом минеш рекорда си.': 'The badge updates by itself when you beat your record.',
+  'Поредицата ти: {0}. До следващия бадж: още {1} дни.': 'Your streak: {0}. Next badge in {1} days.',
+  '{0} дни': '{0} days',
+  'Влизай всеки ден. Нов ден след {0}.': 'Come back every day. New day in {0}.',
+  'Злато: 1. до 10. място. Сребро: 11. до 50. Бронз: 51. до 100. Времената се карат в „Рекорди“.': 'Gold: places 1 to 10. Silver: 11 to 50. Bronze: 51 to 100. Set your times in Records.',
+  'По един бадж за всеки изглед в Traffic. Километрите се събират от всички карания.': 'One badge for each Traffic view. Kilometres add up from all your runs.',
+  'Докосни, за да продължиш': 'Tap to continue',
+  'Баджът ти е обновен': 'Badge updated',
+  'Нов бадж!': 'New badge!',
+  'Първи ден': 'Day one',
+  'До бадж „{0}“: {1}': 'To the “{0}” badge: {1}',
+  'още 1 ден': '1 more day',
+  'още {0} дни': '{0} more days',
+  'Утре: {0} монети. Нов ден след {1}.': 'Tomorrow: {0} coins. New day in {1}.',
+  'Всеки ден по {0} монети. Нов ден след {1}.': '{0} coins every day. New day in {1}.',
+  'Наляво': 'Left',
+  'Надясно': 'Right',
+  'Интервал': 'Space',
+  '{0} и {1} завиват, {2} е газ, {3} е спирачка. {4} пуска турбото, {5} сменя изгледа.': '{0} and {1} steer, {2} is gas, {3} is brake. {4} fires the Turbo, {5} changes the view.',
+  'Натисни клавиш': 'Press a key',
+  'няма': 'none',
+  'Върни обичайните': 'Reset to default',
+  'Клавиши': 'Keys',
+  'Натисни място и после клавиша, който искаш. Esc отказва, Backspace маха клавиша.': 'Click a slot, then press the key you want. Esc cancels, Backspace removes the key.',
   // мисии, задача за деня, трофеи
   Мисии: 'Missions',
   '{0} от {1}': '{0} of {1}',
@@ -526,19 +582,18 @@ const EN = {
   Безкрайно: 'Endless',
   'Как се печели': 'How to score',
   'Дълга серия: на всеки 4 секунди множителят расте, до ×5.': 'Long streak: the multiplier grows every 4 seconds, up to ×5.',
-  'По ръба: 50% повече. Стена: губиш серията.': 'Along the edge: 50% more. Hit a wall: lose the streak.',
+  'По ръба: 50% повече. Стена: серията свършва, точките ти остават.': 'Along the edge: 50% more. Hit a wall: the streak ends, you keep the points.',
   'Днес: {0} от {1} монети': 'Today: {0} of {1} coins',
   'Взе всичките {0} монети за днес. Нови след {1}.': 'You took all {0} coins for today. New ones in {1}.',
   'Днес: {0} от {1} монети, нови след {2}': 'Today: {0} of {1} coins, new ones in {2}',
-  'Дръж газта и завий: колата тръгва настрани и се плъзга, докато не пуснеш газта. Задържиш ли другата стрелка, се прехвърля. Близо до ръба точките са повече.':
-    'Hold the gas and steer: the car goes sideways and keeps drifting until you let go of the gas. Hold the other arrow and it swings over. Near the edge you score more.',
+  'Дръж газта и завий: колата тръгва настрани. Пуснеш ли стрелката, се изправя плавно. Задържиш ли другата, се прехвърля. Близо до ръба точките са повече.': 'Hold the gas and steer: the car goes sideways. Let go of the arrow and it straightens out smoothly. Hold the other one to switch sides. Close to the edge you score more.',
   'Най-добра серия': 'Best streak',
   'Най-дълга серия': 'Longest streak',
   '{0} сек': '{0} s',
   'Общо плъзгане': 'Total drifting',
   'Времето изтече!': 'Time’s up!',
   'По ръба': 'On the edge',
-  'Стената взе серията': 'The wall took your streak',
+  'Стена: серията свърши, точките остават': 'Wall: streak over, points kept',
   Прибрани: 'Banked',
   // обучение
   'Как се играе, за минута': 'How to play, in a minute',
@@ -707,12 +762,6 @@ const EN = {
   Трасета: 'Tracks',
   'Още веднъж': 'Again',
   'Препоръчано за монети': 'Recommended for earning coins',
-  Залез: 'Sunset',
-  Планина: 'Mountains',
-  Пустиня: 'Desert',
-  'Край морето': 'Seaside',
-  'Нощен град': 'Night city',
-  Гора: 'Forest',
 };
 
 export const LANGS = [
@@ -728,7 +777,7 @@ const fixed = []; // надписите, които стоят в самата �
 export const lang = () => now;
 export function t(s, ...a) {
   const r = now === 'bg' ? s.split('|')[0] : (ALL[now][s] ?? EN[s] ?? s);
-  return a.length ? r.replace(/\{(\d)\}/g, (_, i) => a[i]) : r;
+  return local(a.length ? r.replace(/\{(\d)\}/g, (_, i) => a[i]) : r, now); // в САЩ и Великобритания: мили
 }
 export const dec = s => (now === 'en' ? String(s) : String(s).replace('.', ',')); // десетична запетая или точка
 export const auto = () => /^(bg|de|ru|tr)\b/i.exec(navigator.languages?.[0] || navigator.language || 'bg')?.[1].toLowerCase() || 'en'; // езикът на телефона

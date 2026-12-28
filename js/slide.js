@@ -29,12 +29,12 @@ export class Slide {
   get left() {
     return this.sum ? Math.max(0, 1 - this.idle / KEEP) : 0;
   } // колко още чака серията
-  // Връща какво е станало: up множителят порасна, bank серията е прибрана, lost стената взе цялата серия
+  // Връща какво е станало: up множителят порасна, bank серията е прибрана, lost удар в стената свърши серията; спечеленото дотук се прибира изцяло
   step(dt, m, hit) {
     const side = m.st.h - Math.abs(m.l),
       on = m.dr && m.sp > 11 && Math.abs(m.b) > 0.16 && !m.off;
     this.rim = on && side < EDGE; // по ръба
-    if (hit && this.sum) return this.close('lost', 0);
+    if (hit && this.sum) return this.close('lost');
     if (on) {
       const k = Math.min(MAX, 1 + Math.floor((this.t += dt) / STEP_T)),
         up = k > this.k;
@@ -45,17 +45,16 @@ export class Slide {
       return up ? { e: 'up', k } : null;
     }
     this.idle += dt;
-    return this.sum && this.idle > KEEP ? this.close('bank', 1) : null;
+    return this.sum && this.idle > KEEP ? this.close('bank') : null;
   }
-  close(e, part) {
-    const all = Math.round(this.sum),
-      pts = Math.round(this.sum * part);
+  close(e) {
+    const pts = Math.round(this.sum);
     this.score += pts;
     this.top = Math.max(this.top, pts);
     this.long = Math.max(this.long, this.t);
     this.sum = this.t = 0;
     this.k = 1;
     this.idle = 9;
-    return { e, pts: part ? pts : all };
+    return { e, pts };
   }
 }
