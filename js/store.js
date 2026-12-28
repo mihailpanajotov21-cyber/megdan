@@ -4,7 +4,7 @@ const KEY = 'megdan2';
 const fresh = () => ({
   v: 2,
   t: 0,
-  coins: 0,
+  coins: 1000, // с толкова започва всеки
   cars: ['petrohan', 'tenekiata', 'sharkolia'],
   car: 'petrohan',
   tune: {},
@@ -17,7 +17,7 @@ const fresh = () => ({
   day: { no: 0, n: 0 },
   slip: { no: 0, n: 0 },
   topDay: {},
-  bigDay: {},
+  big: [], // взетите големи награди в Traffic: точките им
   cup: {},
   cups: {},
   adm: [],
@@ -51,6 +51,7 @@ function take(d) {
   // save.opt остава същият обект, защото управлението го чете направо
   const f = fresh();
   for (const k in f) if (k !== 'opt') save[k] = d?.[k] ?? f[k];
+  if (d?.bigDay && !d.big) save.big = Object.keys(d.bigDay).map(Number); // наградите за точки в Traffic бяха веднъж на ден, сега са веднъж завинаги: взетите си остават взети
   Object.assign(save.opt, f.opt, d?.opt, { stage: { ...f.opt.stage, ...d?.opt?.stage } });
 }
 
@@ -136,7 +137,7 @@ export function pay(price) {
   return true;
 }
 // Трасета, които се отключват с монети: { трасе: цена }. Празно: всичко е отворено
-export const TRACKS = { defileto: 1500, koncheto: 2000, okolovrastno: 3000, kaliakra: 4000, nasreshto: 5000 };
+export const TRACKS = { magistralata: 1500, lunapark: 1500, defileto: 1500, koncheto: 2000, okolovrastno: 3000, kaliakra: 4000, nasreshto: 5000 };
 export const hasTrack = id => !TRACKS[id] || admin.on || !!save.tracks?.includes(id);
 export function buyTrack(id) {
   if (hasTrack(id)) return true;
@@ -158,6 +159,13 @@ export async function gift(name) {
   const L = await r.json(),
     h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(plain(name))))].map(x => x.toString(16).padStart(2, '0')).join('');
   return Object.keys(L).filter(id => L[id].includes(h));
+}
+// Колко броя от тайната кола има общо и колко вече са спечелени
+export const GIFTS = 100;
+export async function given(id) {
+  const r = await fetch('winners.json', { cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status);
+  return Math.min(GIFTS, (await r.json())[id]?.length || 0);
 }
 export const upOf = id => ({ e: 0, t: 0, b: 0, ...(save.up[id] || {}) });
 

@@ -34,9 +34,11 @@ const keep = q => {
   Object.assign(m, { pts: q.pts, s: q.s, w: q.w, l: q.l, best: Math.max(m.best, q.best) });
   store();
 };
+// Пуснат ли е Ranked. Докато не е, вижда го само админ
+export const ranks = () => admin.on;
 export const unlocked = i => !!real().all || real().best >= i;
 // Рангът, който другите виждат; -1: още не е карал Ranked
-export const shown = () => (mine().best < 0 ? -1 : rankOf(mine().pts));
+export const shown = () => (!ranks() || mine().best < 0 ? -1 : rankOf(mine().pts));
 
 // A: помощните функции от main.js; O: връзката и стаята от online.js
 export function ranked(A, O) {

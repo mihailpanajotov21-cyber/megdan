@@ -8,8 +8,8 @@ import { clamp, wrapA, gapS } from './race.js';
 // Завоите решават: там добрият играч дрифти, затова и те държат много, а на правите са малко по-бавни от своята кола.
 // wait: колко изчакват, ако са избягали; push: колко настъпват, ако са изостанали. В Solo ги няма: темпото е едно и също от старта до финала
 export const LEVELS = [
-  { corner: 0.97, top: -0.055, hold: 1.22, wob: 0.3, boost: 0.4, gain: 0.12, kick: 1.15, full: 0.3 }, // Easy
-  { corner: 0.97, top: -0.05, hold: 1.33, wob: 0.25, boost: 0.3, gain: 0.16, kick: 1.2, full: 0.4 }, // Medium
+  { corner: 0.91, top: -0.12, hold: 1.02, wob: 0.4, boost: 0.5, gain: 0.08, kick: 0.97, full: 0.12 }, // Easy: и с безплатна кола обикновен играч печели
+  { corner: 0.95, top: -0.07, hold: 1.2, wob: 0.3, boost: 0.35, gain: 0.13, kick: 1.1, full: 0.3 }, // Medium
   { corner: 0.97, top: -0.047, hold: 1.38, wob: 0.2, boost: 0.25, gain: 0.2, kick: 1.25, full: 0.5 }, // Hard
   { corner: 0.97, top: 0, hold: 1.43, wait: 0.08, push: 0.1, late: 1, wob: 0.3, boost: 0.4, gain: 0.12 }, // бронзова купа
   { corner: 0.97, top: 0, hold: 1.42, wait: 0.08, push: 0.1, late: 1, wob: 0.25, boost: 0.35, gain: 0.16 }, // сребърна

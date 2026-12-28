@@ -1,7 +1,7 @@
 // Екранът по време на каране: място, обиколка, скорост, турбо, карта, бутони
 import { clamp } from './race.js';
 import { money } from './store.js';
-import { jobs, jobText, jobPart, jobPay, nextDay } from './goals.js';
+import { jobs, jobText, jobPart, jobPay, nearJob } from './goals.js';
 import { t as tr, dec } from './lang.js';
 
 const $ = i => document.getElementById(i);
@@ -49,6 +49,8 @@ export class Hud {
       [
         'jobs',
         'joblist',
+        'jobtab',
+        'done',
         'cb',
         'cbn',
         'cbt',
@@ -128,6 +130,19 @@ export class Hud {
       r.style.setProperty('--v', q.part.toFixed(3));
     });
   }
+  // Дръжката на чекмеджето: най-близката до края мисия, докъде е стигнала и зелена лента. Мръдне ли напред, светва
+  tab() {
+    const q = nearJob(this.play.watch, this.play.traffic.score, this.job),
+      [, say, em] = this.e.jobtab.children;
+    if (q.id !== this.job) say.textContent = q.say;
+    if (em.textContent !== q.text) {
+      em.textContent = q.text;
+      if (q.id === this.job && q.part > this.part && !/^(dist|drive|free|clean|anti|fast|score|big\d)/.test(q.id)) pop(this.e.jobtab, 'up');
+    }
+    this.job = q.id;
+    this.part = q.part;
+    this.e.jobtab.style.setProperty('--v', q.part.toFixed(3));
+  }
   crowd() {
     this.e.race.classList.toggle('hinted', !!this.txt.hint || !!this.dr);
   } // горе има табелка: другите надписи слизат под нея
@@ -200,6 +215,9 @@ export class Hud {
     this.e.race.classList.toggle('slip', !!play.slide || !!play.trial);
     this.e.race.classList.toggle('learn', !!play.learn);
     this.e.jobs.hidden = !play.traffic;
+    this.won = [];
+    this.plate();
+    this.job = null;
     this.set('win', '');
     this.drawer(false);
     this.e.cb.classList.remove('on');
@@ -241,21 +259,53 @@ export class Hud {
     this.e.hint.classList.toggle('gold', !!title);
   }
   award(a) {
-    const T = this.play.t + 5;
-    this.drawer(false); // надписът излиза на мястото на списъка
-    if (a.day)
-      this.note(
-        a.extra ? tr('{0} дни поред: още {1} монети!', a.n, money(a.extra)) : tr('{0} от {1} дни поред', a.n, 7),
-        T,
-        tr('Задачата за деня е готова: +{0}', money(a.coins)),
-      );
-    else if (a.big)
-      this.note(
-        a.next ? tr('Следва: {0} точки за още {1}', money(a.next[0]), money(a.next[1])) : tr('Нова награда след {0}', nextDay()),
-        T,
-        tr('{0} точки: +{1} монети', money(a.big), money(a.coins)),
-      );
-    else this.note(tr('Следва: {0}', a.next), T, tr('Мисията е готова: +{0}', money(a.coins)));
+    this.drawer(false);
+    (this.won ||= []).push(a);
+    if (this.won.length === 1) this.plate();
+  }
+  // Голяма зелена плочка с отметка: какво е изпълнено и колко носи. Ако са няколко, излизат една след друга
+  plate() {
+    const a = this.won[0],
+      box = this.e.done;
+    clearTimeout(this.plT);
+    if (!a) return box.replaceChildren();
+    const n = document.createElement('div'),
+      mk = (tag, x) => {
+        const e = document.createElement(tag);
+        e.textContent = x;
+        return e;
+      },
+      pay = mk('em', '+' + money(a.coins + (a.extra || 0))),
+      mid = document.createElement('p');
+    n.className = a.big ? 'big' : '';
+    n.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M13.5 25l7.500 7.500L35 17.500"/></svg>';
+    mid.append(
+      mk('b', a.big ? tr('{0} точки!', money(a.big)) : a.day ? tr('Задачата за деня е готова') : tr('Мисията е готова')),
+      mk(
+        'span',
+        a.day
+          ? a.extra
+            ? tr('{0} дни поред: още {1} монети!', a.n, money(a.extra))
+            : a.text
+          : a.big
+            ? a.next
+              ? tr('Следва: {0} точки за още {1}', money(a.next[0]), money(a.next[1]))
+              : tr('Взе всички награди за точки')
+            : a.text,
+      ),
+    );
+    const c = document.createElement('i');
+    c.className = 'coin';
+    pay.prepend(c);
+    n.append(mid, pay);
+    box.replaceChildren(n);
+    this.plT = setTimeout(
+      () => {
+        this.won.shift();
+        this.plate();
+      },
+      a.big ? 4200 : 3400,
+    );
   }
 
   // Обучението: какво да се натисне сега; светят нужните бутони
@@ -318,8 +368,9 @@ export class Hud {
   bank(pts, lost) {
     const n = document.createElement('div');
     n.innerHTML = '<b></b><span></span>';
-    n.firstChild.textContent = '+' + money(pts);
-    n.lastChild.textContent = lost ? tr('Стената взе половината') : tr('Прибрани');
+    if (lost) n.className = 'lost';
+    n.firstChild.textContent = (lost ? '\u2212' : '+') + money(pts);
+    n.lastChild.textContent = lost ? tr('Стената взе серията') : tr('Прибрани');
     this.e.near.replaceChildren(n);
   }
   finish(place, text) {
@@ -428,6 +479,10 @@ export class Hud {
         this.jobT = 0.25;
         this.jobRows();
       }
+    }
+    if (p.traffic && (this.tabT = (this.tabT || 0) - dt) < 0) {
+      this.tabT = 0.2;
+      this.tab();
     }
     if (!p.traffic && (this.mapT -= dt) < 0) {
       this.mapT = 0.07;

@@ -4,10 +4,10 @@ import { makeWorld } from './world.js';
 import { CARS, carOf, rimOf, kmh, makeCar, dropGeo, FINS, RKFIN, RKRIM, STRIPES, STICKERS, drawSticker } from './cars.js';
 import { shade } from './fx.js';
 import { clamp, stopFrom } from './race.js';
-import { unlocked } from './ranked.js';
+import { unlocked, ranks } from './ranked.js';
 import { RANKS } from '../server/rank.js';
 import { t } from './lang.js';
-import { save, store, admin, TRACKS, money, can, pay, owns, own, tuneOf, upOf } from './store.js';
+import { save, store, admin, TRACKS, money, can, pay, owns, own, tuneOf, upOf, given, GIFTS } from './store.js';
 
 const $ = i => document.getElementById(i);
 const el = (t, c, x) => {
@@ -251,7 +251,7 @@ const PRICE = {
   part: [1600, 3200, 5200],
 };
 // Частите струват повече при по-скъпите коли: безплатните плащат основната цена, най-скъпата три пъти по толкова
-const partOf = (id, step) => Math.round((PRICE.part[step] * (1 + carOf(id).price / 50000)) / 50) * 50;
+const partOf = (id, step) => Math.round((PRICE.part[step] * (1 + carOf(id).price / 200000)) / 50) * 50;
 const PART = {
   e: ['Двигател', 'Ускорение и максимална скорост', 2],
   t: ['Гуми', 'Сцепление в завоите и при спиране', 2],
@@ -571,20 +571,23 @@ export class GarageUI {
     if (this.tab === 'cars') {
       const w = el('div');
       for (const k of CARS) {
-        if (k.secret && !save.cars.includes(k.id)) continue;
         const has = save.cars.includes(k.id),
+          pick = has && save.car !== k.id && k.id === id, // гледаш своя кола, но не си я избрал за каране
           b = el('button', 'carrow', t(k.name)),
-          s = el('span', '', has ? (save.car === k.id ? t('караш я') : t('твоя')) : '');
-        if (!has) s.append(el('i', 'coin'), money(k.price));
+          s = el('span', has && save.car === k.id ? 'sel' : pick ? 'pick' : k.secret && !has ? 'lk' : '', has ? (save.car === k.id ? '✓ ' + t('Избрана') : pick ? t('Избери?') : t('твоя')) : k.secret ? t('заключена') : '');
+        if (!has && !k.secret) s.append(el('i', 'coin'), money(k.price));
         b.append(el('em', '', t('{0} км/ч', kmh(k, has ? upOf(k.id).e : 0))), s);
         b.setAttribute('aria-pressed', k.id === id);
         b.disabled = !this.P.fleet.by[k.id]; // без интернет при първото отваряне може да не е свалена
         b.onclick = () => {
-          this.id = k.id;
-          if (has) {
+          if (has && this.id === k.id && save.car !== k.id) {
+            // второ докосване, върху „Избери?“: тази кола ще караш
             save.car = k.id;
             store();
+            this.snd.tick();
+            return this.draw();
           }
+          this.id = k.id;
           this.snd.tick();
           this.snd.rev(k.id);
           this.reset();
@@ -605,9 +608,9 @@ export class GarageUI {
         };
         L.push(b);
       }
-      // боите от Ranked: заключените показват от кой ранг са
+      // боите от Ranked: заключените показват от кой ранг са; докато Ranked не е пуснат, ги няма
       const w = el('div', 'rkpaint');
-      for (const f of RKFIN) {
+      for (const f of ranks() ? RKFIN : []) {
         const b = el('button'),
           has = admin.on || unlocked(f.rank),
           n = RANKS[f.rank].id;
@@ -621,7 +624,7 @@ export class GarageUI {
         };
         w.append(b);
       }
-      L.push(el('p', 'lbl', t('Бои от Ranked')), w);
+      if (ranks()) L.push(el('p', 'lbl', t('Бои от Ranked')), w);
       L.push(
         this.opts(
           FINS.map(f => ({
@@ -686,7 +689,8 @@ export class GarageUI {
           }
           return w;
         };
-      L.push(el('p', 'lbl', t('Джанти от Ranked')), rk('rim', true), el('p', 'lbl', t('Цветове за джанти от Ranked')), rk('rimF'), el('p', 'lbl', t('Всички джанти')));
+      if (ranks()) L.push(el('p', 'lbl', t('Джанти от Ranked')), rk('rim', true), el('p', 'lbl', t('Цветове за джанти от Ranked')), rk('rimF'));
+      L.push(el('p', 'lbl', t('Всички джанти')));
       L.push(
         this.opts(
           CARS.filter(k => this.P.fleet.by[k.id] && (!k.secret || save.cars.includes(k.id))).map(k => {
@@ -877,6 +881,19 @@ export class GarageUI {
     if (admin.on && this.mine) {
       N.hidden = Y.hidden = true;
       return sum(0, t('Всичко е отключено и се запазва само.'));
+    }
+    if (!this.mine && c.secret) {
+      // тайната кола: само се гледа; пише как се печели и колко от стоте вече са раздадени
+      N.hidden = Y.hidden = true;
+      sum(0, t('Печели се само с коментар под нашите клипове.'));
+      const n = el('small', '', t('Раздават се {0} броя.', GIFTS));
+      S.append(n);
+      given(this.id)
+        .then(k => {
+          n.textContent = t('{0} от {1} са раздадени, остават {2}', k, GIFTS, GIFTS - k);
+        })
+        .catch(() => {});
+      return;
     }
     if (!this.mine) sum((price = c.price), t('Купуваш {0}', t(c.name)));
     else if (this.part) {

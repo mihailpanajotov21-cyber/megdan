@@ -37,6 +37,17 @@ export const JOBS = {
 const FAST = 250 / 3.6;
 const okJob = j => Object.hasOwn(JOBS, j?.k) && [0, 1, 2, 3].includes(j.i);
 
+export const short = n => (n < 1e6 ? n / 1000 + 'K' : n / 1e6 + 'M'); // 100K, 1M
+// Коя мисия е най-близо до края: нея показва дръжката горе. При 60% от следващата голяма награда показва нея
+export function nearJob(W, score, was) {
+  const L = jobs().map(j => ({ j, id: j.k + j.i, ...jobPart(j, W), say: jobText(j), pay: jobPay(j) })),
+    b = bigNext();
+  if (b && score >= b[0] - 40000) L.push({ id: 'big' + b[0], part: (score - b[0] + 100000) / 100000 - 0.1, text: t('{0} от {1}', short(Math.floor(score / 1000) * 1000), short(b[0])), say: t('{0} точки', money(b[0])), pay: b[1] });
+  const top = L.reduce((a, c) => (c.part > a.part ? c : a)),
+    old = L.find(q => q.id === was);
+  return old && top.part < old.part + 0.12 ? old : top; // не сменя заради дреболия
+}
+
 // Нова мисия на място s (0 лека, 1 средна, 2 трудна): друг вид от сегашните и от току-що изпълнената.
 // Щом трябва да стане в едно каране, иска най-много с 20% повече от най-доброто ти досега, за да е винаги по силите ти.
 function newJob(J, s) {
@@ -221,12 +232,11 @@ export class Watch {
       this.task = null;
       res.push({ ...dayAward(this.day), text: q.say() });
     }
-    if (this.play.S.id === BIG_ON)
-      for (const [n, coins] of BIG)
-        if (T.score >= n && !bigDone(n)) {
-          save.bigDay[n] = dayNo();
-          res.push({ big: n, coins, next: bigNext() });
-        }
+    for (const [n, coins] of BIG)
+      if (T.score >= n && !bigDone(n)) {
+        save.big.push(n);
+        res.push({ big: n, coins, next: bigNext() });
+      }
     return this.pay(res);
   }
 
@@ -260,13 +270,11 @@ export function topPay(id) {
   return TOP_COINS;
 }
 
-// Големите награди на „Магистралата“: толкова точки в едно каране, всяка веднъж на ден
+// Големите награди в Traffic
 export const BIG = [
-  [100000, 5000],
-  [200000, 15000],
-];
-export const BIG_ON = 'magistralata';
-export const bigDone = n => save.bigDay[n] === dayNo();
+  ...Array.from({ length: 10 }, (_, i) => [(i + 1) * 100000, 5000]),
+]; // от 100 000 до 1 000 000 точки в едно каране между колите; всяка награда се взема веднъж
+export const bigDone = n => save.big.includes(n);
 export const bigNext = () => BIG.find(([n]) => !bigDone(n));
 
 // ---------------------------------------------------------------- трофеи (в кода cup)

@@ -584,9 +584,8 @@ export class Play {
         this.flh = false;
         m.done = m.t;
         m.wreck = true;
-        m.spin = 1.5;
-        m.spinD = rnd() < 0.5 ? 1 : -1;
-        m.sp *= 0.45;
+        // колата не се върти: губи скоростта си, опира в другата и спира направо с блокирали гуми
+        m.sp = Math.min(m.sp * 0.45, e.c.d > 0 ? Math.max(3, e.c.v * e.c.dir - 0.5) : 1e9);
         this.over = 2.1;
         for (let i = 0; i < 26; i++)
           this.dust.add(

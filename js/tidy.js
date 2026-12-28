@@ -128,9 +128,7 @@ export function tidy() {
   save.topDay = Object.fromEntries(
     Object.entries(obj(save.topDay) ? save.topDay : {}).filter(([k, v]) => STAGES.some(s => s.id === k) && Number.isInteger(v)),
   );
-  save.bigDay = Object.fromEntries(
-    Object.entries(obj(save.bigDay) ? save.bigDay : {}).filter(([k, v]) => BIG.some(([n]) => n === +k) && Number.isInteger(v)),
-  );
+  save.big = BIG.map(([n]) => n).filter(n => Array.isArray(save.big) && save.big.includes(n));
   save.slip = { no: int(save.slip?.no, 0, 1e9, 0), n: int(save.slip?.n, 0, SLIDE_CAP, 0) };
   save.cars = [...new Set([...free, ...(Array.isArray(save.cars) ? save.cars : obj(save.cars) ? Object.values(save.cars) : [])])].filter(carOf);
   if (!save.cars.includes(save.car)) save.car = free[0];
@@ -142,7 +140,9 @@ export function tidy() {
   }
   // пистите, които са сменили формата си: времената по старата вече не важат; roads: до коя смяна е стигнал записът
   if (!(save.roads >= 1)) for (const id of ['dyunite', 'gradat']) delete save.rec[id];
-  save.roads = 1;
+  // Между колите и Плъзгане вече се отключват с монети; който е играл преди това, си ги запазва
+  if (!(save.roads >= 2) && save.t && Array.isArray(save.tracks)) save.tracks = [...new Set([...save.tracks, 'magistralata', 'lunapark'])];
+  save.roads = 2;
   for (const k in save.rec)
     for (const n of ['time', 'lap', 'score', 'pts120', ...TIMES.map(q => 'pts' + q)])
       if (save.rec[k]?.[n] !== undefined && !(save.rec[k][n] > 0 && Number.isFinite(save.rec[k][n]))) delete save.rec[k][n];

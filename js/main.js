@@ -36,10 +36,11 @@ import {
   dayNo,
   nextDay,
   BIG,
-  BIG_ON,
   bigDone,
+  bigNext,
+  short,
 } from './goals.js';
-import { shown, trial } from './ranked.js';
+import { shown, trial, ranks } from './ranked.js';
 import { badge } from './badge.js';
 import { rankScreen } from './rise.js';
 import { RANKS } from '../server/rank.js';
@@ -301,7 +302,9 @@ addEventListener(
 ); // и след като някой излезе от цял екран
 
 // --- начало ---
-function home() {
+function home(from) {
+  // from: от коя предавка се връща, топката минава обратно до „Главно меню“
+  from = GEARS[from] ? from : 0;
   end();
   friends.hangUp();
   if (newer) return reload();
@@ -312,8 +315,9 @@ function home() {
     rk = shown();
   me.textContent = save.opt.name || t('Профил');
   if (rk >= 0) me.prepend(badge(rk, 1.7, RANKS[rk].id));
-  $('h-learn').hidden = !!save.learn || save.races > 5;
-  knob(REST);
+  $('h-first').hidden = !!save.learn; // показва се само докато някой не го мине или пропусне
+  $('h-soon').hidden = true;
+  from ? roll(from, REST) : knob(REST);
   plaza.show(save.car, tuneOf(save.car));
   plaza.face(-0.75);
   go('home');
@@ -332,8 +336,6 @@ function dayCard() {
   if (!done) r.append(el('i', 'coin'), money(DAY_COINS));
   b.replaceChildren(r, el('span', '', done ? t('Нова след {0}. Седем дни поред носят още {1}.', CLOCK, money(3000)) : q.say()), m);
   m.title = t('{0} от {1} дни поред', n, WEEK);
-  $('h-task').classList.toggle('ok', done);
-  $('h-task').querySelector('i').textContent = done ? '✓' : '1';
   dayCard.go = () => {
     if (!done) {
       save.opt.mode = s.mode;
@@ -353,7 +355,7 @@ setInterval(() => {
 }, 1000);
 // Менюто е скоростен лост: топката минава по релсите до избраната предавка и екранът се отваря
 const GEARS = { 1: [17, 22], 2: [17, 78], 3: [49.5, 22], 4: [49.5, 78], 5: [82, 22], 6: [82, 78] };
-const REST = 5; // тук стои топката: „Всички режими“
+const REST = 1; // тук стои топката: „Главно меню“
 function knob(n) {
   const k = $('knob'),
     [x, y] = GEARS[n];
@@ -363,14 +365,23 @@ function knob(n) {
   k.style.top = y + '%';
 }
 function shift(n, then) {
-  const k = $('knob'),
-    [x, y] = GEARS[n],
-    [x0, y0] = GEARS[REST],
-    v = go.n;
+  const v = go.n;
   full();
   snd.tick();
   if (shift.on) return;
-  if (n === REST || matchMedia('(prefers-reduced-motion: reduce)').matches) return then();
+  if (n === REST) return;
+  roll(REST, n, () => go.n === v && then());
+}
+// Топката минава от предавка a до предавка n
+function roll(a0, n, then = () => {}) {
+  const k = $('knob'),
+    [x, y] = GEARS[n],
+    [x0, y0] = GEARS[a0];
+  knob(a0);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    knob(n);
+    return then();
+  }
   shift.on = true;
   const P = [
       [x0, y0],
@@ -386,7 +397,8 @@ function shift(n, then) {
     end = () => {
       if (!shift.on) return;
       shift.on = false;
-      if (go.n === v) then();
+      if (n === REST) knob(n);
+      then();
     };
   setTimeout(
     () => {
@@ -404,9 +416,27 @@ $('h-solo').onclick = () =>
   });
 $('h-garage').onclick = () => shift(3, () => garage('home'));
 $('h-settings').onclick = () => shift(2, () => settings());
-$('h-rank').onclick = () => shift(4, () => friends.rank());
+// Ranked още не е пуснат: натиснеш ли го, пише кога идва и топката се връща
+const later = () => {
+  const b = $('h-soon');
+  b.replaceChildren(el('b', '', t('Очаквай скоро')), el('span', '', t('Ranked идва в следваща версия.')));
+  b.hidden = false;
+  clearTimeout(later.t);
+  later.t = setTimeout(() => {
+    b.hidden = true;
+    if (mode === 'home') roll(4, REST);
+  }, 2200);
+};
+$('h-rank').onclick = () => shift(4, () => (ranks() ? friends.rank() : later()));
+$('h-main').onclick = () => shift(REST);
+$('h-skip').onclick = () => {
+  snd.tick();
+  save.learn = 1;
+  store();
+  $('h-first').hidden = true;
+};
 $('h-duo').onclick = () => shift(6, () => friends.pals());
-$('h-task').onclick = $('h-day').onclick = () => shift(1, () => dayCard.go());
+$('h-day').onclick = () => shift(5, () => dayCard.go());
 for (const b of document.querySelectorAll('.back'))
   b.onclick = () => {
     snd.tick();
@@ -414,7 +444,7 @@ for (const b of document.querySelectorAll('.back'))
     else if (mode === 'duo' && friends.up()) return;
     else if (mode === 'admin') settings();
     else if (mode === 'settings' && play) go('pause');
-    else home();
+    else home({ garage: 3, settings: 2, solo: 5, duo: 6, rank: 4 }[mode]);
   };
 $('b-ok').onclick = () => {
   snd.tick();
@@ -594,7 +624,7 @@ function slideInfo() {
   pay(t('На всеки {0} точки', PER[0]), '+1');
   pay(t('На всеки {0} точки от най-добрата серия', PER[1]), '+1');
   row(t('Дълга серия: на всеки 4 секунди множителят расте, до ×5.'));
-  row(t('По ръба: 50% повече. Стена: губиш половин серия.'));
+  row(t('По ръба: 50% повече. Стена: губиш серията.'));
   row(
     had < SLIDE_CAP
       ? t('Днес: {0} от {1} монети, нови след {2}', money(had), money(SLIDE_CAP), CLOCK)
@@ -620,20 +650,25 @@ function jobList(live) {
     d.append(el('span', '', jobText(j)), c);
     box.append(d);
   }
-  if (live && live.play.S.id !== BIG_ON) return box;
+  // големите награди: от 100 000 до 1 000 000 точки в едно каране, всяка веднъж; следващата се пълни
   const w = el('div', 'bigs'),
-    sc = live?.play.traffic.score || 0; // двете големи награди за деня
-  for (const [n, coins] of BIG) {
-    const d = el('div', 'job'),
-      c = el('em'),
+    sc = live?.play.traffic.score || 0,
+    next = bigNext(),
+    h = el('b', 'day', t('Точки в едно каране'));
+  for (const [n] of BIG) {
+    const d = el('div', 'big'),
       ok = bigDone(n);
-    c.append(el('i', 'coin'), ok ? '✓' : money(coins));
     d.classList.toggle('done', ok);
-    if (sc && !ok) d.style.setProperty('--v', Math.min(1, sc / n));
-    d.append(el('span', '', money(n)), c);
+    d.classList.toggle('next', next?.[0] === n);
+    if (sc && !ok) d.style.setProperty('--v', Math.max(0, Math.min(1, (sc - n + 1e5) / 1e5)));
+    d.append(el('b', '', short(n)));
+    d.setAttribute('aria-label', ok ? t('{0} точки, взета', money(n)) : t('{0} точки', money(n)));
     w.append(d);
   }
-  box.append(el('b', 'day', t('Всеки ден: точки на „Магистралата“')), w);
+  const q = el('span');
+  q.append(el('i', 'coin'), t('по {0}', money(BIG[0][1])));
+  h.append(q);
+  box.append(h, w);
   return box;
 }
 // Купа: четирите трасета, наградата и докъде си стигнал
@@ -879,7 +914,7 @@ async function garage(from) {
   // пръстът води колата, тя го следва плавно и се довърта, като го вдигнеш
   let id = null,
     x0 = 0;
-  for (const g of [$('garage'), $('rank')]) {
+  for (const g of [$('garage'), $('rank'), $('home')]) {
     g.addEventListener('pointerdown', e => {
       if (id !== null || e.target.closest('button') || (e.target !== g && !e.target.closest('header, #g-bars'))) return;
       if (g.id === 'rank' && rankUi.skip()) return;
@@ -1997,14 +2032,14 @@ function result() {
     plus = done.reduce((s, a) => s + a.coins + (a.extra || 0), 0);
   if (plus) {
     const f = box.querySelector('.facts') || box.appendChild(el('div', 'facts more')),
-      add = (a, b) => f.append(r.traffic ? payRow(a, '', b) : row2(a, paid(b)));
-    for (const a of done) if (a.big) add(t('{0} точки', money(a.big)), a.coins);
+      add = (a, b) => f.appendChild(r.traffic ? payRow(a, '', b) : row2(a, paid(b)));
+    for (const a of done) if (a.big) add(t('{0} точки', money(a.big)), a.coins).className = 'did';
     if (J.length)
       add(
-        t('Изпълнени мисии: {0}', J.length),
+        J.length === 1 ? J[0].text : t('Изпълнени мисии: {0}', J.length),
         J.reduce((s, a) => s + a.coins, 0),
-      );
-    if (D) add(D.extra ? t('Задача за деня, 7 дни поред') : t('Задача за деня'), D.coins + D.extra);
+      ).className = 'did';
+    if (D) add(D.extra ? t('Задача за деня, 7 дни поред') : t('Задача за деня'), D.coins + D.extra).className = 'did';
   }
   const w = el('p', 'won');
   w.append(el('i', 'coin'), '+' + money(coins + plus), el('small', '', from ? t('{0} от трофея', money(from)) : r.traffic ? t('Общо') : rec));
