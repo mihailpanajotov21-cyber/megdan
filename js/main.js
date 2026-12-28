@@ -1532,7 +1532,7 @@ async function prepare(st, make, sub, need = []) {
   if (stale()) return false;
   const S = await buildStage(R, st.id, QUAL[o.q][1], f => {
     if (!stale()) bar(f * 0.9);
-  });
+  }, o.look);
   if (stale()) {
     S.dispose();
     return false;

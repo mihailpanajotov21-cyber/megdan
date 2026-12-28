@@ -1,9 +1,10 @@
 // Всичко край пътя: дървета, камъни, сгради, хангари, кранове, лампи, табели, публика
 import * as THREE from 'three';
 import { STEP } from './track.js';
-import { marbleMat } from './mats.js';
+import { marbleMat, rockMat } from './mats.js';
 import { canvasTex } from './stage.js';
 import { places } from './places.js';
+import { scenery } from './views.js';
 import { t as tr } from './lang.js';
 
 const V = (...a) => new THREE.Vector3(...a),
@@ -916,27 +917,30 @@ export function dress({ S, scene, key, inst, spot, yaw, R, q, wl, h, L, P, id, c
         .offsetHSL((R() - 0.5) * 0.03, 0, (R() - 0.5) * 0.04)
         .multiplyScalar(dark),
     });
-    // алея от тополи
-    for (const sd of [-1, 1])
-      inst(
-        tree('poplar'),
-        wood(),
-        row(25, 12.5, z => plant(sd * (wl + 13 + R() * 0.8), z, 1.75, '#46552f', 1)),
-        80,
-      );
-    // горички в полето
-    const far = [];
-    for (let k = 0; k < 16; k++) {
-      const sd = k % 2 ? 1 : -1,
-        cx = sd * (62 + R() * 62),
-        cz = (k + 0.5) * (T / 16),
-        n = 5 + Math.floor(R() * 7);
-      for (let j = 0; j < n; j++)
-        far.push(plant(cx + (R() - 0.5) * 26, Math.max(1, Math.min(T - 1, cz + (R() - 0.5) * 46)), 1.5 + R() * 0.8, '#3a462a', 0.95));
+    // изгледите имат свои дървета и сгради (js/views.js); при „Залез“ е както винаги
+    if (!scenery(S.look, { S, scene, R, T, end, rep, tree, geom, merge, box, cyl, canvasTex, solid, wl, h, L, P, floorY, rock: S.look === 'pustinya' && rockMat(S.nTex, 0.74) })) {
+      // алея от тополи
+      for (const sd of [-1, 1])
+        inst(
+          tree('poplar'),
+          wood(),
+          row(25, 12.5, z => plant(sd * (wl + 13 + R() * 0.8), z, 1.75, '#46552f', 1)),
+          80,
+        );
+      // горички в полето
+      const far = [];
+      for (let k = 0; k < 16; k++) {
+        const sd = k % 2 ? 1 : -1,
+          cx = sd * (62 + R() * 62),
+          cz = (k + 0.5) * (T / 16),
+          n = 5 + Math.floor(R() * 7);
+        for (let j = 0; j < n; j++)
+          far.push(plant(cx + (R() - 0.5) * 26, Math.max(1, Math.min(T - 1, cz + (R() - 0.5) * 46)), 1.5 + R() * 0.8, '#3a462a', 0.95));
+      }
+      inst(tree('leaf'), wood(), rep(far), 60);
     }
-    inst(tree('leaf'), wood(), rep(far), 60);
-    // стълбове с лампи от двете страни
-    for (const sd of [-1, 1]) {
+    // стълбове с лампи от двете страни, където е тъмно
+    for (const sd of L.night > 0.01 ? [-1, 1] : []) {
       const y = z => S.at(z / STEP, sd * (wl + 0.8), 0);
       inst(
         merge([
