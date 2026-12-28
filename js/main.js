@@ -386,7 +386,10 @@ function roll(a0, n, then = () => {}) {
     knob(n);
     return then();
   }
-  shift.on = true;
+  const slow = n === REST; // връщането към „Главно меню“ е по-бавно, за да се види; натиснеш ли друго през това време, не чака
+  shift.on = !slow;
+  shift.back?.cancel();
+  shift.back = null;
   const P = [
       [x0, y0],
       [x0, 50],
@@ -397,22 +400,25 @@ function roll(a0, n, then = () => {}) {
     S = L[0] + L[1] + L[2]; // колко е дълга всяка част от пътя
   P[1].offset = L[0] / S;
   P[2].offset = (L[0] + L[1]) / S;
-  const a = k.animate(P, { duration: 200 + S, easing: 'cubic-bezier(.5, .1, .3, 1)', fill: 'forwards' }),
+  const T = slow ? 480 + S * 2.4 : 200 + S,
+    a = k.animate(P, { duration: T, delay: slow ? 90 : 0, easing: slow ? 'cubic-bezier(.45, .05, .25, 1)' : 'cubic-bezier(.5, .1, .3, 1)', fill: 'both' }),
     end = () => {
-      if (!shift.on) return;
+      if (slow ? shift.back !== a : !shift.on) return;
       shift.on = false;
-      if (n === REST) knob(n);
+      shift.back = null;
+      if (slow) knob(n);
       then();
     };
+  if (slow) shift.back = a;
   setTimeout(
     () => {
-      if (shift.on) k.textContent = n;
+      if (shift.on || shift.back === a) k.textContent = n;
     },
-    150 + S * 0.6,
+    slow ? T * 0.6 : 150 + S * 0.6,
   );
   a.onfinish = end;
   clearTimeout(shift.late);
-  shift.late = setTimeout(end, 700); // ако браузърът е спрял движението
+  shift.late = setTimeout(end, T + 400); // ако браузърът е спрял движението
 }
 $('h-solo').onclick = () =>
   shift(5, () => {
