@@ -729,11 +729,12 @@ export class Play {
         sf = m.grade * Math.cos(de) - m.bank * Math.sin(de),
         sl = -m.grade * Math.sin(de) - m.bank * Math.cos(de);
       c.root.rotation.set(-Math.atan(sf), h, Math.atan(sl));
-      k.roll += (-clamp(m.ay / 26, -1, 1) * 0.055 - k.roll) * Math.min(1, dt * 8);
+      // между колите каросерията се накланя навън от завоя, както в живота
+      k.roll += ((m.wheels != null ? clamp(m.ay / 24, -1, 1) * 0.04 : -clamp(m.ay / 26, -1, 1) * 0.055) - k.roll) * Math.min(1, dt * (m.wheels != null ? 6 : 8));
       k.pit += (clamp(-m.ax * 0.003, -0.03, 0.03) - k.pit) * Math.min(1, dt * 7); // спира: носът кляка; ускорява: вдига се
       c.body.rotation.set(k.pit, 0, k.roll);
       c.body.position.y = m.off ? (rnd() - 0.5) * 0.025 * Math.min(1, v / 20) : 0;
-      c.setSteer(clamp((m.steer * 0.4) / (1 + v * 0.012) - clamp(m.b, -0.6, 0.6) * 0.95, -0.62, 0.62));
+      c.setSteer(m.wheels != null ? clamp(m.wheels * 1.3, -0.62, 0.62) : clamp((m.steer * 0.4) / (1 + v * 0.012) - clamp(m.b, -0.6, 0.6) * 0.95, -0.62, 0.62));
       c.spin(m.vf * dt);
       c.brake(m.brk > 0.2 ? 1 : 0);
       if (c.sunB) {
@@ -962,7 +963,7 @@ export class Play {
     const m = this.me.r,
       C = this.me.c.cabin,
       v = Math.round(Math.abs(m.sp) * 3.6);
-    C.turn(clamp((m.steer * 1.7) / (1 + Math.abs(m.sp) * 0.014) - clamp(m.b, -0.6, 0.6) * 2.4, -1.9, 1.9));
+    C.turn(m.wheels != null ? clamp(m.wheels * 11, -1.9, 1.9) : clamp((m.steer * 1.7) / (1 + Math.abs(m.sp) * 0.014) - clamp(m.b, -0.6, 0.6) * 2.4, -1.9, 1.9));
     C.show(v, m.sp < -0.5 ? 'R' : m.gear, m.rpm, m.boost, m.burn);
   }
 

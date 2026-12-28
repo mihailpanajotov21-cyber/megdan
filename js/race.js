@@ -21,10 +21,16 @@ const SCRUB = 24; // колко скорост губи в плъзгане, а�
 const PEDAL = [0.3, 0.12]; // за колко секунди спирачката хваща и пуска
 const SWING = 3.7; // в нивото за плъзгане носът минава от едната на другата страна по-бавно, рад/с
 const COAST = 0.8; // там след пуснати газ и „Плъзгане“ колата още толкова секунди се носи настрани
-// Между колите: стрелката мести колата настрани с постоянна скорост, а щом я пуснеш, спира почти веднага и продължава право. Не обръща и не дрифти.
-// Две ленти и четвърт в секунда, както се усеща добре в този вид игри; [м/с, засилване, спиране м/с², за колко секунди тръгва]
-const ACROSS = [9.2, 44, 48, 0.07];
-const LEAN = 0.12; // дотолкова се извива носът при най-бързото местене, каквато и да е скоростта, рад
+// Между колите колата завива с предните колела, както е наистина: отива само натам, накъдето сочи носът, и го върти толкова бързо,
+// колкото позволяват скоростта и гумите. Стрелката я води под ъгъл спрямо пътя, пуснеш ли я, сама се изправя. Не обръща и не дрифти.
+const ROAD = {
+  aside: 7.8, // най-много толкова бързо се мести настрани, м/с
+  most: [0.19, 0.12], // и най-много под такъв ъгъл спрямо пътя, рад; второто се добавя при съвсем бавно каране
+  grip: 13.5, // странично ускорение при сцепление 1, м/с²
+  tight: 6.5, // най-малък радиус на завиване, м
+  hand: 0.15, // за колко секунди се завърта воланът
+  brake: [9.2, 0.0014], // спиране при сцепление 1, м/с²: от гумите и от притискането на въздуха при висока скорост (по v²)
+};
 const NOSE = [4.5, 6.2]; // колко бързо носът се завърта в плъзгане и колко бързо се изправя, рад/с
 const ease = x => x * x * (3 - 2 * x);
 // Колко пада банкетът на d метра извън асфалта; sh е ширината му до стената. Същата форма има и пътят в stage.js.
@@ -96,7 +102,7 @@ export class Racer {
     this.bk = 0; // колко е хванала спирачката
     this.bv = 0; // с каква скорост се върти носът спрямо посоката
     this.yaw = 0;
-    this.la = 0; // между колите: с какво ускорение тръгва настрани, м/с²
+    this.wheels = null; // между колите: накъде сочат предните колела, рад
     this.vel();
     this.locate();
   }
@@ -276,7 +282,8 @@ export class Racer {
     if (this.spin > 0) a -= 13 * Math.sign(this.sp);
     if (this.off) a -= Math.min(v, 1) * (2.2 + v * 0.13) * (1.25 - c.o);
     a -= G * this.grade * 0.5;
-    if (press && this.sp > 0.4) a -= mu * BRAKE * this.stop * press * (o.hands ? 1.08 : 1) * (gas && !this.dr ? 0.55 : 1);
+    if (press && this.sp > 0.4)
+      a -= mu * (free ? ROAD.brake[0] + ROAD.brake[1] * v * v : BRAKE * (o.hands ? 1.08 : 1)) * this.stop * press * (gas && !this.dr ? 0.55 : 1);
     if (brk && this.sp <= 0.4 && !this.done && !gas)
       a = this.sp > -9 ? -7 * brk : 0; // задна
     else if (this.sp < -0.1 && !brk) a += 6;
@@ -328,29 +335,27 @@ export class Racer {
           (G ? 1 - 0.45 * clamp((this.cut || 0) / COAST, 0, 1) : 1);
       this.steerRate(w, dt, bt, o.hands);
     } else if ((aside = free)) {
-      // дава ли назад, скоростта е отрицателна, но стрелката пак мести натам, накъдето сочи
       const raw = I.d ? Math.sign(I.s) : clamp(I.s, -1, 1),
         off = wrapA(this.vd - this.rh),
-        top = ACROSS[0] * clamp(0.7 + 0.28 * mu, 0.94, 1.08) * clamp(0.6 + 0.4 * soft, 0.7, 1.4) * Math.min(1, V / 17),
-        edge = st.wall - 1.1, // до мантинелата се плъзга успоредно, без да се удря
-        now = Math.sin(off) * this.sp,
-        want = clamp(raw * top, -Math.max(0, edge + this.l) * 6, Math.max(0, edge - this.l) * 6),
-        A = want * now < 0 || Math.abs(want) < Math.abs(now) ? ACROSS[2] : ACROSS[1],
-        j = (A / ACROSS[3]) * dt; // тръгва меко, не изведнъж
-      this.la += clamp(clamp((want - now) * 16, -A, A) - this.la, -j, j);
-      const next = clamp(now + this.la * dt, -V * 0.7, V * 0.7),
-        e = V > 0.1 ? Math.asin(next / this.sp) : 0,
-        slow = V > 14 && Math.abs(off) < 0.8 ? 9 : V * 0.6 * dt, // при бавно каране се изправя плавно, без да скача; спряла не се върти на място
-        d = clamp(e - off, -slow, slow),
-        most = LEAN + 0.24 * clamp((11 - V) / 8, 0, 1),
-        nose = clamp((Math.sign(this.sp) * next * most) / ACROSS[0] * Math.max(1, Math.min(3, 17 / Math.max(V, 1))), -most, most);
-      this.vd += d;
-      const db = (nose - (off + d) - this.b) * Math.min(1, dt * 14);
-      this.b += clamp(db, -Math.max(slow, dt * 0.02), Math.max(slow, dt * 0.02));
+        home = Math.abs(raw) < 0.1 || raw * off * this.sp < 0, // изправя се или тръгва наобратно: малко по-бързо, за да спре там, където искаш
+        A = ROAD.grip * mu * (home ? 1.25 : 1),
+        far = st.wall - 1.15, // до мантинелата се изправя навреме, без да я удря
+        near = q => (q > 0 ? Math.min(Math.sqrt(A * q), q * 5) : q * 5), // колко бързо може още да отива натам
+        top = ROAD.aside * clamp(0.6 + 0.4 * soft, 0.7, 1.4),
+        most = (ROAD.most[0] + ROAD.most[1] * clamp((7 - V) / 5, 0, 1)) * clamp(0.6 + 0.4 * soft, 0.7, 1.25),
+        want = clamp(raw * Math.min(top, V * Math.sin(most)), -near(far + this.l), near(far - this.l)),
+        e = (V > 0.3 ? Math.asin(clamp(want / this.sp, -0.6, 0.6)) : off) - off, // на заден ход носът сочи обратно
+        lim = Math.min(V / ROAD.tight, A / Math.max(V, 1)),
+        j = lim / (home ? 0.11 : ROAD.hand),
+        w = Math.sign(e) * Math.min(lim, Math.abs(e) * 6, Math.sqrt(1.3 * j * Math.abs(e)));
+      this.yaw += clamp(w - this.yaw, -j * dt, j * dt);
+      this.yaw = clamp(this.yaw, -lim, lim);
+      this.vd += this.yaw * dt;
+      this.b -= this.b * Math.min(1, dt * 7); // остава само след удар
       this.bv = 0;
       this.h = this.vd + this.b;
-      this.yaw = 0;
-      this.ay = this.la;
+      this.ay = this.yaw * this.sp;
+      this.wheels = V > 0.3 ? Math.atan((2.7 * this.yaw) / this.sp) : 0; // накъде сочат предните колела
     } else {
       let w = this.steer * Math.min(geo, lim * 1.04) * (this.sp < 0 ? -1 : 1);
       if (o.hands && V > 8) {
