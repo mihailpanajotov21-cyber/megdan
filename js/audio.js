@@ -1,7 +1,9 @@
 // Звукът: двигатели (js/motors.js), гуми, вятър, удари и бутони
 import { MOTORS, unpack } from './motors.js';
 
-const ALL = 0.6; // сила на целия звук
+const ALL = 0.6, // сила на бутоните и ударите накрая
+  FX = 1.08, // и преди притискането
+  CAR = 1.1; // сила на двигателите, гумите и вятъра
 
 export class Sound {
   constructor() {
@@ -17,34 +19,58 @@ export class Sound {
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A && !ctx) return;
     const c = (this.ctx = ctx || new A()),
-      m = (this.master = c.createGain()),
-      k = c.createDynamicsCompressor();
-    m.gain.value = this.mute ? 0 : 0.8;
-    // силно, но без пращене: притиска върховете, а последното ги заобля
-    k.threshold.value = -15;
-    k.knee.value = 12;
-    k.ratio.value = 5;
-    k.attack.value = 0.004;
-    k.release.value = 0.14;
-    const soft = c.createWaveShaper(),
-      up = c.createGain(),
-      curve = new Float32Array(1025);
-    for (let i = 0; i < 1025; i++) curve[i] = Math.tanh(((i - 512) / 512) * 2) * 0.97;
-    soft.curve = curve;
-    up.gain.value = 0.62;
-    m.connect(k);
+      squeeze = (th, knee, ratio, at, rel) => {
+        const k = c.createDynamicsCompressor();
+        k.threshold.value = th;
+        k.knee.value = knee;
+        k.ratio.value = ratio;
+        k.attack.value = at;
+        k.release.value = rel;
+        return k;
+      },
+      shaper = f => {
+        const w = c.createWaveShaper(),
+          v = new Float32Array(2049);
+        for (let i = 0; i < 2049; i++) v[i] = f((i - 1024) / 1024);
+        w.curve = v;
+        return w;
+      },
+      gain = g => {
+        const n = c.createGain();
+        n.gain.value = g;
+        return n;
+      };
+    // Два пътя, които се събират чак накрая: бутоните и ударите се притискат силно, както винаги,
+    // а двигателите почти не се пипат, за да останат плътни и меки
+    this.master = gain(this.mute ? 0 : 1);
+    this.fx = gain(FX); // бутоните, монетите и ударите
+    const k = squeeze(-15, 12, 5, 0.004, 0.14),
+      up = gain(0.62),
+      soft = shaper(x => Math.tanh(x * 2) * 0.97),
+      half = gain(ALL);
+    this.fx.connect(k);
     k.connect(up);
     up.connect(soft);
-    const half = c.createGain();
-    half.gain.value = ALL;
-    this.fx = c.createGain(); // бутоните, монетите и ударите остават почти колкото бяха
-    this.fx.gain.value = 1.35;
-    this.fx.connect(m);
     soft.connect(half);
-    half.connect(c.destination);
+    half.connect(this.master);
+    this.car = gain(1); // двигателите, гумите и вятърът
+    const kc = squeeze(-14, 16, 2.2, 0.012, 0.28),
+      gc = gain(CAR);
+    this.car.connect(kc);
+    kc.connect(gc);
+    gc.connect(this.master);
+    // последно: до 0.7 не променя нищо, нагоре заобля върховете, за да не режат никога
+    const end = shaper(x => {
+        const a = Math.abs(x) * 2;
+        return Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.26 * Math.tanh((a - 0.7) / 0.26));
+      }),
+      pre = gain(0.5);
+    this.master.connect(pre);
+    pre.connect(end);
+    end.connect(c.destination);
     this.bus = c.createGain(); // двигателите, гумите и вятърът: в пауза млъкват, а бутоните пак щракат
     this.bus.gain.value = this.hushed ? 0 : 1;
-    this.bus.connect(m);
+    this.bus.connect(this.car);
     this.power = c.createGain(); // само двигателите: плъзгачът в „Настройки“
     this.power.gain.value = this.loud ?? 1;
     this.power.connect(this.bus);
@@ -61,7 +87,7 @@ export class Sound {
 
   setMute(v) {
     this.mute = v;
-    if (this.master) this.master.gain.setTargetAtTime(v ? 0 : 0.8, this.ctx.currentTime, 0.05);
+    if (this.master) this.master.gain.setTargetAtTime(v ? 0 : 1, this.ctx.currentTime, 0.05);
   }
 
   // Сила на двигателите, от 0 до 1
@@ -147,68 +173,56 @@ export class Sound {
     return v;
   }
 
-  // Електрически мотор: нисък акорд, вой на зъбните колела, който расте със скоростта, и въздух около него. Без предавки и ауспух
+  // Електрически мотор: плътно ниско бучене, което се вдига със скоростта, мек вой на зъбните колела и въздух около него.
+  // Без предавки, без форсиране и без ауспух
   volts(out, stops, far) {
     const c = this.ctx,
       mix = c.createGain(),
-      shape = c.createWaveShaper(),
-      rough = c.createGain(), // трептенето при тръгване
-      cv = new Float32Array(513),
-      wave = q => c.createPeriodicWave(new Float32Array(q.length), new Float32Array(q)),
-      soft = wave([0, 1, 0.42, 0.3, 0.1, 0.16, 0.05, 0.07]),
-      thin = wave([0, 1, 0.16, 0.22, 0.04, 0.07]);
-    for (let i = 0; i < 513; i++) cv[i] = Math.tanh(((i - 256) / 256) * 2.2);
-    shape.curve = cv;
-    rough.connect(mix);
-    mix.connect(shape);
-    shape.connect(out);
-    const osc = (w, cents = 0) => {
-      const o = c.createOscillator(),
-        g = c.createGain();
-      typeof w === 'string' ? (o.type = w) : o.setPeriodicWave(w);
-      o.detune.value = cents;
-      o.frequency.value = 40;
-      g.gain.value = 0;
-      o.connect(g);
-      g.connect(rough);
-      o.start();
-      stops.push(o);
-      return { f: o.frequency, d: o.detune, g: g.gain };
-    };
-    const hum = [osc(soft, -5), osc(soft, 6), osc(soft, 3)],
-      cry = [osc(thin, -4), osc(thin, 7), osc(soft, 2)],
-      inv = far ? null : osc('sine'),
-      air = this.loop('bandpass', 900, 2.2, mix),
-      am = c.createOscillator(),
-      ad = c.createGain(),
+      dark = c.createBiquadFilter(), // нищо остро: воят остава под 2 кХц
+      osc = (w, cents, to) => {
+        const o = c.createOscillator(),
+          g = c.createGain();
+        w ? o.setPeriodicWave(c.createPeriodicWave(new Float32Array(w.length), new Float32Array(w))) : (o.type = 'sine');
+        o.detune.value = cents;
+        o.frequency.value = 40;
+        g.gain.value = 0;
+        o.connect(g);
+        g.connect(to);
+        o.start();
+        stops.push(o);
+        return { f: o.frequency, d: o.detune, g: g.gain };
+      },
+      full = [0, 1, 0.62, 0.5, 0.28, 0.24, 0.13, 0.1, 0.06, 0.05],
+      hum = [osc(full, -7, mix), osc(full, 6, mix), osc([0, 1, 0.5, 0.2], 1, mix)],
+      cry = far ? [] : [osc(0, -4, mix), osc(0, 5, mix)],
+      air = this.loop('lowpass', 400, 0.3, mix),
       vib = c.createOscillator(),
       vd = c.createGain();
-    stops.push(air.s, am, vib);
-    am.frequency.value = 34;
-    ad.gain.value = 0;
-    am.connect(ad);
-    ad.connect(rough.gain);
-    am.start();
-    vib.frequency.value = 5.3;
-    vd.gain.value = 5;
+    dark.type = 'lowpass';
+    dark.Q.value = 0.5;
+    dark.frequency.value = 1200;
+    mix.connect(dark);
+    dark.connect(out);
+    // съвсем леко люлеене, за да не е като орган
+    vib.frequency.value = 0.7;
+    vd.gain.value = 6;
     vib.connect(vd);
+    vd.connect(hum[1].d);
     for (const q of cry) vd.connect(q.d);
     vib.start();
+    stops.push(air.s, vib);
+    const [H, W, A] = [0.14, 0.07, 0.75]; // бученето, воят и въздухът
     // u: колко бързо се върти, от 0 до 1; load: газта; burn: турбото
     return (u, load, burn, to) => {
-      const lo = 44 + 128 * u,
-        hi = 150 + 1750 * Math.pow(u, 0.9),
+      const lo = 58 + 150 * Math.pow(u, 0.85),
+        hi = 210 + 980 * Math.pow(u, 0.9),
         go = Math.min(1, u * 6),
-        l = (0.3 + 0.7 * load) * (burn ? 1.35 : 1);
-      [1, 1.5, 2.005].forEach((k, i) => (to(hum[i].f, lo * k, 0.03), to(hum[i].g, [0.34, 0.2, 0.13][i] * l, 0.05)));
-      [1, 1.335, 0.5].forEach((k, i) => (to(cry[i].f, hi * k, 0.03), to(cry[i].g, [0.2, 0.1, 0.2][i] * go * l * (1 - 0.35 * u), 0.05)));
-      if (inv) {
-        to(inv.f, 6200 - 2600 * Math.min(1, u * 5), 0.05);
-        to(inv.g, 0.014 * load * Math.max(0, 1 - u * 3), 0.05);
-      }
-      to(air.fl.frequency, Math.min(6500, hi * 1.35), 0.04);
-      to(air.g.gain, (0.1 + 0.5 * load) * go * (0.5 + 0.5 * u) * (burn ? 1.6 : 1), 0.05);
-      to(ad.gain, 0.32 * load * Math.max(0.12, 1 - u * 2.2), 0.05);
+        l = (0.7 + 0.3 * load) * (burn ? 1.15 : 1);
+      [1, 1.004, 2].forEach((k, i) => (to(hum[i].f, lo * k, 0.04), to(hum[i].g, [H, H * 0.85, H * 0.45][i] * l * (1 - 0.25 * u), 0.06)));
+      cry.forEach((q, i) => (to(q.f, hi * [1, 1.37][i], 0.04), to(q.g, [W, W * 0.6][i] * go * (0.55 + 0.45 * load) * (1 - 0.5 * u), 0.06)));
+      to(air.fl.frequency, 240 + 520 * u, 0.05);
+      to(air.g.gain, A * (0.6 + 0.4 * load) * go * (0.35 + 0.65 * u) * (burn ? 1.4 : 1), 0.06);
+      to(dark.frequency, 550 + 600 * load + 750 * u, 0.05);
     };
   }
 
@@ -224,8 +238,8 @@ export class Sound {
       stops = [];
     out.gain.value = 0;
     lp.type = 'lowpass';
-    lp.Q.value = 0.4;
-    lp.frequency.value = 6000;
+    lp.Q.value = 0.5;
+    lp.frequency.value = 2000;
     lp.connect(out);
     out.connect(vol);
     if (!far) out.connect(this.street());
@@ -233,7 +247,9 @@ export class Sound {
       vol.connect(pan);
       pan.connect(this.power);
     } else vol.connect(this.power);
-    const reel = (q, to = lp) => {
+    // at, r0: кръговете на двигателя тръгват заедно и вървят в крак (началото на всеки е един и същ миг от работата му),
+    // затова преливат един в друг без биене
+    const reel = (q, to = lp, at, r0) => {
       const n = c.createBufferSource(),
         g = c.createGain();
       n.buffer = q.b;
@@ -241,7 +257,8 @@ export class Sound {
       g.gain.value = 0;
       n.connect(g);
       g.connect(to);
-      n.start(0, Math.random() * q.b.duration);
+      if (r0) n.playbackRate.value = r0 / q.rpm;
+      at ? n.start(at, 0) : n.start(0, Math.random() * q.b.duration);
       stops.push(n);
       return { r: n.playbackRate, g: g.gain, rpm: q.rpm };
     };
@@ -253,21 +270,20 @@ export class Sound {
     // вятърът и пътят не зависят от плъзгача за двигателя; при чуждите коли не се чуват
     const wi = far ? null : hiss('lowpass', 500, 0.4, this.bus),
       gv = far ? null : hiss('bandpass', 240, 0.7, this.bus),
-      tu = s.turbo && !far ? hiss('bandpass', 4000, 1.4) : null,
+      tu = s.turbo && !far ? hiss('bandpass', 1500, 1.1) : null,
       ar = far ? null : hiss('bandpass', 900, 0.5); // въздухът, който нахлува с „Турбо“
     let dead = false,
       M = null, // записите, щом се заредят
       X = null,
       on = [],
-      off = [],
       je = null,
       ty = null; // гумите, от запис
     const ev = s.ev ? this.volts(lp, stops, far) : null;
     if (!ev) this.motor(id)
       .then(m => {
         if (dead) return;
-        on = m.on.map(q => reel(q));
-        off = far ? [] : m.off.map(q => reel(q));
+        const at = c.currentTime + 0.02;
+        on = m.on.map(q => reel(q, lp, at, m.lo));
         M = m;
       })
       .catch(() => {});
@@ -287,11 +303,11 @@ export class Sound {
         a = c.createGain();
       n.buffer = this.noise;
       f.type = 'bandpass';
-      f.Q.value = 0.9;
-      f.frequency.setValueAtTime(4600, t);
-      f.frequency.exponentialRampToValueAtTime(1500, t + 0.45);
+      f.Q.value = 0.7;
+      f.frequency.setValueAtTime(2300, t);
+      f.frequency.exponentialRampToValueAtTime(700, t + 0.45);
       a.gain.setValueAtTime(0.0001, t);
-      a.gain.linearRampToValueAtTime(0.24 * k, t + 0.025);
+      a.gain.linearRampToValueAtTime(0.13 * k, t + 0.05);
       a.gain.exponentialRampToValueAtTime(0.0005, t + 0.5);
       n.connect(f);
       f.connect(a);
@@ -328,29 +344,29 @@ export class Sound {
         const spin = !ev ? rpm : x.rev === true ? rpm * 0.85 : Math.min(1.2, v / 84); // електрическата няма предавки: воят върви със скоростта
         if (ev) ev(spin, load, x.burn, to);
         if (M) {
-          const now = (M.lo + rpm * (M.hi - M.lo)) * (1 + wob * (rpm < 0.2 ? 1 : 0.35));
-          // между двата най-близки записа, по логаритъм
-          const mix = (L, k) => {
-            const e = L.map(q => Math.log(now / q.rpm));
-            L.forEach((q, i) => {
-              let w = 0;
-              if (e[i] >= 0) w = i === L.length - 1 ? 1 : e[i + 1] < 0 ? Math.cos(((e[i] / (e[i] - e[i + 1])) * Math.PI) / 2) : 0;
-              else w = i === 0 ? 1 : e[i - 1] >= 0 ? Math.sin(((e[i - 1] / (e[i - 1] - e[i])) * Math.PI) / 2) : 0;
-              to(q.r, now / q.rpm, 0.02);
-              to(q.g, w * k * M.k, 0.03);
-            });
-          };
-          mix(on, far ? 0.5 + 0.5 * load : Math.sqrt(load));
-          mix(off, Math.sqrt(1 - load) * 0.85);
+          const now = (M.lo + rpm * (M.hi - M.lo)) * (1 + wob * (rpm < 0.2 ? 0.8 : 0.3));
+          // между двата най-близки кръга, по логаритъм; тонът им е в крак, затова се събират почти право
+          const e = on.map(q => Math.log(now / q.rpm));
+          on.forEach((q, i) => {
+            let w = 0;
+            if (e[i] >= 0) w = i === on.length - 1 ? 1 : e[i + 1] < 0 ? 1 - e[i] / (e[i] - e[i + 1]) : 0;
+            else w = i === 0 ? 1 : e[i - 1] >= 0 ? e[i - 1] / (e[i - 1] - e[i]) : 0;
+            to(q.r, now / q.rpm, 0.02);
+            to(q.g, Math.pow(w, 0.8) * M.k, 0.02);
+          });
         }
         // спряла кола без газ не се чува
         const awake = x.rev === true ? 1 : Math.min(1, Math.max(v / 3, thr * 4));
-        to(out.gain, awake * (0.6 + 0.75 * spin) * (far ? 0.5 : 1) * (0.55 + 0.45 * load) * s.vol * (x.burn ? 1.3 : 1) * (x.shift > 0 && !ev ? 0.3 : 1) * (1 + wob * (ev ? 1 : 4)), x.shift > 0 && !ev ? 0.012 : awake < 1 ? 0.12 : 0.03);
+        // при смяна на предавка за миг отпуска: по-тихо и по-глухо, без рязко прекъсване
+        const cut = x.shift > 0 && !ev,
+          pull = cut ? load * 0.45 : load;
+        to(out.gain, awake * (0.62 + 0.7 * spin) * (far ? 0.5 : 1) * (0.42 + 0.58 * pull) * s.vol * (x.burn ? 1.12 : 1) * (1 + wob * (ev ? 1 : 2)), cut ? 0.02 : awake < 1 ? 0.12 : 0.04);
         if (ar) {
-          to(ar.g, x.burn ? 0.5 : 0, x.burn ? 0.12 : 0.05);
+          to(ar.g, x.burn ? 0.26 : 0, x.burn ? 0.12 : 0.05);
           to(ar.f, 700 + rpm * 1100, 0.06);
         }
-        to(lp.frequency, far ? 4200 : 4500 + 7500 * load + 3000 * rpm, 0.05);
+        // газта отваря звука плавно, пусната го прави по-глух, но това е същият двигател
+        to(lp.frequency, ev ? 5200 : (far ? 700 : 900) * Math.pow(far ? 5 : 9, Math.pow(pull, 0.7)) * (0.8 + 0.5 * rpm), cut ? 0.02 : 0.05);
 
         if (!far && !ev) {
           if (thr > 0.4 && !blip) {
@@ -366,8 +382,8 @@ export class Sound {
         if (tu) {
           const goal = load * Math.min(1, 0.15 + rpm * 1.1);
           spool += (goal - spool) * Math.min(1, dt * (goal > spool ? 2.6 : 7));
-          to(tu.f, 2200 + spool * 3600, 0.05);
-          to(tu.g, spool * spool * 0.05 * s.turbo, 0.05);
+          to(tu.f, 900 + spool * 1500, 0.05);
+          to(tu.g, spool * spool * 0.045 * s.turbo, 0.05);
         }
         if (je) {
           const k = Math.min(1, v / 139);
@@ -411,7 +427,7 @@ export class Sound {
     const power = this.power;
     if (front) {
       this.street();
-      if (!this.front) (this.front = this.ctx.createGain()).connect(this.master);
+      if (!this.front) (this.front = this.ctx.createGain()).connect(this.car);
       this.front.gain.value = Math.max(0.5, this.loud ?? 1);
       this.power = this.front;
     }
