@@ -128,6 +128,7 @@ export function tidy() {
     top: int(b.top, 0, 520, 0),
     day: { no: int(d.no, 0, 1e9, 0), n: int(d.n, 0, 1e5, 0), best: int(d.best, 0, 1e5, 0) },
   };
+  save.tt = Object.fromEntries(Object.entries(obj(save.tt) ? save.tt : {}).filter(([k, q]) => STAGES.some(s => s.id === k) && Array.isArray(q) && q[0] > 0 && q[0] < 600 && carOf(q[1]) && !carOf(q[1]).secret));
   save.tops = Object.fromEntries(Object.entries(obj(save.tops) ? save.tops : {}).filter(([k, q]) => STAGES.some(s => s.id === k) && Number.isInteger(q?.n) && q.n >= 1 && q.n <= 100 && q.time > 0));
   save.rk = tidyRank(save.rk);
   // купените трасета; където вече има рекорд, остава отворено

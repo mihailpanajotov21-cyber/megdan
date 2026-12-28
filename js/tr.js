@@ -729,4 +729,10 @@ export const TR = {
   'Върни обичайните': 'Varsayılana dön',
   'Клавиши': 'Tuşlar',
   'Натисни място и после клавиша, който искаш. Esc отказва, Backspace маха клавиша.': 'Bir kutuya tıkla, sonra istediğin tuşa bas. Esc iptal eder, Backspace tuşu kaldırır.',
+  'Зареждам класацията…': 'Sıralama yükleniyor…',
+  'Топ 100: {0}': 'İlk 100: {0}',
+  'Направи акаунт, за да влезеш в Топ 100': 'İlk 100 için hesap aç',
+  'Още няма времена. Карай го в „Рекорди“ и си първи.': 'Henüz süre yok. Rekorlar\'da sür ve ilk sen ol.',
+  'Злато: 1. до 10. място. Сребро: 11. до 50. Бронз: 51. до 100. Времената се карат в „Рекорди“, с Ghost не се броят.': 'Altın: 1-10. sıra. Gümüş: 11-50. Bronz: 51-100. Süreleri Rekorlar\'da yap, Ghost sayılmaz.',
+  'Виж Топ 100': 'İlk 100\'e bak',
 };

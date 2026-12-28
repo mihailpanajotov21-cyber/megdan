@@ -729,4 +729,10 @@ export const DE = {
   'Върни обичайните': 'Zurücksetzen',
   'Клавиши': 'Tasten',
   'Натисни място и после клавиша, който искаш. Esc отказва, Backspace маха клавиша.': 'Klicke ein Feld an und drücke die gewünschte Taste. Esc bricht ab, Backspace entfernt die Taste.',
+  'Зареждам класацията…': 'Rangliste wird geladen…',
+  'Топ 100: {0}': 'Top 100: {0}',
+  'Направи акаунт, за да влезеш в Топ 100': 'Erstelle ein Konto für die Top 100',
+  'Още няма времена. Карай го в „Рекорди“ и си първи.': 'Noch keine Zeiten. Fahr sie in „Rekorde“ und sei der Erste.',
+  'Злато: 1. до 10. място. Сребро: 11. до 50. Бронз: 51. до 100. Времената се карат в „Рекорди“, с Ghost не се броят.': 'Gold: Platz 1 bis 10. Silber: 11 bis 50. Bronze: 51 bis 100. Zeiten fährst du in „Rekorde“, Ghost zählt nicht.',
+  'Виж Топ 100': 'Top 100 ansehen',
 };

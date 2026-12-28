@@ -8,6 +8,7 @@
 // Съобщенията rk… са за Ranked (ranked.js): сървърът сам събира двама непознати в стая.
 // Който е влязъл пръв, е домакин. Излезе ли, домакин става този с най-малкото място.
 import http from 'node:http';
+import { times } from './times.js';
 import { WebSocketServer } from 'ws';
 import { ranked } from './ranked.js';
 import { start } from './base.js';
@@ -64,6 +65,8 @@ const duel = ranked({
 });
 
 const server = http.createServer((q, r) => {
+  const ip = String(q.headers['cf-connecting-ip'] || q.headers['x-forwarded-for'] || q.socket.remoteAddress).split(',')[0].trim();
+  if (times(q, r, ip)) return;
   r.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
   r.end('Sixth Gear: буден съм\n');
 });
