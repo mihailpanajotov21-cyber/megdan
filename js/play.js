@@ -1,4 +1,5 @@
 // Едно състезание: решетка, стъпки на физиката, съперници, камера, частици, финал
+import { pace } from './units.js';
 import * as THREE from 'three';
 import { Racer, DT, LEAST, clamp, wrapA, gapS, things, drafts } from './race.js';
 import { drive, rubber } from './ai.js';
@@ -960,7 +961,7 @@ export class Play {
   dash() {
     const m = this.me.r,
       C = this.me.c.cabin,
-      v = Math.round(Math.abs(m.sp) * 3.6);
+      v = pace(Math.abs(m.sp) * 3.6);
     C.turn(m.wheels != null ? clamp(m.wheels * 11, -1.9, 1.9) : clamp((m.steer * 1.7) / (1 + Math.abs(m.sp) * 0.014) - clamp(m.b, -0.6, 0.6) * 2.4, -1.9, 1.9));
     C.show(v, m.sp < -0.5 ? 'R' : m.gear, m.rpm, m.boost, m.burn);
   }

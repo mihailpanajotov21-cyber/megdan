@@ -1,4 +1,5 @@
 // Гаражът: площадката с колата и панелът за смяна на вида
+import { pace, miles } from './units.js';
 import * as THREE from 'three';
 import { makeWorld } from './world.js';
 import { CARS, carOf, rimOf, kmh, makeCar, dropGeo, FINS, RKFIN, RKRIM, STRIPES, STICKERS, drawSticker } from './cars.js';
@@ -544,7 +545,7 @@ export class GarageUI {
     } // в админ всичко е отключено и се запазва без „Купи“
     if (!this.mine && this.tab !== 'cars') this.tab = 'cars';
     $('g-name').textContent = t(c.name);
-    $('g-tag').textContent = t(c.tag);
+    $('g-tag').textContent = t(c.tag).replace(/\b(380|500)\b/, v => pace(v));
     TABS.forEach(([, n], i) => {
       $('g-rail').children[i].textContent = t(n);
     });
@@ -554,9 +555,9 @@ export class GarageUI {
           i = el('i'),
           up = k === 'a' ? 1 + 0.02 * u.e : k === 'v' ? 1 + 0.01 * u.e : k === 'g' ? 1 + 0.02 * u.t : 1,
           s = stopFrom(200 / 3.6, c.g, u);
-        r.append(el('span', '', t(n)), i);
+        r.append(el('span', '', miles ? t(n).replace('200', '125') : t(n)), i);
         if (k === 'v') r.append(el('b', '', t('{0} км/ч', kmh(c, u.e))));
-        if (k === 's') r.append(el('b', '', t('{0} м', Math.round(s))));
+        if (k === 's') r.append(el('b', '', miles ? Math.round(s * 3.281) + ' ft' : t('{0} м', Math.round(s))));
         i.style.setProperty('--v', clamp(f({ ...c, s, [k]: k === 's' ? s : c[k] * up }), 0.06, 1));
         return r;
       }),

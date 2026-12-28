@@ -43,6 +43,7 @@ import {
 import { shown, trial, ranks } from './ranked.js';
 import { badge } from './badge.js';
 import { rankScreen } from './rise.js';
+import { keyTip, keyTable, legend } from './keys.js';
 import { medalScreen, won, visit, count } from './medals.js';
 import { RANKS } from '../server/rank.js';
 import { tidy, tidyMail } from './tidy.js';
@@ -69,7 +70,8 @@ const btn = (c, t, fn) => {
   return b;
 };
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches,
-  coarse = matchMedia('(pointer:coarse)').matches;
+  coarse = matchMedia('(pointer:coarse)').matches,
+  mouse = matchMedia('(pointer:fine) and (hover:hover)').matches; // компютър или лаптоп
 const app = $('app'),
   stageOf = id => STAGES.find(s => s.id === id);
 const MODES = [
@@ -1092,6 +1094,8 @@ function settings() {
         }),
       ),
     );
+  if (mouse)
+    rows.push(row(t('Клавиши'), t('Натисни място и после клавиша, който искаш. Esc отказва, Backspace маха клавиша.'), keyTable({ opt: o, el, btn, snd, save: store })));
   rows.push(
     row(
       t('Призрак'),
@@ -1486,7 +1490,7 @@ const friends = online({
   profile: () => openProfile(),
   begin() {
     // „Давай!“ е насрочено, излиза се от екрана за изчакване
-    hud.open(play, save.races > 3 ? '' : t((touched ? TIPS : KEYTIPS)[0]));
+    hud.open(play, save.races > 3 ? '' : t((touched ? TIPS : KEYTIPS())[0]));
     input.clear();
     go('race');
     last = performance.now();
@@ -1512,7 +1516,7 @@ const TIPS = [
   'Натисни газта точно на „Давай!“ и тръгваш първи.',
   'Залепи се зад друга кола: въздушната струя те дърпа и пълни турбото.',
 ];
-const KEYTIPS = ['Стрелките завиват, нагоре е газ, надолу е спирачка. Shift пуска турбото, V сменя изгледа.', ...TIPS.slice(1)];
+const KEYTIPS = () => [keyTip(save.opt), ...TIPS.slice(1)];
 const ROADTIP =
     'Триъгълникът е над колата, която е на пътя ти: заобиколи я или ѝ присветни, за да се дръпне. Колкото по-близо минеш, толкова повече точки. Тежък удар е край.',
   TWOTIP = 'Твоите ленти са двете вдясно. Отвъд двойната линия колите идват срещу теб и не се дръпват, но там точките за пътя са двойни.';
@@ -1643,9 +1647,11 @@ async function start() {
               ? TWOTIP
               : st.mode === 'traffic'
                 ? ROADTIP
-                : (touched ? TIPS : KEYTIPS)[save.races - 1] || '',
+                : (touched ? TIPS : KEYTIPS())[save.races - 1] || '',
       ),
     );
+  // от клавиатура: първите карания клавишите стоят малко долу вляво
+  $('r-keys').replaceChildren(...(!touched && save.races <= 10 ? [legend(save.opt, el, !!play.traffic)] : []));
   go('race');
   last = performance.now();
 }
@@ -1719,7 +1725,7 @@ function pause() {
   const rk = play?.o.rank || play?.o.duel; // в Ranked се кара докрай
   $('p-again').hidden = !!play?.net || !!rk;
   $('p-n').textContent = [play?.net ? t('Другите карат, играта не спира.') : '', rk ? t('Излезеш ли, губиш.') : ''].filter(Boolean).join(' ');
-  $('p-jobs').replaceChildren(...(play?.traffic ? [jobList(play.watch)] : []));
+  $('p-jobs').replaceChildren(...(play?.traffic ? [jobList(play.watch)] : touched ? [] : [legend(save.opt, el)]));
   $('p-home').hidden = !play?.net && !ends();
   $('p-home').firstChild.textContent = play?.net ? t('Излез') : play?.slide && !play.slide.of ? t('Край|бутон') : t('Приключи');
   $('p-menu').classList.toggle('wide', $('p-again').hidden !== $('p-home').hidden); // сам на реда е широк
@@ -1923,7 +1929,7 @@ function result() {
       q = r.pay; // последната колона: колко монети носи всяко нещо
     for (const [a, b, c] of [
       [t('Точки'), best ? money(r.score) : t('{0}, рекорд {1}', money(r.score), money(old.score))],
-      [t('Изминато'), r.two ? t('{0} км, насрещно {1}', km(r.dist), km(r.anti)) : t('{0} км', km(r.dist)), q.run],
+      [t('Изминато'), r.two ? t('{0} км, насрещно {1}', km(r.dist), t('{0} км', km(r.anti))) : t('{0} км', km(r.dist)), q.run],
       [t('Подминати коли'), money(r.past), q.past],
       [t('На косъм|ред'), r.best > 1 ? t('{0}, до {1} поред', r.near, r.best) : r.near, q.close],
       [t('Над 200 км/ч'), t('{0} сек', Math.floor(r.fast)), q.fast],
@@ -2135,15 +2141,16 @@ if (phone)
 // --- клавиатура ---
 addEventListener('keydown', e => {
   if (mode === 'race') {
-    if (input.onKey(e, true)) {
+    const act = input.onKey(e, true);
+    if (act) {
       e.preventDefault();
       if (touched) {
         touched = false;
         document.body.classList.add('keys');
       }
     }
-    if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) pause();
-    if ((e.code === 'KeyV' || e.code === 'KeyC') && !e.repeat) nextView();
+    if ((e.code === 'Escape' || act === 'p') && !e.repeat) pause();
+    if (act === 'v' && !e.repeat) nextView();
   } else if (e.repeat) return;
   else if (e.code === 'Escape') back();
   else if (e.code === 'Enter' && document.activeElement === document.body) {

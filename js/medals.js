@@ -5,6 +5,7 @@ import { t, lang, dec } from './lang.js';
 import { STAGES } from './track.js';
 import { BIG, bigDone, bigNext, short, dayNo, nextDay } from './goals.js';
 import { clock } from './hud.js';
+import { MILE, miles, pace } from './units.js';
 
 // Изгледите в Traffic: всеки има свой медал за изминатия път
 export const LOOKS = { zalez: 'Залез', planina: 'Планина', pustinya: 'Пустиня', more: 'Море', grad: 'Нощен град', gora: 'Гора' };
@@ -102,7 +103,7 @@ const WRITE = {
     plain(c, 256, 274, 78, few(m.v * k), '#241400', 'Tektur, SofiaX, sans-serif', 176);
   },
   dist(c, m, k) {
-    const s = money(m.v * k),
+    const s = money(m.v * k * (miles ? MILE : 1)),
       u = t('км');
     c.font = '800 38px Tektur, SofiaX, sans-serif';
     const w = c.measureText(s).width;
@@ -117,7 +118,7 @@ const WRITE = {
   speed(c, m, k) {
     const v = m.v * k,
       a = ((150 + (240 * Math.min(520, v)) / 520) * Math.PI) / 180;
-    metal(c, 256, 414, 78, String(Math.round(v)), 'gold', 200);
+    metal(c, 256, 414, 78, String(pace(v)), 'gold', 200);
     plain(c, 256, 466, 27, up(t('км/ч')), '#fff');
     c.save();
     c.translate(256, 329);
@@ -344,7 +345,7 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz }) {
         g = el('div', 'ten');
       for (const v of FAST) {
         const d = el('div', bd().top >= v ? 'done' : '');
-        d.append(el('b', '', v), el('span', '', bd().top >= v ? '✓' : t('км/ч')));
+        d.append(el('b', '', pace(v)), el('span', '', bd().top >= v ? '✓' : t('км/ч')));
         g.append(d);
       }
       p.append(el('h3', '', t('Най-висока скорост')), g, el('p', '', t('Баджът се обновява сам, щом минеш рекорда си.')));

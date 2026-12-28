@@ -4,6 +4,7 @@ import { DE } from './de.js';
 import { RU } from './ru.js';
 import { TR } from './tr.js';
 
+import { local } from './units.js';
 const EN = {
   Задачи: 'Tasks',
   Меню: 'Menu',
@@ -222,6 +223,15 @@ const EN = {
   'още {0} дни': '{0} more days',
   'Утре: {0} монети. Нов ден след {1}.': 'Tomorrow: {0} coins. New day in {1}.',
   'Всеки ден по {0} монети. Нов ден след {1}.': '{0} coins every day. New day in {1}.',
+  'Наляво': 'Left',
+  'Надясно': 'Right',
+  'Интервал': 'Space',
+  '{0} и {1} завиват, {2} е газ, {3} е спирачка. {4} пуска турбото, {5} сменя изгледа.': '{0} and {1} steer, {2} is gas, {3} is brake. {4} fires the Turbo, {5} changes the view.',
+  'Натисни клавиш': 'Press a key',
+  'няма': 'none',
+  'Върни обичайните': 'Reset to default',
+  'Клавиши': 'Keys',
+  'Натисни място и после клавиша, който искаш. Esc отказва, Backspace маха клавиша.': 'Click a slot, then press the key you want. Esc cancels, Backspace removes the key.',
   // мисии, задача за деня, трофеи
   Мисии: 'Missions',
   '{0} от {1}': '{0} of {1}',
@@ -767,7 +777,7 @@ const fixed = []; // надписите, които стоят в самата �
 export const lang = () => now;
 export function t(s, ...a) {
   const r = now === 'bg' ? s.split('|')[0] : (ALL[now][s] ?? EN[s] ?? s);
-  return a.length ? r.replace(/\{(\d)\}/g, (_, i) => a[i]) : r;
+  return local(a.length ? r.replace(/\{(\d)\}/g, (_, i) => a[i]) : r, now); // в САЩ и Великобритания: мили
 }
 export const dec = s => (now === 'en' ? String(s) : String(s).replace('.', ',')); // десетична запетая или точка
 export const auto = () => /^(bg|de|ru|tr)\b/i.exec(navigator.languages?.[0] || navigator.language || 'bg')?.[1].toLowerCase() || 'en'; // езикът на телефона

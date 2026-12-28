@@ -2,6 +2,7 @@
 import { CARS, carOf, FINS, RKFIN, RKRIM, STRIPES, STICKERS } from './cars.js';
 import { STAGES } from './track.js';
 import { CUPS, BIG } from './goals.js';
+import { tidyKeys } from './keys.js';
 import { save, TRACKS } from './store.js';
 import { LANGS } from './lang.js';
 import { TIMES, SLIDE_CAP } from './slide.js';
@@ -161,6 +162,7 @@ export function tidy() {
       delete r.pts120;
     }
   } // рекордът от 2 минути важи и без край
+  o.keys = tidyKeys(o.keys);
   o.steer = one(o.steer, ['arrows', 'wheel', 'tilt'], 'arrows');
   delete o.sens; // чувствителността на завиването вече я няма
   delete o.turn;

@@ -720,4 +720,13 @@ export const DE = {
   'още {0} дни': 'noch {0} Tage',
   'Утре: {0} монети. Нов ден след {1}.': 'Morgen: {0} Münzen. Neuer Tag in {1}.',
   'Всеки ден по {0} монети. Нов ден след {1}.': 'Jeden Tag {0} Münzen. Neuer Tag in {1}.',
+  'Наляво': 'Links',
+  'Надясно': 'Rechts',
+  'Интервал': 'Leertaste',
+  '{0} и {1} завиват, {2} е газ, {3} е спирачка. {4} пуска турбото, {5} сменя изгледа.': '{0} und {1} lenken, {2} ist Gas, {3} ist Bremse. {4} zündet den Turbo, {5} wechselt die Ansicht.',
+  'Натисни клавиш': 'Taste drücken',
+  'няма': 'keine',
+  'Върни обичайните': 'Zurücksetzen',
+  'Клавиши': 'Tasten',
+  'Натисни място и после клавиша, който искаш. Esc отказва, Backspace маха клавиша.': 'Klicke ein Feld an und drücke die gewünschte Taste. Esc bricht ab, Backspace entfernt die Taste.',
 };

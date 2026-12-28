@@ -1,20 +1,6 @@
 // Управление: стрелки, волан или накланяне вляво, над тях фаровете („Между колите“); газ, спирачка и вихър вдясно; клавиатура и джойстик
 import { clamp } from './race.js';
-
-const KEYS = {
-  ArrowLeft: 'l',
-  KeyA: 'l',
-  ArrowRight: 'r',
-  KeyD: 'r',
-  ArrowUp: 'g',
-  KeyW: 'g',
-  ArrowDown: 'b',
-  KeyS: 'b',
-  ShiftLeft: 'n',
-  ShiftRight: 'n',
-  Space: 'n',
-  KeyH: 'h',
-};
+import { actOf } from './keys.js';
 
 export class Input {
   // el: слоят, който хваща пръстите; map(x, y): от екран към координати на играта; opt: настройките
@@ -73,10 +59,10 @@ export class Input {
   }
 
   onKey(e, v) {
-    const k = KEYS[e.code];
+    const k = actOf(this.opt, e.code);
     if (!k) return false;
     this.key[k] = v;
-    return true;
+    return k;
   }
 
   get u() {
@@ -156,8 +142,8 @@ export class Input {
       k = this.key;
     let d = k.l || k.r ? 1 : this.pad.d,
       s = (k.l ? 1 : 0) - (k.r ? 1 : 0) || this.pad.s,
-      g = k.g ? 1 : this.pad.g,
-      b = k.b ? 1 : this.pad.b,
+      g = k.g || k.x ? 1 : this.pad.g,
+      b = k.b || k.x ? 1 : this.pad.b,
       n = k.n ? 1 : this.pad.n,
       h = k.h ? 1 : this.pad.h;
     this.held = { l: false, r: false, g: false, b: false, both: false, n: false, h: false };

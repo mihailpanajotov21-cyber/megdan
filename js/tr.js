@@ -720,4 +720,13 @@ export const TR = {
   'още {0} дни': '{0} gün daha',
   'Утре: {0} монети. Нов ден след {1}.': 'Yarın: {0} jeton. Yeni gün: {1}.',
   'Всеки ден по {0} монети. Нов ден след {1}.': 'Her gün {0} jeton. Yeni gün: {1}.',
+  'Наляво': 'Sol',
+  'Надясно': 'Sağ',
+  'Интервал': 'Boşluk',
+  '{0} и {1} завиват, {2} е газ, {3} е спирачка. {4} пуска турбото, {5} сменя изгледа.': '{0} ve {1} dönüş, {2} gaz, {3} fren. {4} turboyu açar, {5} görünümü değiştirir.',
+  'Натисни клавиш': 'Tuşa bas',
+  'няма': 'yok',
+  'Върни обичайните': 'Varsayılana dön',
+  'Клавиши': 'Tuşlar',
+  'Натисни място и после клавиша, който искаш. Esc отказва, Backspace маха клавиша.': 'Bir kutuya tıkla, sonra istediğin tuşa bas. Esc iptal eder, Backspace tuşu kaldırır.',
 };
