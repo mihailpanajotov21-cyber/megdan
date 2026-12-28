@@ -13,12 +13,22 @@ const $ = id => document.getElementById(id),
 // ---------- числата ----------
 let key = '', last = 0, line = Promise.resolve();
 try { key = localStorage.getItem(KEY) || ''; } catch { /* няма памет */ }
-const ask = (path, q) => (line = line.catch(() => {}).then(async () => { // GoatCounter пуска до 4 въпроса в секунда
-  await new Promise(r => setTimeout(r, Math.max(0, last + 280 - Date.now())));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+// GoatCounter пуска до 4 заявки в секунда, а браузърът праща по две за всеки въпрос (първо пита може ли). Затова въпросите са през 0,7 сек.
+const once = async (path, q) => {
+  await wait(Math.max(0, last + 700 - Date.now()));
   last = Date.now();
   const r = await fetch(API + path + '?' + new URLSearchParams(q), { headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout?.(20000) });
   if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
   return r.json();
+};
+const ask = (path, q) => (line = line.catch(() => {}).then(async () => { // ако откаже за малко, пита пак до три пъти
+  for (let n = 1; ; n++) {
+    try { return await once(path, q); } catch (e) {
+      if (n > 3 || navigator.onLine === false || (e.status && e.status !== 429 && e.status < 500)) throw e;
+      await wait(n * 1200);
+    }
+  }
 }));
 const span = from => { const e = new Date(Date.now() + 36e5); e.setMinutes(0, 0, 0); return { start: from + 'T00:00:00Z', end: e.toISOString().slice(0, 19) + 'Z' }; };
 
@@ -96,21 +106,30 @@ function chart() {
   $('hr').hidden = today || sum(hrs.map(x => x.n)) < 30; // при малко хора часът нищо не значи
   if (!$('hr').hidden) bars($('hbars'), hrs, x => `${x.i} ч.: ${num(x.n)}`, (x, best) => { $('ht').textContent = x ? `Около ${x.i} ч.: ${num(x.n)} ${times(x.n)}` : `Най-силният час е ${best.i} ч.`; });
 }
-function rest([refs, lands, sys, langs]) {
-  const R = group(refs.stats || [], s => refName(s.name)).slice(0, 6), rm = R[0]?.n || 1;
-  $('refsay').textContent = R.length ? 'Колкото по-напред е колата, толкова повече хора е довела.' : 'Още никой не е излязъл на старта.';
-  $('refs').replaceChildren(...R.map((x, i) => { const li = el('li'), p = el('p'), s = el('span'); p.append(el('b', x.name), el('b', num(x.n))); s.append(el('i', '', { '--v': x.n / rm, '--n': i })); li.append(p, s); return li; }));
-  const L = (lands.stats || []).filter(s => s.count), lm = L[0]?.count || 1;
-  $('lt').textContent = L.length === 1 ? 'Играят я в една държава' : L.length ? `Играят я в ${lands.more ? 'над ' : ''}${L.length} държави` : 'Още няма държави';
-  $('lands').replaceChildren(...L.slice(0, 8).map(s => { const c = land(s), li = el('li'); li.append(el('em', c.flag, { 'aria-hidden': true }), el('b', c.name), el('b', num(s.count)), el('i', '', { '--v': s.count / lm })); return li; }));
-  $('more').textContent = L.length > 8 ? `И още: ${L.slice(8, 20).map(s => land(s).name).join(', ')}` : '';
-  const S = group(sys.stats || [], s => kind(s.name)), st = sum(S.map(x => x.n)) || 1, K = { Android: '#ffb21e', 'iPhone и iPad': '#f3e9ea', Компютър: '#c0637c', Друго: '#7d5663' };
-  $('ph').hidden = !S.length;
-  $('mix').replaceChildren(...S.map(x => el('i', '', { '--v': x.n, '--k': K[x.name] })));
-  $('mk').replaceChildren(...S.map(x => { const li = el('li'); li.append(el('i', '', { '--k': K[x.name] }), `${x.name} `, el('b', Math.round((x.n / st) * 100) + '%')); return li; }));
-  const G = group((langs.stats || []).filter(s => s.name), s => LANG[s.name.replace(/ \(.*/, '')] || s.name);
-  $('langs').textContent = G.length ? `Телефоните им са на ${G.slice(0, 4).map(x => x.name).join(', ')}` : '';
-}
+const PART = {
+  toprefs(refs) {
+    const R = group(refs.stats || [], s => refName(s.name)).slice(0, 6), rm = R[0]?.n || 1;
+    $('refsay').textContent = R.length ? 'Колкото по-напред е колата, толкова повече хора е довела.' : 'Още никой не е излязъл на старта.';
+    $('refs').replaceChildren(...R.map((x, i) => { const li = el('li'), p = el('p'), s = el('span'); p.append(el('b', x.name), el('b', num(x.n))); s.append(el('i', '', { '--v': x.n / rm, '--n': i })); li.append(p, s); return li; }));
+  },
+  locations(lands) {
+    const L = (lands.stats || []).filter(s => s.count), lm = L[0]?.count || 1;
+    $('lt').textContent = L.length === 1 ? 'Играят я в една държава' : L.length ? `Играят я в ${lands.more ? 'над ' : ''}${L.length} държави` : 'Още няма държави';
+    $('lands').replaceChildren(...L.slice(0, 8).map(s => { const c = land(s), li = el('li'); li.append(el('em', c.flag, { 'aria-hidden': true }), el('b', c.name), el('b', num(s.count)), el('i', '', { '--v': s.count / lm })); return li; }));
+    $('more').textContent = L.length > 8 ? `И още: ${L.slice(8, 20).map(s => land(s).name).join(', ')}` : '';
+  },
+  systems(sys) {
+    const S = group(sys.stats || [], s => kind(s.name)), st = sum(S.map(x => x.n)) || 1, K = { Android: '#ffb21e', 'iPhone и iPad': '#f3e9ea', Компютър: '#c0637c', Друго: '#7d5663' };
+    $('ph').hidden = !S.length;
+    $('mix').replaceChildren(...S.map(x => el('i', '', { '--v': x.n, '--k': K[x.name] })));
+    $('mk').replaceChildren(...S.map(x => { const li = el('li'); li.append(el('i', '', { '--k': K[x.name] }), `${x.name} `, el('b', Math.round((x.n / st) * 100) + '%')); return li; }));
+  },
+  languages(langs) {
+    const G = group((langs.stats || []).filter(s => s.name), s => LANG[s.name.replace(/ \(.*/, '')] || s.name);
+    $('langs').textContent = G.length ? `Телефоните им са на ${G.slice(0, 4).map(x => x.name).join(', ')}` : '';
+  },
+};
+const SAID = { toprefs: 'refsay', locations: 'lt', languages: 'langs' }, WAIT = 'Зарежда се';
 const say = (s, ok) => { $('now').className = ok ? 'now' : 'now off'; $('now').replaceChildren(el('i'), s); };
 function door(msg = '') { $('all').hidden = $('sum').hidden = true; $('door').hidden = false; $('bad').textContent = msg; $('now').textContent = ''; }
 
@@ -124,10 +143,22 @@ async function load() {
     try { localStorage.setItem(KEY, key); } catch { /* ще се иска пак */ }
     $('door').hidden = true; $('all').hidden = $('sum').hidden = false; $('key').value = '';
     top(); chart();
-    const q = { ...span(from()), limit: 50 }, r = [];
-    for (const p of ['toprefs', 'locations', 'systems', 'languages']) { r.push(await ask('stats/' + p, q)); if (id !== busy) return; }
-    rest(r);
-    say(`в ${new Date().toLocaleTimeString('bg', { hour: '2-digit', minute: '2-digit' })}`, true);
+    const q = { ...span(from()), limit: 50 };
+    let bad = 0;
+    for (const p in SAID) if (!$(SAID[p]).textContent || /^Не се/.test($(SAID[p]).textContent)) $(SAID[p]).textContent = WAIT;
+    for (const p in PART) {
+      try {
+        const x = await ask('stats/' + p, q);
+        if (id !== busy) return;
+        PART[p](x);
+      } catch (e) { // една част не дойде: другите пак се показват
+        if (id !== busy) return;
+        if (e.status === 401 || e.status === 403) throw e;
+        bad++;
+        if (SAID[p] && $(SAID[p]).textContent === WAIT) $(SAID[p]).textContent = 'Не се зареди. Пробвам пак след минута.';
+      }
+    }
+    say(bad ? 'Част от числата не дойдоха' : `в ${new Date().toLocaleTimeString('bg', { hour: '2-digit', minute: '2-digit' })}`, !bad);
   } catch (e) {
     if (id !== busy) return;
     if (e.status === 401 || e.status === 403) { try { localStorage.removeItem(KEY); } catch { /* няма памет */ } key = ''; return door(e.status === 401 ? 'GoatCounter не позна ключа. Копирай го целия и пробвай пак.' : 'Този ключ няма право да чете. Направи нов с отметка на Read statistics.'); }
