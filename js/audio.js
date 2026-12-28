@@ -125,11 +125,13 @@ export class Sound {
   // Записите на един двигател: изтеглят се и се разопаковат веднъж
   motor(id) {
     return ((this.motors ||= {})[id] ||= this.file(id)
-      .then(buf => {
+      .then(async buf => {
         const h = unpack(buf),
           m = { lo: h.lo, hi: h.hi, k: h.k || 1 };
-        for (const { tag, rpm, d } of h.loops) {
-          const b = this.ctx.createBuffer(1, d.length, h.rate);
+        for (const { tag, rpm, read } of h.loops) {
+          await new Promise(r => setTimeout(r)); // по малко наведнъж, за да не насича отброяването
+          const d = read(),
+            b = this.ctx.createBuffer(1, d.length, h.rate);
           b.getChannelData(0).set(d);
           (m[tag] ||= []).push({ b, rpm });
         }

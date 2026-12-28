@@ -25,12 +25,15 @@ const NEXT = [-1, -1, -1, -1, 2, 4, 6, 8];
 
 // Файлът: дължина на описанието, описанието в JSON, после откъсите, по половин байт на отчет.
 // Двигателите: всеки отчет се предсказва от предишните десет (cf), записана е само грешката. Без cf: обикновен IMA ADPCM.
+// read() на всеки откъс го разопакова чак когато потрябва, за да не спира играта за дълго наведнъж
 export function unpack(buf) {
   const n = new DataView(buf).getUint32(0, true),
     h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))),
     B = new Uint8Array(buf, 4 + n);
-  h.loops = h.loops.map(([tag, rpm, len, p, q, at, cf]) => {
+  h.loops = h.loops.map(([tag, rpm, len, p0, q0, at, cf]) => ({ tag, rpm, read: () => {
     const d = new Float32Array(len);
+    let p = p0,
+      q = q0;
     if (cf) {
       const o = cf.length,
         x = new Float64Array(len + o); // първите o са тишина
@@ -45,7 +48,7 @@ export function unpack(buf) {
         x[i + o] = v;
         d[i] = v / 32768;
       }
-      return { tag, rpm, d: d.subarray(p) }; // първите p са само за да влезе в крак: краят на кръга преди началото му
+      return d.subarray(p); // първите p са само за да влезе в крак: краят на кръга преди началото му
     }
     for (let i = 0; i < len; i++) {
       const c = (B[at + (i >> 1)] >> (i & 1 ? 4 : 0)) & 15,
@@ -55,7 +58,7 @@ export function unpack(buf) {
       q = Math.max(0, Math.min(88, q + NEXT[c & 7]));
       d[i] = p / 32768;
     }
-    return { tag, rpm, d };
-  });
+    return d;
+  } }));
   return h;
 }
