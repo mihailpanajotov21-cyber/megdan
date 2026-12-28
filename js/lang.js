@@ -232,6 +232,12 @@ const EN = {
   'Върни обичайните': 'Reset to default',
   'Клавиши': 'Keys',
   'Натисни място и после клавиша, който искаш. Esc отказва, Backspace маха клавиша.': 'Click a slot, then press the key you want. Esc cancels, Backspace removes the key.',
+  'Зареждам класацията…': 'Loading the leaderboard…',
+  'Топ 100: {0}': 'Top 100: {0}',
+  'Направи акаунт, за да влезеш в Топ 100': 'Create an account to enter the Top 100',
+  'Още няма времена. Карай го в „Рекорди“ и си първи.': 'No times yet. Drive it in Records and be the first.',
+  'Злато: 1. до 10. място. Сребро: 11. до 50. Бронз: 51. до 100. Времената се карат в „Рекорди“, с Ghost не се броят.': 'Gold: places 1 to 10. Silver: 11 to 50. Bronze: 51 to 100. Set your times in Records, Ghost does not count.',
+  'Виж Топ 100': 'See the Top 100',
   // мисии, задача за деня, трофеи
   Мисии: 'Missions',
   '{0} от {1}': '{0} of {1}',

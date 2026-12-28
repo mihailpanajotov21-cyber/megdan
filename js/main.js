@@ -46,10 +46,11 @@ import { badge } from './badge.js';
 import { rankScreen } from './rise.js';
 import { keyTip, keyTable, legend } from './keys.js';
 import { medalScreen, won, visit, count } from './medals.js';
+import { note, sync, board } from './times.js';
 import { RANKS } from '../server/rank.js';
 import { tidy, tidyMail } from './tidy.js';
 import { profile } from './profile.js';
-import { wake } from './account.js';
+import { wake, acc } from './account.js';
 import { landed, leave } from './move.js';
 import { save, store, load, cloudSave, admin, money, can, TRACKS, buyTrack, hasTrack, tuneOf, upOf, gift, adminKey, adminMake, adminTry, adopt } from './store.js';
 
@@ -325,6 +326,16 @@ function home(from) {
   // първото влизане за деня: поредицата, монетите и баджът, ако е спечелен
   const v = save.races > 0 && visit();
   if (v) medalUi.show([...(v.medal ? [v.medal] : []), { day: 1, ...v }]);
+  fresh100();
+  if (!home.asked && acc.uid) {
+    // веднъж на отваряне: местата в Топ 100 и времената от преди да има акаунт
+    home.asked = 1;
+    for (const s of RECS) {
+      const q = fastest(s.id, roadOf(s.id));
+      if (q) note(s.id, q.time, q.car);
+    }
+    sync().then(fresh100);
+  }
   plaza.show(save.car, tuneOf(save.car));
   plaza.face(-0.75);
   go('home');
@@ -1518,7 +1529,7 @@ const friends = online({
   },
 });
 
-const medalUi = medalScreen({ $, el, btn, snd, calm, go: m => go(m), buzz: ms => ctx().buzz(ms) });
+const medalUi = medalScreen({ $, el, btn, snd, calm, go: m => go(m), buzz: ms => ctx().buzz(ms), board, inn: () => !!acc.uid, login: () => openProfile() });
 const rankUi = rankScreen({ $, el, btn, snd, calm, go: m => go(m), buzz: ms => ctx().buzz(ms), plaza: () => plaza });
 
 // --- състезание ---
@@ -1852,6 +1863,12 @@ const payRow = (a, b, c) => {
   d.append(c === undefined ? el('span') : paid(c));
   return d;
 };
+// Нови места в Топ 100: отговорът идва по-късно, затова баджът излиза на първия спокоен екран
+let wins = [];
+function fresh100(L = []) {
+  wins.push(...L);
+  if (wins.length && ['result', 'home', 'solo', 'badges', 'profile'].includes(mode)) medalUi.show(wins.splice(0));
+}
 function result() {
   const r = play.result(),
     id = play.S.id,
@@ -1895,6 +1912,7 @@ function result() {
       save.rec[id] = { ...old, time: q.time };
       keepGhost(id, play.P.n, q.time, save.car, tuneOf(save.car), q.tape);
     }
+    if (note(id, q.time, save.car)) sync([id]).then(fresh100); // място в Топ 100 на трасето
     box.append(el('h2', '', first ? t('Нов рекорд') : clock(q.time, 2)));
     box.classList.toggle('win', first);
     box.append(

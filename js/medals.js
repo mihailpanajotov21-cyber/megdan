@@ -5,6 +5,7 @@ import { t, lang, dec } from './lang.js';
 import { STAGES } from './track.js';
 import { BIG, bigDone, bigNext, short, dayNo, nextDay } from './goals.js';
 import { clock } from './hud.js';
+import { carOf } from './cars.js';
 import { MILE, miles, pace } from './units.js';
 
 // Изгледите в Traffic: всеки има свой медал за изминатия път
@@ -268,7 +269,7 @@ export function visit() {
 export const streakNow = () => (bd().day.no >= dayNo() - 1 ? bd().day.n : 0);
 
 // ---------------------------------------------------------------- екрани
-export function medalScreen({ $, el, btn, snd, go, calm, buzz }) {
+export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login }) {
   let tab = 'road',
     raf = 0;
   const TABS = [
@@ -288,7 +289,7 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz }) {
         : m.kind === 'top'
           ? m.v
             ? t('Топ 100: #{0}', m.v)
-            : t('Влез в Топ 100')
+            : t('Виж Топ 100')
           : m.kind === 'speed'
             ? t('{0} км/ч', m.v || m.now)
             : m.v
@@ -300,6 +301,7 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz }) {
     b.append(c, el('b', '', m.name), el('small', '', m.v || m.kind !== 'road' ? goal(m) : t('Още няма рекорд')));
     paint(c, m, 1, 320).catch(() => {});
     b.onclick = () => {
+      if (m.kind === 'top') return snd.tick(), list(m);
       if (!m.v) return snd.no();
       snd.tick();
       show([{ ...m, say: goal(m), again: true }]);
@@ -358,12 +360,53 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz }) {
     } else
       $('md-foot').textContent =
         tab === 'top'
-          ? t('Злато: 1. до 10. място. Сребро: 11. до 50. Бронз: 51. до 100. Времената се карат в „Рекорди“.')
+          ? t('Злато: 1. до 10. място. Сребро: 11. до 50. Бронз: 51. до 100. Времената се карат в „Рекорди“, с Ghost не се броят.')
           : tab === 'dist'
             ? t('По един бадж за всеки изглед в Traffic. Километрите се събират от всички карания.')
             : '';
     box.scrollLeft = 0;
     if (document.body.dataset.mode !== 'badges') go('badges');
+  }
+
+  // Топ 100 на едно трасе: вляво баджът ми, вдясно списъкът
+  async function list(m) {
+    const box = $('md-box'),
+      p = el('div', 'once list'),
+      ol = el('ol'),
+      wait = el('p', '', t('Зареждам класацията…')),
+      b = tile(m);
+    b.onclick = () => {
+      snd.tick();
+      open('top');
+    };
+    const h = el('h3', '', t('Топ 100: {0}', m.name));
+    p.append(h, wait, ol);
+    box.replaceChildren(b, p);
+    box.scrollLeft = 0;
+    $('md-foot').textContent = '';
+    if (!inn()) {
+      const q = btn('bt', t('Направи акаунт, за да влезеш в Топ 100'), () => {
+        snd.tick();
+        login();
+      });
+      p.insertBefore(q, ol);
+    }
+    try {
+      const L = await board(m.id);
+      if (!p.isConnected) return;
+      wait.textContent = L.length ? '' : t('Още няма времена. Карай го в „Рекорди“ и си първи.');
+      wait.hidden = !!L.length;
+      ol.append(
+        ...L.map((q, i) => {
+          const li = el('li', 't' + tierOf(i + 1) + (m.v === i + 1 ? ' me' : ''));
+          li.append(el('b', '', '#' + (i + 1)), el('span', '', q.n), el('small', '', t(carOf(q.c)?.name || '')), el('em', '', clock(q.t, 2)));
+          return li;
+        }),
+      );
+      ol.querySelector('.me')?.scrollIntoView({ block: 'center' });
+    } catch {
+      if (p.isConnected) wait.textContent = t('Няма връзка. Пробвай пак.');
+    }
   }
 
   // --- анимацията при нов бадж: медалът пада на лентата си, залюлява се, числото се изброява, блясък и конфети
