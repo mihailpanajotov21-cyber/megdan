@@ -147,7 +147,7 @@ export const TR = {
   Магистралата: 'Otoyol',
   'Разминаванията носят точки само над 200 км/ч: 100, 200, 300…': 'Sıyırıp geçmek yalnızca 200 km/sa üstünde puan verir: 100, 200, 300…',
   Насрещно: 'Karşı yön',
-  'Точки само над 200 км/ч': 'Puan yalnızca 200 km/sa üstünde',
+  'Точки само над 200 км/ч': 'Puan 200 km/sa üstünde',
   'Две ленти идват срещу теб. Монетите са двойни. Разминаванията носят точки само над 200 км/ч.': 'İki şerit sana doğru gelir, jetonlar iki kat. Sıyırıp geçmek yalnızca 200 km/sa üstünde puan verir.',
   'Твоите ленти са двете вдясно. Отвъд двойната линия колите идват срещу теб и не се дръпват, но там точките за пътя са двойни.': 'Senin şeritlerin sağdaki iki şerit. Çift çizginin ötesinde arabalar sana doğru gelir ve çekilmez, ama orada yol puanları iki kattır.',
   Мисии: 'Görevler',

@@ -642,7 +642,7 @@ const EN = {
   '{0} изгуби връзка.': '{0} lost the connection.',
   '{0} излезе.': '{0} left.',
   '{0} финишира': '{0} finished',
-  'Връзката с {0} се губи': 'Losing the signal from {0}',
+  'Връзката с {0} се губи': 'Losing {0}’s signal',
   Компютър: 'Computer',
   Свободно: 'Free',
   'чака приятел': 'waiting for a friend',
