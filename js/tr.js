@@ -735,4 +735,7 @@ export const TR = {
   'Още няма времена. Карай го в „Рекорди“ и си първи.': 'Henüz süre yok. Rekorlar\'da sür ve ilk sen ol.',
   'Злато: 1. до 10. място. Сребро: 11. до 50. Бронз: 51. до 100. Времената се карат в „Рекорди“, с Ghost не се броят.': 'Altın: 1-10. sıra. Gümüş: 11-50. Bronz: 51-100. Süreleri Rekorlar\'da yap, Ghost sayılmaz.',
   'Виж Топ 100': 'İlk 100\'e bak',
+  'Максимална скорост': 'Azami hız',
+  'безплатна': 'ücretsiz',
+  'Безплатна кола': 'Ücretsiz araba',
 };

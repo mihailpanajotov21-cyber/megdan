@@ -129,9 +129,10 @@ export class Hud {
       if (r.firstChild.textContent !== a) r.firstChild.textContent = a;
       if (r.lastChild.textContent !== b) r.lastChild.textContent = b;
       r.style.setProperty('--v', q.part.toFixed(3));
+      r.classList.toggle('ok', q.part >= 1);
     });
   }
-  // Дръжката на чекмеджето: най-близката до края мисия, докъде е стигнала и зелена лента. Мръдне ли напред, светва
+  // Дръжката на чекмеджето: най-близката до края мисия, докъде е стигнала и синя лента. Мръдне ли напред, светва
   tab() {
     const q = nearJob(this.play.watch, this.play.traffic.score, this.job),
       [, say, em] = this.e.jobtab.children;
