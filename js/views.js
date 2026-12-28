@@ -716,12 +716,6 @@ function grad({ geom, merge, box, cyl, canvasTex, tree, many, twice, spin, tone,
     new THREE.PlaneGeometry(560, 560).rotateY(Math.PI),
     new THREE.MeshBasicMaterial({
       map: canvasTex(128, 128, (x, w) => {
-        const q = x.createRadialGradient(64, 64, 26, 64, 64, 64);
-        q.addColorStop(0, 'rgba(255,240,200,.34)');
-        q.addColorStop(1, 'rgba(255,240,200,0)');
-        x.fillStyle = q;
-        x.fillRect(0, 0, w, w);
-        x.beginPath();
         x.arc(64, 64, 26, 0, 6.2832);
         x.fillStyle = '#fff1c4';
         x.fill();
@@ -729,6 +723,14 @@ function grad({ geom, merge, box, cyl, canvasTex, tree, many, twice, spin, tone,
         x.beginPath();
         x.arc(76, 55, 24, 0, 6.2832);
         x.fill();
+        // сиянието е отзад и минава и през тъмната част, та да не личи кръг
+        x.globalCompositeOperation = 'destination-over';
+        const q = x.createRadialGradient(58, 69, 6, 62, 66, 62);
+        q.addColorStop(0, 'rgba(255,240,200,.3)');
+        q.addColorStop(0.45, 'rgba(255,240,200,.12)');
+        q.addColorStop(1, 'rgba(255,240,200,0)');
+        x.fillStyle = q;
+        x.fillRect(0, 0, w, w);
       }),
       transparent: true,
       depthWrite: false,
