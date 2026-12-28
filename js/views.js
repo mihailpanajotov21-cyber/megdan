@@ -711,6 +711,35 @@ function grad({ geom, merge, box, cyl, canvasTex, tree, many, twice, spin, tone,
     tail.count = n;
     tail.instanceMatrix.needsUpdate = true;
   });
+  // луната: върви с камерата, над края на улицата
+  const moon = new THREE.Mesh(
+    new THREE.PlaneGeometry(560, 560).rotateY(Math.PI),
+    new THREE.MeshBasicMaterial({
+      map: canvasTex(128, 128, (x, w) => {
+        const q = x.createRadialGradient(64, 64, 26, 64, 64, 64);
+        q.addColorStop(0, 'rgba(255,240,200,.34)');
+        q.addColorStop(1, 'rgba(255,240,200,0)');
+        x.fillStyle = q;
+        x.fillRect(0, 0, w, w);
+        x.beginPath();
+        x.arc(64, 64, 26, 0, 6.2832);
+        x.fillStyle = '#fff1c4';
+        x.fill();
+        x.globalCompositeOperation = 'destination-out';
+        x.beginPath();
+        x.arc(76, 55, 24, 0, 6.2832);
+        x.fill();
+      }),
+      transparent: true,
+      depthWrite: false,
+      fog: false,
+      toneMapped: false,
+    }),
+  );
+  moon.frustumCulled = false;
+  moon.renderOrder = -9;
+  S.scene.add(moon);
+  S.eyes.push(cam => moon.position.set(cam.position.x + 420, 1950, cam.position.z + 6200));
   // дръвчета по тротоара
   const tr = [];
   for (const sd of [-1, 1])
@@ -777,9 +806,9 @@ const N = 'http://www.w3.org/2000/svg',
   ART = {
     zalez: ['#3b2f63', '#f08a4b', '#3f4a2c', '<circle cx="60" cy="31" r="8" fill="#ffe0a0"/><path d="M14 33q-5-12 0-19q5 7 0 19zM28 33q-3-8 0-13q3 5 0 13zM106 33q-5-12 0-19q5 7 0 19zM92 33q-3-8 0-13q3 5 0 13z" fill="#26301d"/>'],
     planina: ['#2f73c4', '#cfe6f8', '#c9d8e2', '<path d="M8 34L34 8l12 13 9-8 24 21z" fill="#8b9bb0"/><path d="M34 8l12 13-6-1-5 4-5-5-5 2zM55 13l9 8-5 0-4 3-5-3z" fill="#fff"/><path d="M70 34L96 11l24 23z" fill="#7787a0"/><path d="M96 11l11 11-7-1-4 3-5-4-5 1z" fill="#fff"/><path d="M12 36l6-16 6 16zM22 37l5-13 5 13zM94 37l6-17 6 17zM106 37l5-13 5 13z" fill="#1f5a4a"/>'],
-    pustinya: ['#7fb0dc', '#fbe0b8', '#d98a4a', '<path d="M12 34l5-17h22l6 17zM80 34l4-11h16l5 11z" fill="#b34f28"/><path d="M14.500 27h27l1.500 4H13.500zM82 28h20l1 3H81z" fill="#e39a62"/><path d="M68 36V20m0 9h-5v-5m5 2h5v-6" stroke="#3f7a3a" stroke-width="3.200" fill="none" stroke-linecap="round"/>'],
+    pustinya: ['#e8693a', '#ffc98a', '#d98a4a', '<circle cx="60" cy="31" r="9" fill="#fff0c0"/><path d="M12 34l5-17h22l6 17zM80 34l4-11h16l5 11z" fill="#b34f28"/><path d="M14.500 27h27l1.500 4H13.500zM82 28h20l1 3H81z" fill="#e39a62"/><path d="M68 36V20m0 9h-5v-5m5 2h5v-6" stroke="#3f7a3a" stroke-width="3.200" fill="none" stroke-linecap="round"/>'],
     more: ['#3f97e0', '#dff3fb', '#8fa84a', '<path d="M62 30h58v30H62z" fill="#2a8fc0"/><path d="M0 34Q26 14 58 32v6H0z" fill="#7d9a3f"/><path d="M96 31l1.500-17h5l1.500 17z" fill="#fff"/><path d="M97.200 18h5.600l.4 4h-6.400zM96.600 26h6.900l.4 4h-7.700z" fill="#d23b2f"/><path d="M74 33h11l-2 3h-7zM79 32V21l6 10z" fill="#fff"/><path d="M14 27h10v7H14z" fill="#fff"/><path d="M12.500 27.500l6.500-5 6.500 5z" fill="#c8562f"/>'],
-    grad: ['#120d2c', '#7a3a7c', '#191826', '<path d="M0 37V12h13v7h10V5h14v13h9v19zM74 37V17h10V7h13v12h9v-6h14v24z" fill="#0f1020"/><path d="M3 15h3v3H3zM8 21h3v3H8zM3 27h3v3H3zM26 9h3v3h-3zM31 15h3v3h-3zM26 22h3v3h-3zM39 23h3v3h-3zM87 11h3v3h-3zM92 18h3v3h-3zM87 25h3v3h-3zM110 17h3v3h-3zM114 24h3v3h-3zM77 22h3v3h-3zM102 25h3v3h-3z" fill="#ffd277"/><path d="M15.500 22h5v11h-5z" fill="none" stroke="#ff4d8d" stroke-width="1.600"/><path d="M98 22h5v11h-5z" fill="none" stroke="#4de1ff" stroke-width="1.600"/>'],
+    grad: ['#120d2c', '#7a3a7c', '#191826', '<path d="M58 4a8 8 0 1 0 9 11a7 7 0 0 1-9-11z" fill="#ffeeb0"/><path d="M0 37V12h13v7h10V5h14v13h9v19zM74 37V17h10V7h13v12h9v-6h14v24z" fill="#0f1020"/><path d="M3 15h3v3H3zM8 21h3v3H8zM3 27h3v3H3zM26 9h3v3h-3zM31 15h3v3h-3zM26 22h3v3h-3zM39 23h3v3h-3zM87 11h3v3h-3zM92 18h3v3h-3zM87 25h3v3h-3zM110 17h3v3h-3zM114 24h3v3h-3zM77 22h3v3h-3zM102 25h3v3h-3z" fill="#ffd277"/><path d="M15.500 22h5v11h-5z" fill="none" stroke="#ff4d8d" stroke-width="1.600"/><path d="M98 22h5v11h-5z" fill="none" stroke="#4de1ff" stroke-width="1.600"/>'],
     gora: ['#a9c6bd', '#e4eedd', '#4d7a35', '<path d="M34 34l5-15 5 15zM46 34l4-11 4 11zM66 34l4-11 4 11zM76 34l5-15 5 15z" fill="#8fb394"/><path d="M2 39l8-30 8 30zM16 39l7-24 7 24zM90 39l7-24 7 24zM102 39l8-30 8 30z" fill="#275a33"/>'],
   };
 const picture = id => {
