@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { CLOCK as PAINTCLOCK, loadFleet, CARS, carOf, rimOf, kmh, dropGeo } from './cars.js';
 import { STAGES, makePath } from './track.js';
 import { buildStage } from './stage.js';
+import { viewRow } from './views.js';
 import { Play, VIEWS, PER_RIVAL, soloPay, PRIZE } from './play.js';
 import { readGhost, keepGhost } from './spirit.js';
 import { RECS, HOUSE, top as fastest, beat, house } from './records.js';
@@ -828,6 +829,17 @@ function solo(keep) {
       }),
     );
   $('s-car').querySelector('.bt span').textContent = t(carOf(save.car).name);
+  // „Между колите“: изгледът на магистралата, на свободното място до колата
+  $('s-look')?.remove();
+  if (o.mode === 'traffic' && !buy)
+    $('s-car').after(
+      viewRow(t, o.look, id => {
+        o.look = id;
+        store();
+        snd.tick();
+        solo(true);
+      }),
+    );
   go('solo');
   if (keep) box.scrollLeft = at;
   const on = box.querySelector('.trk[aria-pressed=true]'),

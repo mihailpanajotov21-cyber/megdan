@@ -674,4 +674,10 @@ export const DE = {
   'по {0}': 'je {0}',
   '{0} точки, взета': '{0} Punkte, geholt',
   'Пропусни': 'Überspringen',
+  Залез: 'Abendrot',
+  Планина: 'Berge',
+  Пустиня: 'Wüste',
+  'Край морето': 'Küste',
+  'Нощен град': 'Nachtstadt',
+  Гора: 'Wald',
 };

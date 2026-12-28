@@ -918,7 +918,7 @@ export function dress({ S, scene, key, inst, spot, yaw, R, q, wl, h, L, P, id, c
         .multiplyScalar(dark),
     });
     // изгледите имат свои дървета и сгради (js/views.js); при „Залез“ е както винаги
-    if (!scenery(S.look, { S, scene, R, T, end, rep, tree, geom, merge, box, cyl, canvasTex, solid, wl, h, L, P, floorY, rock: S.look === 'pustinya' && rockMat(S.nTex, 0.74) })) {
+    if (!scenery(S.look, { S, scene, R, q, T, end, rep, tree, geom, merge, box, cyl, canvasTex, solid, wl, h, L, P, floorY, rock: S.look === 'pustinya' && rockMat(S.nTex, 0.74) })) {
       // алея от тополи
       for (const sd of [-1, 1])
         inst(

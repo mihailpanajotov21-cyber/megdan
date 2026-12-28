@@ -707,6 +707,12 @@ const EN = {
   Трасета: 'Tracks',
   'Още веднъж': 'Again',
   'Препоръчано за монети': 'Recommended for earning coins',
+  Залез: 'Sunset',
+  Планина: 'Mountains',
+  Пустиня: 'Desert',
+  'Край морето': 'Seaside',
+  'Нощен град': 'Night city',
+  Гора: 'Forest',
 };
 
 export const LANGS = [

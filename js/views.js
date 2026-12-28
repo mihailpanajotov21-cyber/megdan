@@ -25,7 +25,8 @@ export function scenery(look, k) {
   return true;
 }
 
-function kit({ S, scene, R, T, end, rep }) {
+function kit({ S, scene, R, T, end, rep, q }) {
+  const dense = Math.min(1.1, q / 0.8); // на слаб телефон по-рядко
   const shown = [];
   S.eyes.push(cam => {
     const z = cam.position.z;
@@ -70,7 +71,7 @@ function kit({ S, scene, R, T, end, rep }) {
   // n случайни места: на d0..d1 метра от средата на пътя, pw над 1 ги сгъстява към пътя; side: 1 вляво, -1 вдясно
   const scatter = (n, d0, d1, side, f, pw = 1.6) => {
     const l = [];
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < n * dense; i++) {
       const sd = side || (R() < 0.5 ? -1 : 1),
         x = sd * (d0 + (d1 - d0) * Math.pow(R(), pw)),
         z = R() * (T - 2) + 1,
@@ -140,13 +141,7 @@ function planina({ geom, merge, box, many, scatter, spin, tone, R, wl, S }) {
   // гора по склоновете, сгъстена на петна
   const lone = scatter(1250, wl + 8, 132, 0, (x, y, z) => (S.nz(x, z, 0.0135) > 0.44 || R() < 0.12 ? pine(x, y, z) : null), 1.35);
   many(fir(geom, 0.62), matte({ side: THREE.DoubleSide }), lone, 1900, 250);
-  // преспи по банкета и камъни със сняг отгоре
-  many(
-    stone(0.34),
-    new THREE.MeshStandardMaterial({ color: '#eef3f8', roughness: 0.9 }),
-    scatter(130, wl + 1.9, wl + 5.5, 0, (x, y, z) => ({ p: V(x, y + 0.05, z), q: spin(), s: V(0.9 + R() * 1.3, 0.6 + R() * 0.6, 1.4 + R() * 2.4) })),
-    600,
-  );
+  // камъни
   many(
     stone(0.8, 2),
     new THREE.MeshStandardMaterial({ roughness: 0.95 }),
@@ -180,7 +175,7 @@ function planina({ geom, merge, box, many, scatter, spin, tone, R, wl, S }) {
     at.push({ p: V(x, S.heightAt(x, z).y - 0.6, z), q: spin((sd > 0 ? -Math.PI / 2 : Math.PI / 2) + (R() - 0.5) * 0.7) });
   }
   many(house, matte({ roughness: 0.85 }), at, 1500, 500);
-  many(wins, new THREE.MeshBasicMaterial({ vertexColors: true }), at, 1500, 500);
+  many(wins, new THREE.MeshBasicMaterial({ vertexColors: true }), at, 420, 500);
 }
 
 function pustinya({ geom, merge, cyl, box, many, twice, scatter, spin, tone, R, wl, S, T, end, rock }) {
@@ -367,7 +362,7 @@ function more({ geom, merge, cyl, box, tree, many, twice, scatter, spin, tone, R
     g.scale(1, 1, d);
     return [g, '#c4623a', [0, y, 0]];
   };
-  const win = (x, y, z, c = '#3f6f94') => [box(0.95, 1.25, 0.1), c, [x, y, z]];
+  const win = (x, y, z, c = '#3f6f94') => [box(0.95, 1.25, 0.5), c, [x, y, z]]; // изпъкнали са, за да не трептят отдалече
   const home = [
     merge([
       [box(8, 5.4, 7), '#f6f1e6', [0, 2.2, 0]],
@@ -376,13 +371,13 @@ function more({ geom, merge, cyl, box, tree, many, twice, scatter, spin, tone, R
       win(0, 3.4, 3.52),
       win(2.3, 3.4, 3.52),
       win(-2.3, 1.1, 3.52),
-      [box(1.2, 2.1, 0.12), '#2f5d86', [1.4, 0.75, 3.52]],
+      [box(1.2, 2.1, 0.5), '#2f5d86', [1.4, 0.75, 3.52]],
     ]),
     merge([
       [box(6, 3.4, 6), '#fbf7ee', [0, 1.2, 0]],
       roof(5, 1, 3.65),
       win(-1.6, 1.5, 3.02),
-      [box(1.1, 2.0, 0.12), '#7a4a30', [1.2, 0.7, 3.02]],
+      [box(1.1, 2.0, 0.5), '#7a4a30', [1.2, 0.7, 3.02]],
     ]),
   ];
   const hs = [[], []];
@@ -557,7 +552,7 @@ function grad({ geom, merge, box, cyl, canvasTex, tree, many, twice, spin, tone,
         x = sd * (31 + w / 2 + R() * 4);
       const y = tower(x, z + d / 2, w, d, h, Math.floor(R() * 4));
       // светещ партер
-      shop.push({ p: V(x - sd * (w / 2 + 0.12), y + 3.4, z + d / 2), q: spin(0), s: V(1, 3, d - 2), c: C(['#ffc07a', '#ffd9a0', '#9fd0ff', '#ff9ac0', '#ffe3b5'][Math.floor(R() * 5)]).multiplyScalar(0.95) });
+      shop.push({ p: V(x - sd * (w / 2 + 0.6), y + 3.4, z + d / 2), q: spin(0), s: V(1, 3, d - 2), c: C(['#ffc07a', '#ffd9a0', '#9fd0ff', '#ff9ac0', '#ffe3b5'][Math.floor(R() * 5)]).multiplyScalar(0.95) });
       if (R() < 0.62) signs.push({ sd, x: x - sd * (w / 2), y, z: z + 1.5, h });
       z += d + (R() < 0.25 ? 14 : 2 + R() * 4);
     }
@@ -611,7 +606,7 @@ function grad({ geom, merge, box, cyl, canvasTex, tree, many, twice, spin, tone,
     }
   });
   const pane = new THREE.PlaneGeometry(1, 1).rotateY(-Math.PI / 2);
-  many(pane, new THREE.MeshBasicMaterial({ map: front, side: THREE.DoubleSide }), shop, 1200, 500);
+  many(pane, new THREE.MeshBasicMaterial({ map: front, side: THREE.DoubleSide }), shop, 900, 500);
   many(new THREE.IcosahedronGeometry(0.75, 0), new THREE.MeshBasicMaterial({ color: C('#ff3b30').multiplyScalar(1.8), fog: false }), red, 1900, 1000);
   // неон: отвесни табели, изнесени от стената към улицата, и светлината им наоколо
   const words = ['HOTEL', 'CAFE', 'BAR', '24 H', 'KARAOKE', 'PIZZA', 'CINEMA', 'DISCO'],
@@ -681,6 +676,41 @@ function grad({ geom, merge, box, cyl, canvasTex, tree, many, twice, spin, tone,
     900,
     500,
   );
+  // нощем задните светлини на колите отпред светят в червено; колите ги слага traffic.js, тук само се намират в сцената
+  const tail = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(1, 1).rotateY(Math.PI),
+      new THREE.MeshBasicMaterial({ map: soft, color: '#ff1c12', transparent: true, depthWrite: false, toneMapped: false }),
+      220,
+    ),
+    M = new THREE.Matrix4();
+  let autos = null;
+  tail.count = 0;
+  tail.frustumCulled = false;
+  tail.renderOrder = 3;
+  S.scene.add(tail);
+  S.eyes.push(cam => {
+    if (!autos?.length) autos = S.scene.children.filter(o => o.isInstancedMesh && o.sg);
+    let n = 0;
+    for (const m of autos) {
+      const b = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox),
+        a = m.instanceMatrix.array;
+      for (let i = 0; i < m.count; i++) {
+        const o = i * 16,
+          z = a[o + 14] + b.min.z - 0.06,
+          d = z - cam.position.z;
+        if (a[o + 10] < 0.5 || d < 0 || d > 420) continue; // само които карат в моята посока и са отпред
+        const big = b.max.y > 2.2,
+          r = (big ? 1.0 : 0.85) + d * 0.006;
+        for (const e of [-1, 1]) {
+          if (n >= 220) break;
+          const x = e * b.max.x * 0.74;
+          tail.setMatrixAt(n++, M.makeScale(r, r * 0.8, 1).setPosition(a[o + 12] + x * a[o], a[o + 13] + (big ? 0.95 : 0.78), z - x * a[o + 2]));
+        }
+      }
+    }
+    tail.count = n;
+    tail.instanceMatrix.needsUpdate = true;
+  });
   // дръвчета по тротоара
   const tr = [];
   for (const sd of [-1, 1])
@@ -739,4 +769,68 @@ function gora({ geom, cyl, many, scatter, spin, tone, tree, R, wl, S }) {
     }),
     480,
   );
+}
+
+// --- избор на изглед в менюто: шест малки картинки, рисувани с код, които се плъзгат с пръст
+const N = 'http://www.w3.org/2000/svg',
+  // небе отгоре и долу, земя, после какво стои по нея
+  ART = {
+    zalez: ['#3b2f63', '#f08a4b', '#3f4a2c', '<circle cx="60" cy="31" r="8" fill="#ffe0a0"/><path d="M14 33q-5-12 0-19q5 7 0 19zM28 33q-3-8 0-13q3 5 0 13zM106 33q-5-12 0-19q5 7 0 19zM92 33q-3-8 0-13q3 5 0 13z" fill="#26301d"/>'],
+    planina: ['#2f73c4', '#cfe6f8', '#c9d8e2', '<path d="M8 34L34 8l12 13 9-8 24 21z" fill="#8b9bb0"/><path d="M34 8l12 13-6-1-5 4-5-5-5 2zM55 13l9 8-5 0-4 3-5-3z" fill="#fff"/><path d="M70 34L96 11l24 23z" fill="#7787a0"/><path d="M96 11l11 11-7-1-4 3-5-4-5 1z" fill="#fff"/><path d="M12 36l6-16 6 16zM22 37l5-13 5 13zM94 37l6-17 6 17zM106 37l5-13 5 13z" fill="#1f5a4a"/>'],
+    pustinya: ['#7fb0dc', '#fbe0b8', '#d98a4a', '<path d="M12 34l5-17h22l6 17zM80 34l4-11h16l5 11z" fill="#b34f28"/><path d="M14.500 27h27l1.500 4H13.500zM82 28h20l1 3H81z" fill="#e39a62"/><path d="M68 36V20m0 9h-5v-5m5 2h5v-6" stroke="#3f7a3a" stroke-width="3.200" fill="none" stroke-linecap="round"/>'],
+    more: ['#3f97e0', '#dff3fb', '#8fa84a', '<path d="M62 30h58v30H62z" fill="#2a8fc0"/><path d="M0 34Q26 14 58 32v6H0z" fill="#7d9a3f"/><path d="M96 31l1.500-17h5l1.500 17z" fill="#fff"/><path d="M97.200 18h5.600l.4 4h-6.400zM96.600 26h6.900l.4 4h-7.700z" fill="#d23b2f"/><path d="M74 33h11l-2 3h-7zM79 32V21l6 10z" fill="#fff"/><path d="M14 27h10v7H14z" fill="#fff"/><path d="M12.500 27.500l6.500-5 6.500 5z" fill="#c8562f"/>'],
+    grad: ['#120d2c', '#7a3a7c', '#191826', '<path d="M0 37V12h13v7h10V5h14v13h9v19zM74 37V17h10V7h13v12h9v-6h14v24z" fill="#0f1020"/><path d="M3 15h3v3H3zM8 21h3v3H8zM3 27h3v3H3zM26 9h3v3h-3zM31 15h3v3h-3zM26 22h3v3h-3zM39 23h3v3h-3zM87 11h3v3h-3zM92 18h3v3h-3zM87 25h3v3h-3zM110 17h3v3h-3zM114 24h3v3h-3zM77 22h3v3h-3zM102 25h3v3h-3z" fill="#ffd277"/><path d="M15.500 22h5v11h-5z" fill="none" stroke="#ff4d8d" stroke-width="1.600"/><path d="M98 22h5v11h-5z" fill="none" stroke="#4de1ff" stroke-width="1.600"/>'],
+    gora: ['#a9c6bd', '#e4eedd', '#4d7a35', '<path d="M34 34l5-15 5 15zM46 34l4-11 4 11zM66 34l4-11 4 11zM76 34l5-15 5 15z" fill="#8fb394"/><path d="M2 39l8-30 8 30zM16 39l7-24 7 24zM90 39l7-24 7 24zM102 39l8-30 8 30z" fill="#275a33"/>'],
+  };
+const picture = id => {
+  const [a, b, g, art] = ART[id],
+    s = document.createElementNS(N, 'svg');
+  s.setAttribute('viewBox', '0 0 120 60');
+  s.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = `<defs><linearGradient id="vw-${id}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset=".62" stop-color="${b}"/></linearGradient></defs><rect width="120" height="60" fill="url(#vw-${id})"/><rect y="33" width="120" height="27" fill="${g}"/>${art}<path d="M57 33h6l25 27H32z" fill="#33343c"/><path d="M59.700 35h.6l.9 5h-2.400zM58.600 43h2.800l1.500 8h-5.800z" fill="#f3e9ea"/>`;
+  return s;
+};
+const CSS = `
+#s-look { flex: 1; } #s-look .vws { display: flex; gap: .35rem; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; scroll-snap-type: x proximity; margin: -.2rem; padding: .2rem; }
+#s-look .vws::-webkit-scrollbar { display: none; } .rot #s-look .vws { overflow-y: auto; }
+#s-look button { position: relative; flex: 1 0 5.6rem; max-width: 8rem; height: 3.05rem; border-radius: .35rem; overflow: hidden; scroll-snap-align: center; background: #1b0a12; }
+#s-look svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#s-look button span { position: absolute; left: 0; right: 0; bottom: 0; padding: .55rem .2rem .16rem; font: 700 .92rem/1 var(--x); text-align: center; white-space: nowrap; color: #fff; background: linear-gradient(transparent, rgba(20, 4, 10, .82) 60%); }
+#s-look button[aria-pressed=true] { background: #1b0a12 !important; box-shadow: 0 0 0 .2rem var(--red); }
+#s-look button[aria-pressed=true] span { color: var(--deep); background: var(--red); padding-top: .2rem; }`;
+
+// t: преводът; now: избраният; pick(id): избор
+export function viewRow(t, now, pick) {
+  if (!document.getElementById('views-css')) {
+    const c = document.createElement('style');
+    c.id = 'views-css';
+    c.textContent = CSS;
+    document.head.append(c);
+  }
+  const box = document.createElement('div'),
+    head = document.createElement('span'),
+    row = document.createElement('div');
+  box.className = 'fld';
+  box.id = 's-look';
+  head.textContent = t('Изглед');
+  row.className = 'vws';
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', t('Изглед'));
+  for (const v of VIEWS) {
+    const b = document.createElement('button'),
+      n = document.createElement('span');
+    n.textContent = t(v.name);
+    b.append(picture(v.id), n);
+    b.setAttribute('aria-pressed', v.id === viewOf(now));
+    b.onclick = () => pick(v.id);
+    row.append(b);
+  }
+  box.append(head, row);
+  // избраната картинка да се вижда, щом редът влезе в екрана
+  requestAnimationFrame(() => {
+    const on = row.querySelector('[aria-pressed=true]');
+    if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  });
+  return box;
 }
