@@ -145,7 +145,6 @@ export const DE = {
   Околовръстното: 'Der Stadtring',
   'Нощ и пълна газ.': 'Nacht und Vollgas.',
   Магистралата: 'Die Autobahn',
-  'Обратно на движението няма точки': 'Keine Punkte gegen die Fahrtrichtung',
   'Разминаванията носят точки само над 200 км/ч: 100, 200, 300…': 'Knapp vorbei gibt nur über 200 km/h Punkte: 100, 200, 300…',
   Насрещно: 'Gegenverkehr',
   'Точки само над 200 км/ч': 'Punkte nur über 200 km/h',

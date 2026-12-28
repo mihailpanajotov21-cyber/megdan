@@ -145,7 +145,6 @@ export const TR = {
   Околовръстното: 'Çevre Yolu',
   'Нощ и пълна газ.': 'Gece ve tam gaz.',
   Магистралата: 'Otoyol',
-  'Обратно на движението няма точки': 'Ters yönde puan yok',
   'Разминаванията носят точки само над 200 км/ч: 100, 200, 300…': 'Sıyırıp geçmek yalnızca 200 km/sa üstünde puan verir: 100, 200, 300…',
   Насрещно: 'Karşı yön',
   'Точки само над 200 км/ч': 'Puan yalnızca 200 km/sa üstünde',

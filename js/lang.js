@@ -153,7 +153,6 @@ const EN = {
   Околовръстното: 'The Ring Road',
   'Нощ и пълна газ.': 'Night and full throttle.',
   Магистралата: 'The Motorway',
-  'Обратно на движението няма точки': 'No points for driving the wrong way',
   'Разминаванията носят точки само над 200 км/ч: 100, 200, 300…':
     'Near misses score only above 200 km/h: 100, 200, 300…',
   Насрещно: 'Oncoming',

@@ -156,7 +156,7 @@ export class Hud {
     e.arr.hidden = st !== 'arrows' && !(st === 'tilt' && !this.input.tiltOn);
     e.whl.hidden = st !== 'wheel';
     e.flash.hidden = !this.input.road;
-    e.boost.hidden = this.input.road; // между колите няма турбо
+    e.boost.hidden = e.both.hidden = this.input.road; // между колите няма турбо и плъзгане
     e.race.classList.toggle('bigp', this.input.opt.pad > 1.05); // при големи бутони камерата е до паузата, за да не опира в турбото
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     e.race.classList.toggle('high', !!this.input.road && this.input.q.st + rem * 8.1 > z.flash.y); // при волан и най-големи бутони мястото не стига за поредицата

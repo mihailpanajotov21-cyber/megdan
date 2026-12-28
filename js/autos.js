@@ -3102,7 +3102,7 @@ export function makeAutos(maxAniso = 8) {
       )
       .replace(
         '#include <uv_vertex>',
-        '#include <uv_vertex>\nif(k>5.5) vMapUv.y+=w.y*floor(mod(sg.z+.01,w.x));\nvR=k>.5&&k<1.5?1.0+sg.x:0.0; vL=k<.5?0.0:k<1.5?.62+sg.x*1.1:k<2.5?step(.5,sg.y)*1.5:k<3.5?step(.5,-sg.y)*1.5:k<4.5?2.2+sg.x*5.0:0.0;',
+        '#include <uv_vertex>\nif(k>5.5) vMapUv.y+=w.y*floor(mod(sg.z+.01,w.x));\nvR=k>.5&&k<1.5?1.0+sg.x:0.0; vL=k<.5?0.0:k<1.5?.62+sg.x*1.1:k<2.5?step(.5,sg.y)*(sg.y>1.5?2.6:1.5):k<3.5?(step(.5,-sg.y)+step(1.5,sg.y)*1.73)*1.5:k<4.5?2.2+sg.x*5.0:0.0;',
       )
       .replace(
         '#include <begin_vertex>',

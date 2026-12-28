@@ -1,8 +1,7 @@
 // Звукът: двигатели (js/motors.js), гуми, вятър, удари и бутони
-import { MOTORS, RHYTHM, unpack } from './motors.js';
+import { MOTORS, unpack } from './motors.js';
 
-const POPS = 1.28, // добавката към гърмежите от ауспуха: стават три пъти по-силни спрямо двигателя
-  ALL = 0.45; // и целият звук слиза толкова, за да се поберат, без да се изкривят
+const ALL = 0.6; // сила на целия звук
 
 export class Sound {
   constructor() {
@@ -36,31 +35,13 @@ export class Sound {
     m.connect(k);
     k.connect(up);
     up.connect(soft);
-    // обикновеният звук минава оттук непроменен; заобля само върховете над 0.93, когато отгоре има и гърмеж
-    const edge = c.createWaveShaper(),
-      line = new Float32Array(2049);
-    for (let i = 0; i < 2049; i++) {
-      const x = ((i - 1024) / 1024) * 2,
-        y = Math.abs(x);
-      line[i] = Math.sign(x) * (y < 0.93 ? y : 0.93 + 0.065 * Math.tanh((y - 0.93) / 0.065));
-    }
-    edge.curve = line;
     const half = c.createGain();
-    half.gain.value = 0.5 * ALL; // кривата покрива от -2 до 2
+    half.gain.value = ALL;
     this.fx = c.createGain(); // бутоните, монетите и ударите остават почти колкото бяха
-    this.fx.gain.value = 1.8;
+    this.fx.gain.value = 1.35;
     this.fx.connect(m);
     soft.connect(half);
-    half.connect(edge);
-    edge.connect(c.destination);
-    this.boom = c.createGain();
-    this.boom.gain.value = POPS;
-    this.boomOut = c.createGain();
-    const wait = c.createDelay(0.05); // притискането бави звука с 6 мс, добавката трябва да съвпада точно
-    wait.delayTime.value = 288 / 48000;
-    this.boom.connect(this.boomOut);
-    this.boomOut.connect(wait);
-    wait.connect(half);
+    half.connect(c.destination);
     this.bus = c.createGain(); // двигателите, гумите и вятърът: в пауза млъкват, а бутоните пак щракат
     this.bus.gain.value = this.hushed ? 0 : 1;
     this.bus.connect(m);
@@ -76,29 +57,21 @@ export class Sound {
       d[i] = l;
     }
     this.on = true;
-    this.even();
-  }
-
-  even() {
-    this.boomOut?.gain.setTargetAtTime(this.mute || this.hushed ? 0 : (this.loud ?? 1), this.ctx.currentTime, 0.03);
   }
 
   setMute(v) {
     this.mute = v;
-    this.even();
     if (this.master) this.master.gain.setTargetAtTime(v ? 0 : 0.8, this.ctx.currentTime, 0.05);
   }
 
   // Сила на двигателите, от 0 до 1
   setPower(v) {
     this.loud = v;
-    this.even();
     this.power?.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
   }
 
   hush(v) {
     this.hushed = v;
-    this.even();
     this.bus?.gain.setTargetAtTime(v ? 0 : 1, this.ctx.currentTime, 0.03);
   }
   sleep(v) {
@@ -171,13 +144,6 @@ export class Sound {
     g.gain.value = 0.3;
     v.connect(g);
     g.connect(this.power);
-    const v2 = c.createConvolver(), // същото ехо и за добавката
-      g2 = c.createGain();
-    v2.buffer = b;
-    g2.gain.value = 0.3;
-    this.boom.connect(v2);
-    v2.connect(g2);
-    g2.connect(this.boomOut);
     return v;
   }
 
@@ -314,49 +280,6 @@ export class Sound {
           if (s.jet && m.jet) je = reel(m.jet[0], vol);
         })
         .catch(() => {});
-    const thump = (t, g, rate) => {
-      if (!X) return;
-      const n = c.createBufferSource(),
-        a = c.createGain();
-      n.buffer = X.bang[Math.floor(Math.random() * X.bang.length)].b;
-      n.playbackRate.value = rate;
-      if (K) {
-        n.playbackRate.value = K.r * (1 + (rate - 0.85) * 0.35);
-        g *= K.g;
-      }
-      a.gain.value = g;
-      if (K?.len) {
-        a.gain.setValueAtTime(g, t + K.len);
-        a.gain.setTargetAtTime(0, t + K.len, K.len * 0.45);
-      }
-      n.connect(a);
-      a.connect(tone);
-      n.start(t);
-      if (K?.len) n.stop(t + K.len * 4);
-    };
-    const K = s.bang,
-      tone = K?.f ? c.createBiquadFilter() : c.createGain(); // как звучи ауспухът на тази кола
-    if (K?.f) {
-      tone.type = K.f[0];
-      tone.frequency.value = K.f[1];
-      tone.Q.value = K.f[2];
-      tone.gain.value = K.f[3] || 0;
-    }
-    if (!far && !s.ev) {
-      tone.connect(vol);
-      tone.connect(this.street());
-      tone.connect(this.boom); // същият гърмеж още веднъж, покрай притискането: по-силен е, но не се променя
-    }
-    // откосът при сваляне на предавка, в ритъма на колата; k: каква част от него
-    const volley = (t, k) => {
-      const n = Math.max(1, Math.round((K.n[0] + Math.random() * K.n[1]) * k));
-      for (let i = 0; i < n; i++) {
-        const [w, g] = RHYTHM[K.go](i, n, Math.random);
-        thump(t, g * (0.85 + Math.random() * 0.15) * s.vol, 0.62 + Math.random() * 0.5);
-        t += K.gap * w;
-      }
-      return t;
-    };
     // излишният въздух от турбото: „пшш“
     const blow = (t, k) => {
       const n = c.createBufferSource(),
@@ -380,10 +303,8 @@ export class Sound {
       load = 0, // колко е натоварен двигателят, с малко закъснение
       spool = 0,
       idle = 1, // от колко време газта е пусната
-      cut = false, // сменя ли предавка
       gear = 0,
       blip = 0, // още колко време форсира при сваляне на предавка
-      busy = 0, // докога са насрочени гърмежите
       hot = 0, // колко силно се е въртял, преди да я пусне
       wob = 0;
     return {
@@ -394,16 +315,9 @@ export class Sound {
           T = 0.03,
           to = (p, y, k = T) => p.setTargetAtTime(y, t, k);
         last = t;
-        // сваляне на предавка: двигателят форсира и ауспухът гърми на откос
+        // сваляне на предавка: двигателят форсира
         if (!far && !ev && x.gear) {
-          if (x.gear < gear && rpm > 0.3) {
-            blip = 0.16;
-            const n = (thr > 0.5 ? 2 : 4) + Math.floor(Math.random() * 3);
-            let a = Math.max(t + 0.05, Math.min(busy, t + 0.25));
-            if (K) a = volley(a, thr > 0.5 ? 0.6 : 1);
-            else for (let i = 0; i < n; i++, a += 0.045 + Math.random() * 0.11) thump(a, (0.95 - 0.09 * i) * (0.65 + Math.random() * 0.35) * s.vol, 0.62 + Math.random() * 0.5);
-            busy = a;
-          }
+          if (x.gear < gear && rpm > 0.3) blip = 0.16;
           gear = x.gear;
         }
         blip = Math.max(0, blip - dt);
@@ -439,22 +353,14 @@ export class Sound {
         to(lp.frequency, far ? 4200 : 4500 + 7500 * load + 3000 * rpm, 0.05);
 
         if (!far && !ev) {
-          // смяна на предавка: ревът прекъсва, изстрел и пак започва
-          const now = x.shift > 0;
-          if (now && !cut && rpm > 0.45) thump(t + 0.01, 0.5 * s.vol, 0.75 + Math.random() * 0.4);
-          cut = now;
           if (thr > 0.4 && !blip) {
             idle = 0;
             hot = rpm;
           } else {
             const was = idle;
             idle += dt;
-            // 0.17 сек: смяната на предавка е по-кратка, затова там не пука
-            if (was < 0.17 && idle >= 0.17 && hot > 0.6) {
-              if (tu && spool > 0.4) blow(t, spool * s.turbo);
-              const n = 1 + Math.floor(Math.random() * 1.6 + (s.pop || 0.3) * 1.4);
-              for (let i = 0, a = t + 0.04; i < n; i++, a += 0.13 + Math.random() * 0.3) thump(a, (0.45 + Math.random() * 0.35) * hot * s.vol, 0.6 + Math.random() * 0.3);
-            }
+            // 0.17 сек: смяната на предавка е по-кратка, затова там не съска
+            if (was < 0.17 && idle >= 0.17 && hot > 0.6 && tu && spool > 0.4) blow(t, spool * s.turbo);
           }
         }
         if (tu) {
@@ -470,13 +376,13 @@ export class Sound {
         }
         if (ty) {
           const k = off2 ? 0 : Math.min(1, slip * 1.1);
-          to(ty.g, k * k * 0.42 * Math.min(1, v / 8), 0.05);
+          to(ty.g, k * k * 0.32 * Math.min(1, v / 8), 0.05);
           to(ty.r, 0.86 + Math.min(0.3, v * 0.0045) + wob, 0.08);
         }
         if (wi) {
-          to(wi.g, Math.min(0.13, v * v * 0.0000185), 0.1);
+          to(wi.g, Math.min(0.1, v * v * 0.000014), 0.1);
           to(wi.f, 300 + v * 11, 0.1);
-          to(gv.g, off2 ? Math.min(0.3, v * 0.012) : 0, 0.05);
+          to(gv.g, off2 ? Math.min(0.23, v * 0.009) : 0, 0.05);
         }
         to(vol.gain, vl, 0.08);
         if (pan) to(pan.pan, pn, 0.08);
@@ -490,7 +396,6 @@ export class Sound {
         setTimeout(() => {
           for (const n of stops) n.stop();
           vol.disconnect();
-          tone.disconnect();
           out.disconnect();
           pan?.disconnect();
         }, 500);

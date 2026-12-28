@@ -170,7 +170,7 @@ export class Watch {
   // Една стъпка между колите. ev: случките от Traffic.step; f: { flash } какво е пуснал сега
   road(dt, m, T, ev, f) {
     const S = this.s,
-      d = T.back ? 0 : Math.max(0, m.sp) * dt, // обратно на движението не се брои
+      d = Math.max(0, m.sp) * dt,
       near = ev.filter(e => e.k === 'near'),
       hit = ev.some(e => e.k === 'hit' || e.k === 'crash'),
       got = T.score - (this.last || 0),
@@ -182,7 +182,7 @@ export class Watch {
     c.free = m.inp.b > 0.1 ? 0 : c.free + d;
     c.dist += d;
     c.score = T.score;
-    c.fast = m.sp < FAST || T.back ? 0 : c.fast + dt;
+    c.fast = m.sp < FAST ? 0 : c.fast + dt;
     c.clean = hit ? 0 : c.clean + d;
     c.anti += T.wrong ? d : 0;
     for (const k in c) if (c[k] > (best[k] || 0)) best[k] = Math.round(c[k] * 10) / 10;
@@ -197,7 +197,7 @@ export class Watch {
       else if (j.k === 'free') m.inp.b > 0.1 ? zero() : this.add(j, d);
       else if (j.k === 'dist' || j.k === 'drive') this.add(j, d);
       else if (j.k === 'score') this.add(j, got);
-      else if (j.k === 'fast') m.sp < FAST || T.back ? zero() : this.add(j, dt);
+      else if (j.k === 'fast') m.sp < FAST ? zero() : this.add(j, dt);
       else if (j.k === 'clean') hit ? zero() : this.add(j, d);
       else if (j.k === 'flash') this.add(j, f.flash ? 1 : 0);
       else if (j.k === 'big') this.add(j, near.filter(e => e.big).length);

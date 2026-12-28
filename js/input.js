@@ -94,8 +94,8 @@ export class Input {
     return {
       arrows: { x: sl + 14 * u, y: B - 128 * u, w: 280 * u, h: 128 * u }, // между двете има празно: 20% от ширината
       gas: { x: R - 118 * u, y: B - 148 * u, w: 118 * u, h: 148 * u },
-      both: { x: R - 206 * u, y: B - 132 * u, w: 88 * u, h: 132 * u }, // двата педала наведнъж: плъзгане
-      brake: { x: R - 302 * u, y: B - 112 * u, w: 96 * u, h: 112 * u },
+      both: this.road ? { x: R - 118 * u, y: B, w: 0, h: 0 } : { x: R - 206 * u, y: B - 132 * u, w: 88 * u, h: 132 * u }, // двата педала наведнъж: плъзгане; между колите го няма
+      brake: this.road ? { x: R - 254 * u, y: B - 126 * u, w: 136 * u, h: 126 * u } : { x: R - 302 * u, y: B - 112 * u, w: 96 * u, h: 112 * u },
       boost: { x: R - 214 * u, y: B - 214 * u, w: 214 * u, h: 58 * u },
       wheel: { x: sl + 122 * u, y: B - 90 * u, r: 92 * u },
       flash: tilt
