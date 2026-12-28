@@ -23,6 +23,7 @@ const SWING = 3.7; // в нивото за плъзгане носът мина�
 const COAST = 0.8; // там след пуснати газ и „Плъзгане“ колата още толкова секунди се носи настрани
 // Между колите колата завива с предните колела, както е наистина: отива само натам, накъдето сочи носът, и го върти толкова бързо,
 // колкото позволяват скоростта и гумите. Стрелката я води под ъгъл спрямо пътя, пуснеш ли я, сама се изправя. Не обръща и не дрифти.
+const REAR = 1.3; // от средата до задната ос, м
 const ROAD = {
   aside: 7.8, // най-много толкова бързо се мести настрани, м/с
   most: [0.19, 0.12], // и най-много под такъв ъгъл спрямо пътя, рад; второто се добавя при съвсем бавно каране
@@ -102,6 +103,7 @@ export class Racer {
     this.bk = 0; // колко е хванала спирачката
     this.bv = 0; // с каква скорост се върти носът спрямо посоката
     this.yaw = 0;
+    this.rear = 0; // между колите: с колко посоката на средата на колата изпреварва носа, рад
     this.wheels = null; // между колите: накъде сочат предните колела, рад
     this.vel();
     this.locate();
@@ -336,7 +338,8 @@ export class Racer {
       this.steerRate(w, dt, bt, o.hands);
     } else if ((aside = free)) {
       const raw = I.d ? Math.sign(I.s) : clamp(I.s, -1, 1),
-        off = wrapA(this.vd - this.rh),
+        knock = wrapA(this.h - this.vd + this.rear), // само след удар: накъде я е избутал
+        off = wrapA(this.h - this.rh),
         home = Math.abs(raw) < 0.1 || raw * off * this.sp < 0, // изправя се или тръгва наобратно: малко по-бързо, за да спре там, където искаш
         A = ROAD.grip * mu * (home ? 1.25 : 1),
         far = st.wall - 1.15, // до мантинелата се изправя навреме, без да я удря
@@ -350,10 +353,12 @@ export class Racer {
         w = Math.sign(e) * Math.min(lim, Math.abs(e) * 6, Math.sqrt(1.3 * j * Math.abs(e)));
       this.yaw += clamp(w - this.yaw, -j * dt, j * dt);
       this.yaw = clamp(this.yaw, -lim, lim);
-      this.vd += this.yaw * dt;
-      this.b -= this.b * Math.min(1, dt * 7); // остава само след удар
+      this.h += this.yaw * dt;
+      // задните колела не завиват: задницата върви право след предницата, а средата на колата тръгва малко преди носа
+      this.rear = V > 0.3 ? Math.atan((REAR * this.yaw) / this.sp) * clamp((42 - V) / 14, 0, 1) : 0;
+      this.vd = this.h + this.rear - knock * (1 - Math.min(1, dt * 7));
+      this.b = wrapA(this.h - this.vd);
       this.bv = 0;
-      this.h = this.vd + this.b;
       this.ay = this.yaw * this.sp;
       this.wheels = V > 0.3 ? Math.atan((2.7 * this.yaw) / this.sp) : 0; // накъде сочат предните колела
     } else {

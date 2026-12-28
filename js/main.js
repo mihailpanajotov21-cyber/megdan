@@ -200,7 +200,19 @@ const turn = () => screen.orientation?.lock?.('landscape')?.catch?.(() => {}),
 if (wide && coarse) turn();
 // В инсталираното приложение цял екран не се иска никога: то вече е такова, а при искане Chrome слага надпис върху играта.
 // Понякога Android го връща с празна черна ивица на мястото на лентата с часовника (страницата е по-ниска от екрана). Тогава посоката се пуска и се иска наново
-const strip = () => coarse && innerWidth > innerHeight && innerHeight < Math.min(screen.width, screen.height) - 12;
+const strip = () => {
+  if (!coarse || innerWidth <= innerHeight) return false;
+  // най-високата картина, която този екран е давал легнал: така ивицата се усеща и ако телефонът брои екрана без нея
+  const k = `${Math.max(screen.width, screen.height)}`;
+  let was = 0;
+  try {
+    const m = JSON.parse(localStorage.sgTall || '{}');
+    was = m[k] || 0;
+    if (innerHeight > was) localStorage.sgTall = JSON.stringify({ [k]: innerHeight });
+  } catch {}
+  return innerHeight < Math.max(was, Math.min(screen.width, screen.height)) - 12;
+};
+strip();
 let tries = 0; // ако телефонът нарочно пази това място, не се пита безкрай
 const heal = () => {
   if (!wide || !strip() || document.hidden) return;
@@ -210,8 +222,20 @@ const heal = () => {
   setTimeout(turn, 120);
 };
 addEventListener('resize', () => setTimeout(heal, 400));
+// Не помогне ли тихият начин, при следващото докосване се иска истински цял екран. Chrome показва за малко своя надпис, но ивицата изчезва.
+let asks = 0;
+const widen = () => {
+  if (!wide || document.fullscreenElement || asks > 1 || !strip()) return;
+  asks++;
+  document.documentElement
+    .requestFullscreen?.({ navigationUI: 'hide' })
+    ?.then?.(turn)
+    .catch(() => {});
+};
+addEventListener('pointerup', () => performance.now() - (widen.t || 0) > 900 && widen(), true);
 const again = () => {
-  tries = 0;
+  tries = asks = 0;
+  widen.t = performance.now(); // първо се опитва тихо
   setTimeout(heal, 600);
 };
 document.addEventListener('visibilitychange', again);

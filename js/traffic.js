@@ -449,7 +449,8 @@ export class Traffic {
           back = lim - Math.abs(c.d),
           sg = Math.sign(dl) || 1,
           soft = !(me.inp?.g > 0.1) && me.sp < FAST; // пуснал е газта и кара под 200
-        if (dp < 0.55 && dp < back) {
+        const graze = dp < 0.55 && dp < back;
+        if (graze) {
           // леко остъргване отстрани
           me.x += Math.cos(me.rh) * sg * dp;
           me.z -= Math.sin(me.rh) * sg * dp;
@@ -485,7 +486,7 @@ export class Traffic {
           this.gone(c);
           c.hit = 0.6;
         }
-        this.combo = 0;
+        if (!graze) this.combo = 0; // остъргване отстрани не къса поредицата
       } else if (old > 0 && c.d <= 0 && !c.hit && !c.bye) {
         const gap = Math.abs(dl) - side,
           close = v - c.v * c.dir,
