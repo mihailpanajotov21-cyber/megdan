@@ -1,8 +1,10 @@
-// Езиците на играта. В кода стои българският текст, тук е английският му вариант, а немският е в de.js.
+// Езиците на играта. В кода стои българският текст, тук е английският му вариант, а останалите са в de.js, ru.js, tr.js, fr.js и es.js.
 // {0}, {1} са стойностите. След | е пояснение за еднакви думи с различен превод, то не се показва.
 import { DE } from './de.js';
 import { RU } from './ru.js';
 import { TR } from './tr.js';
+import { FR } from './fr.js';
+import { ES } from './es.js';
 
 const EN = {
   Задачи: 'Tasks',
@@ -699,8 +701,10 @@ export const LANGS = [
   ['de', 'Deutsch'],
   ['ru', 'Русский'],
   ['tr', 'Türkçe'],
+  ['fr', 'Français'],
+  ['es', 'Español'],
 ];
-const ALL = { en: EN, de: DE, ru: RU, tr: TR };
+const ALL = { en: EN, de: DE, ru: RU, tr: TR, fr: FR, es: ES };
 let now = 'bg';
 const fixed = []; // надписите, които стоят в самата страница: [възел, свойство, български]
 export const lang = () => now;
@@ -709,7 +713,62 @@ export function t(s, ...a) {
   return a.length ? r.replace(/\{(\d)\}/g, (_, i) => a[i]) : r;
 }
 export const dec = s => (now === 'en' ? String(s) : String(s).replace('.', ',')); // десетична запетая или точка
-export const auto = () => /^(bg|de|ru|tr)\b/i.exec(navigator.languages?.[0] || navigator.language || 'bg')?.[1].toLowerCase() || 'en'; // езикът на телефона
+// --- на какъв език започва нов играч: по държавата, а нея издава часовата зона на телефона. Без местоположение и без интернет.
+// Има и стари имена на зони, защото Chrome още казва „America/Buenos_Aires“ вместо „America/Argentina/Buenos_Aires“.
+const LANDS = {
+  bg: 'Europe/Sofia',
+  de: 'Europe/Berlin Europe/Busingen Europe/Vienna',
+  // Франция с отвъдморските ѝ части и Монако
+  fr: 'Europe/Paris Europe/Monaco Indian/Reunion Indian/Mayotte America/Martinique America/Guadeloupe America/St_Barthelemy America/Marigot America/Cayenne America/Miquelon Pacific/Noumea Pacific/Tahiti Pacific/Marquesas Pacific/Gambier Pacific/Wallis',
+  tr: 'Europe/Istanbul Asia/Istanbul Turkey',
+  // Русия и Беларус
+  ru: 'Europe/Moscow Europe/Kaliningrad Europe/Samara Europe/Volgograd Europe/Saratov Europe/Astrakhan Europe/Ulyanovsk Europe/Kirov Europe/Minsk W-SU Asia/Yekaterinburg Asia/Omsk Asia/Novosibirsk Asia/Barnaul Asia/Tomsk Asia/Novokuznetsk Asia/Krasnoyarsk Asia/Irkutsk Asia/Chita Asia/Yakutsk Asia/Khandyga Asia/Vladivostok Asia/Ust-Nera Asia/Magadan Asia/Sakhalin Asia/Srednekolymsk Asia/Kamchatka Asia/Anadyr',
+  // Испания, Мексико, Централна Америка и Карибите, Южна Америка
+  es:
+    'Europe/Madrid Atlantic/Canary Africa/Ceuta ' +
+    'America/Mexico_City America/Cancun America/Merida America/Monterrey America/Matamoros America/Chihuahua America/Ciudad_Juarez America/Ojinaga America/Mazatlan America/Bahia_Banderas America/Hermosillo America/Tijuana America/Ensenada America/Santa_Isabel Mexico/General Mexico/BajaNorte Mexico/BajaSur ' +
+    'America/Guatemala America/El_Salvador America/Tegucigalpa America/Managua America/Costa_Rica America/Panama America/Havana Cuba America/Santo_Domingo America/Puerto_Rico ' +
+    'America/Bogota America/Caracas America/Guayaquil Pacific/Galapagos America/Lima America/La_Paz America/Asuncion America/Montevideo America/Santiago America/Punta_Arenas America/Coyhaique Pacific/Easter Chile/Continental Chile/EasterIsland ' +
+    'America/Buenos_Aires America/Catamarca America/Cordoba America/Jujuy America/Mendoza America/Rosario',
+};
+// Тук се говорят няколко от езиците ни, затова решава езикът на телефона: Белгия, Швейцария, Люксембург, Канада и Крим
+const MIXED =
+  'Europe/Brussels Europe/Zurich Europe/Luxembourg Europe/Simferopol ' +
+  'America/Toronto America/Montreal America/Nipigon America/Thunder_Bay America/Atikokan America/Coral_Harbour America/Blanc-Sablon America/Iqaluit America/Pangnirtung America/Halifax America/Glace_Bay America/Moncton America/Goose_Bay America/St_Johns ' +
+  'America/Winnipeg America/Rainy_River America/Resolute America/Rankin_Inlet America/Regina America/Swift_Current America/Edmonton America/Cambridge_Bay America/Yellowknife America/Inuvik America/Creston America/Dawson_Creek America/Fort_Nelson America/Vancouver America/Whitehorse America/Dawson';
+const has = (list, z) => list.split(' ').includes(z);
+// Езикът на телефона, ако е сред нашите, иначе английски
+export const byPhone = v => /^(bg|de|ru|tr|fr|es)\b/i.exec(v || '')?.[1].toLowerCase() || 'en';
+// zone: часовата зона; phone: езикът на телефона
+export function byPlace(zone, phone) {
+  const z = String(zone || '');
+  // „UTC“ и подобните не са държава: така казват браузърите, които крият къде си
+  if (!/^[A-Z][\w-]*\/|^(Turkey|W-SU|Cuba)$/.test(z) || z.startsWith('Etc/') || z.startsWith('Canada/') || has(MIXED, z)) return byPhone(phone);
+  if (z.startsWith('America/Argentina/')) return 'es';
+  return Object.keys(LANDS).find(v => has(LANDS[v], z)) || 'en';
+}
+// Докато човек не избере език. Новият играч получава езика на държавата си и той се запомня, за да не се сменя, като пътува.
+// Който вече е играл, без да избира, остава по езика на телефона, както досега.
+const FIRST = 'sgLang';
+export function auto() {
+  const phone = navigator.languages?.[0] || navigator.language || 'bg';
+  let zone = '';
+  try {
+    zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    /* стар телефон: остава езикът му */
+  }
+  try {
+    const was = localStorage.getItem(FIRST);
+    if (LANGS.some(q => q[0] === was)) return was;
+    if (localStorage.getItem('megdan2')) return byPhone(phone);
+    const v = byPlace(zone, phone);
+    localStorage.setItem(FIRST, v);
+    return v;
+  } catch {
+    return byPlace(zone, phone); // няма памет
+  }
+}
 
 // Запомня българските надписи в страницата, за да могат да се сменят на място
 export function bind(root) {
@@ -732,3 +791,4 @@ export function setLang(v) {
 const slots = s => (s.match(/\{\d\}/g) || []).sort().join();
 export const missing = (list, v = 'en') => list.filter(s => !(s in ALL[v]) || slots(s) !== slots(ALL[v][s]));
 export const extra = v => Object.keys(ALL[v]).filter(s => !(s in EN));
+export const words = v => ALL[v]; // целият речник, за проверките

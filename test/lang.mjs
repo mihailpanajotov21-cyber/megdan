@@ -1,6 +1,6 @@
 // Всеки български надпис в кода трябва да има превод на всички езици
 import { readFileSync, readdirSync } from 'node:fs';
-import { missing, extra, LANGS } from '../js/lang.js';
+import { missing, extra, words, LANGS } from '../js/lang.js';
 const cyr = /[А-Яа-я]/, list = new Set(), J = new URL('../js/', import.meta.url);
 const lits = s => { // низовете извън коментарите
   const o = []; let i = 0;
@@ -29,5 +29,12 @@ for (const [v, n] of LANGS.slice(1)) {
   bad += no.length + old.length;
   console.log(n, 'надписи', list.size, no.length ? 'БЕЗ ПРЕВОД ИЛИ С ДРУГИ СТОЙНОСТИ: ' + JSON.stringify(no) : 'всички имат превод', old.length ? 'излишни: ' + JSON.stringify(old) : '');
 }
+// Буквите, които ги няма в шрифтовете (fonts.css), излизат с друг шрифт и личат: например „œ“
+const has = [...readFileSync(new URL('../fonts.css', import.meta.url), 'utf8').matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/g)].map(m => [parseInt(m[1], 16), parseInt(m[2] || m[1], 16)]);
+for (const [v, n] of LANGS.slice(1)) {
+  const odd = new Set(Object.values(words(v)).flatMap(s => [...s]).filter(c => !has.some(([a, b]) => c.codePointAt(0) >= a && c.codePointAt(0) <= b)));
+  if (odd.size) { bad++; console.log(n, 'букви, които ги няма в шрифта:', [...odd].join(' ')); }
+}
 if (raw.length) console.log('шаблони: ' + JSON.stringify(raw));
 process.exitCode = bad ? 1 : 0;
+await import('./where.mjs'); // и на какъв език започва нов играч

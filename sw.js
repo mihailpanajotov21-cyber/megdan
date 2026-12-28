@@ -66,6 +66,8 @@ const FILES = {
   "js/input.js": "0055bda99f1a0d156556add5754e2a12410bf7d4",
   "js/ru.js": "e61d0b215bc9a2ea2be91f0c06530c5edca2277b",
   "js/tr.js": "96eb53834cc7b6a9d0d3bc3fdb8313cc7a1828c2",
+  "js/fr.js": "0000000000000000000000000000000000000000",
+  "js/es.js": "0000000000000000000000000000000000000000",
   "js/de.js": "2d9e5b9f5f6e18a2405b3d3730404e7f8b6ef396",
   "js/lang.js": "83eab3a57c8e1ac98a1cd09bc81b1849c6e1474e",
   "js/lesson.js": "ffe013eddf3f2f8af82ed76cf9564c1d78554699",
