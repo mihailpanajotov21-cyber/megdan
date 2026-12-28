@@ -196,7 +196,8 @@ function purses() {
 // Цял екран и хоризонтално. Инсталираното приложение само се отваря на цял екран и тогава Chrome не показва надписа си.
 // Посоката не е в манифеста, защото Xiaomi не пуска от иконата приложение, което иска да се завърти още при отваряне.
 const turn = () => screen.orientation?.lock?.('landscape')?.catch?.(() => {}),
-  wide = matchMedia('(display-mode:fullscreen)').matches;
+  // отворена от иконата, в какъвто и да е вид: тогава цял екран не се иска изобщо
+  wide = ['fullscreen', 'standalone', 'minimal-ui'].some(m => matchMedia(`(display-mode:${m})`).matches) || !!navigator.standalone;
 if (wide && coarse) turn();
 // В инсталираното приложение цял екран не се иска: то вече е такова, а при искане Chrome слага надпис върху играта и го държи дълго.
 // Понякога след дърпане на известията остава празна черна ивица на мястото на лентата с часовника (страницата е по-ниска от екрана):
@@ -252,12 +253,10 @@ const cured = (n, ok) => {
     localStorage.sgCure = JSON.stringify(L);
   } catch {}
 };
-let curing = false,
-  tap = false; // тихите начини не помогнаха: при следващото докосване в менюто цял екран се пуска и веднага се спира
+let curing = false;
 const heal = async () => {
   if (curing || !wide || document.hidden || document.fullscreenElement || !strip()) return;
   curing = true;
-  tap = false;
   for (const n in CURE) {
     if (n === 'flip' && (mode === 'race' || mode === 'load')) continue;
     try {
@@ -270,22 +269,7 @@ const heal = async () => {
     if (!strip() || document.hidden) break;
   }
   curing = false;
-  tap = strip();
 };
-const blink = async () => {
-  if (!tap || curing || mode === 'race' || mode === 'load' || document.fullscreenElement || !strip()) return;
-  tap = false;
-  curing = true;
-  try {
-    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-    for (let i = 0; i < 12 && strip(); i++) await pause4(50);
-    await document.exitFullscreen();
-    await pause4(3800);
-    cured('full', !strip());
-  } catch {}
-  curing = false;
-};
-addEventListener('pointerup', blink, true);
 // Chrome сам скрива лентата чак 3 секунди след известията, затова по-рано не се пипа нищо
 let soon = 0;
 const again = () => {
