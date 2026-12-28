@@ -20,15 +20,15 @@ window.probe=(tag='',root)=>{
     const h=q[0].height, cut=Math.max(0,(h-fs*1.0)/2); b.t+=cut; b.b-=cut; b.lines=new Set(q.map(a=>Math.round(a.top))).size;
     T.push({n,e,x,b,fs}); }
   const push=(k,t,d)=>out.push({k,tag,x:t.x.slice(0,90),at:name(t.e),d:Math.round(d*10)/10});
-  const scrollX=e=>e.closest('#s-tracks,.strip');
+  const scrollX=e=>e.closest('#s-tracks,.strip,#md-box');
   const scrollY=e=>{for(let x=e;x&&x!==app;x=x.parentElement){const s=S(x); if((s.overflowY==='auto'||s.overflowY==='scroll')&&x.scrollHeight>x.clientHeight+1)return x} return null};
   for(const t of T){ const {e,b}=t, sx=scrollX(e), sy=scrollY(e);
     if(!sx&&(b.r>A.right+1||b.l<A.left-1))push('извън екрана',t,Math.max(b.r-A.right,A.left-b.l));
     if(!sy&&!sx&&(b.b>A.bottom+1||b.t<A.top-1))push('извън екрана',t,Math.max(b.b-A.bottom,A.top-b.t));
     for(let x=e;x&&x!==app;x=x.parentElement){ const s=S(x),q=x.getBoundingClientRect();
       if(s.overflowX==='hidden'||s.overflowX==='clip'){ if(b.r>q.right+1||b.l<q.left-1)push(s.textOverflow==='ellipsis'?'многоточие':'отрязан',t,Math.max(b.r-q.right,q.left-b.l)); }
-      if((s.overflowY==='hidden'||s.overflowY==='clip')&&x!==R&&(b.b>q.bottom+2||b.t<q.top-2))push('отрязан надолу',t,Math.max(b.b-q.bottom,q.top-b.t));
-      if((s.overflowY==='auto'||s.overflowY==='scroll')&&!x.matches('#s-tracks,.strip')&&(b.r>q.right+1))push('отрязан',t,b.r-q.right);
+      if((s.overflowY==='hidden'||s.overflowY==='clip')&&x!==R&&!(sy&&x.contains(sy))&&(b.b>q.bottom+2||b.t<q.top-2))push('отрязан надолу',t,Math.max(b.b-q.bottom,q.top-b.t));
+      if((s.overflowY==='auto'||s.overflowY==='scroll')&&!sx&&(b.r>q.right+1))push('отрязан',t,b.r-q.right);
     }
     let box=e; while(box&&box!==R&&!boxy(box))box=box.parentElement;
     if(box&&box!==R){ const q=box.getBoundingClientRect(),o=Math.max(b.r-q.right,q.left-b.l),o2=Math.max(b.b-q.bottom,q.top-b.t); t.box=box;

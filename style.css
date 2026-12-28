@@ -420,3 +420,9 @@ textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: 
 .tight .rksteps > button { padding: .45rem .5rem; column-gap: .4rem; } .tight .rksteps b { font-size: 1rem; }
 /* „Точен старт“ излизаше върху „Давай!“: докато големият надпис е на екрана, малкият е над него, а има ли съвет горе, под него */
 #r-msg:has(~ #r-big:not(:empty)) { top: 7%; } .hinted:not(.road) #r-msg:has(~ #r-big:not(:empty)) { top: 45%; }
+/* „Главно меню“ и „Всички режими“ на тесен екран опираха в ръбовете: дългото минава на два реда, както на широкия */
+.tight #h-main span { width: 7.9rem; } .tight #h-solo span { width: 7.6rem; }
+/* отворените мисии в началото на Traffic: „Давай!“ излизаше върху тях */
+.road:has(#r-jobs.open) #r-big { top: 36%; }
+/* зелената плочка за изпълнена мисия: монетите излизаха до самия ръб */
+#r-done em { flex: none; }
