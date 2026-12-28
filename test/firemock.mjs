@@ -13,9 +13,14 @@ export function mock(port) {
       if (u.includes('lookup')) return /^T/.test(b.idToken) ? out({ users: [{ localId: b.idToken.slice(1) }] }) : out({ error: { message: 'INVALID_ID_TOKEN' } }, 400);
       if (deny) return out({ error: { message: 'PERMISSION_DENIED' } }, 403);
       const id = u.match(/ranks\/(\w+)/)?.[1], min = +b.structuredQuery?.where?.fieldFilter.value.integerValue, m2 = +b.structuredAggregationQuery?.structuredQuery.where.fieldFilter.value.integerValue;
-      if (u.endsWith(':runQuery')) return out([...docs].filter(([, d]) => +d.r.integerValue > min).sort((a, c) => c[1].r.integerValue - a[1].r.integerValue).slice(0, b.structuredQuery.limit).map(([k, fields]) => ({ document: { name: 'x/ranks/' + k, fields } })));
-      if (u.endsWith(':runAggregationQuery')) return out([{ result: { aggregateFields: { n: { integerValue: String([...docs.values()].filter(d => +d.r.integerValue > m2).length) } } } }]);
-      if (q.method === 'PATCH') { docs.set(id, b.fields); return out({}); }
+      const sq = b.structuredQuery || b.structuredAggregationQuery?.structuredQuery, ff = sq?.where?.fieldFilter, fp = ff?.field.fieldPath;
+      if (fp?.startsWith('t_')) {
+        const v = +ff.value.integerValue, L = [...docs].filter(([, d]) => d[fp] && (ff.op === 'LESS_THAN' ? +d[fp].integerValue < v : +d[fp].integerValue > v)).sort((a, c) => a[1][fp].integerValue - c[1][fp].integerValue);
+        return u.endsWith(':runQuery') ? out(L.slice(0, sq.limit).map(([k, fields]) => ({ document: { name: 'x/ranks/' + k, fields } }))) : out([{ result: { aggregateFields: { n: { integerValue: String(L.length) } } } }]);
+      }
+      if (u.endsWith(':runQuery')) return out([...docs].filter(([, d]) => +d.r?.integerValue > min).sort((a, c) => c[1].r.integerValue - a[1].r.integerValue).slice(0, b.structuredQuery.limit).map(([k, fields]) => ({ document: { name: 'x/ranks/' + k, fields } })));
+      if (u.endsWith(':runAggregationQuery')) return out([{ result: { aggregateFields: { n: { integerValue: String([...docs.values()].filter(d => +d.r?.integerValue > m2).length) } } } }]);
+      if (q.method === 'PATCH') { const m = new URL(u, 'http://x').searchParams.getAll('updateMask.fieldPaths'), old = docs.get(id) || {}; docs.set(id, m.length ? { ...old, ...Object.fromEntries(m.map(k => [k, b.fields[k]])) } : b.fields); return out({}); }
       return docs.has(id) ? out({ fields: docs.get(id) }) : out({ error: { message: 'NOT_FOUND' } }, 404);
     });
   }).listen(port);

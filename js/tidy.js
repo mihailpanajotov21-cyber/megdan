@@ -2,6 +2,7 @@
 import { CARS, carOf, FINS, RKFIN, RKRIM, STRIPES, STICKERS } from './cars.js';
 import { STAGES } from './track.js';
 import { CUPS, BIG } from './goals.js';
+import { tidyKeys } from './keys.js';
 import { save, TRACKS } from './store.js';
 import { LANGS } from './lang.js';
 import { TIMES, SLIDE_CAP } from './slide.js';
@@ -120,6 +121,15 @@ export function tidy() {
   }
   if (!Array.isArray(save.adm)) save.adm = [];
   save.learn = save.learn ? 1 : 0;
+  const b = obj(save.bd) ? save.bd : {},
+    d = obj(b.day) ? b.day : {};
+  save.bd = {
+    km: Object.fromEntries(Object.entries(obj(b.km) ? b.km : {}).filter(([k, v]) => /^[a-z]{3,12}$/.test(k) && v > 0 && v < 1e12)),
+    top: int(b.top, 0, 520, 0),
+    day: { no: int(d.no, 0, 1e9, 0), n: int(d.n, 0, 1e5, 0), best: int(d.best, 0, 1e5, 0) },
+  };
+  save.tt = Object.fromEntries(Object.entries(obj(save.tt) ? save.tt : {}).filter(([k, q]) => STAGES.some(s => s.id === k) && Array.isArray(q) && q[0] > 0 && q[0] < 600 && carOf(q[1]) && !carOf(q[1]).secret));
+  save.tops = Object.fromEntries(Object.entries(obj(save.tops) ? save.tops : {}).filter(([k, q]) => STAGES.some(s => s.id === k) && Number.isInteger(q?.n) && q.n >= 1 && q.n <= 100 && q.time > 0));
   save.rk = tidyRank(save.rk);
   // купените трасета; където вече има рекорд, остава отворено
   if (Array.isArray(save.tracks)) save.tracks = [...new Set(save.tracks)].filter(id => STAGES.some(s => s.id === id));
@@ -128,9 +138,7 @@ export function tidy() {
   save.topDay = Object.fromEntries(
     Object.entries(obj(save.topDay) ? save.topDay : {}).filter(([k, v]) => STAGES.some(s => s.id === k) && Number.isInteger(v)),
   );
-  save.bigDay = Object.fromEntries(
-    Object.entries(obj(save.bigDay) ? save.bigDay : {}).filter(([k, v]) => BIG.some(([n]) => n === +k) && Number.isInteger(v)),
-  );
+  save.big = BIG.map(([n]) => n).filter(n => Array.isArray(save.big) && save.big.includes(n));
   save.slip = { no: int(save.slip?.no, 0, 1e9, 0), n: int(save.slip?.n, 0, SLIDE_CAP, 0) };
   save.cars = [...new Set([...free, ...(Array.isArray(save.cars) ? save.cars : obj(save.cars) ? Object.values(save.cars) : [])])].filter(carOf);
   if (!save.cars.includes(save.car)) save.car = free[0];
@@ -142,7 +150,9 @@ export function tidy() {
   }
   // пистите, които са сменили формата си: времената по старата вече не важат; roads: до коя смяна е стигнал записът
   if (!(save.roads >= 1)) for (const id of ['dyunite', 'gradat']) delete save.rec[id];
-  save.roads = 1;
+  // Между колите и Плъзгане вече се отключват с монети; който е играл преди това, си ги запазва
+  if (!(save.roads >= 2) && save.t && Array.isArray(save.tracks)) save.tracks = [...new Set([...save.tracks, 'magistralata', 'lunapark'])];
+  save.roads = 2;
   for (const k in save.rec)
     for (const n of ['time', 'lap', 'score', 'pts120', ...TIMES.map(q => 'pts' + q)])
       if (save.rec[k]?.[n] !== undefined && !(save.rec[k][n] > 0 && Number.isFinite(save.rec[k][n]))) delete save.rec[k][n];
@@ -153,6 +163,7 @@ export function tidy() {
       delete r.pts120;
     }
   } // рекордът от 2 минути важи и без край
+  o.keys = tidyKeys(o.keys);
   o.steer = one(o.steer, ['arrows', 'wheel', 'tilt'], 'arrows');
   delete o.sens; // чувствителността на завиването вече я няма
   delete o.turn;

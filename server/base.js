@@ -62,7 +62,8 @@ const read = f => ({
 });
 export async function get(uid) {
   try {
-    return read((await fire('/ranks/' + uid)).fields);
+    const f = (await fire('/ranks/' + uid)).fields;
+    return f?.pts ? read(f) : null; // може да има само времена по трасетата
   } catch (e) {
     if (e.status === 404) return null;
     throw e;
@@ -70,7 +71,37 @@ export async function get(uid) {
 }
 export async function put(uid, q) {
   const fields = Object.fromEntries(Object.entries({ name: q.name, pts: q.pts, s: q.s, w: q.w, l: q.l, best: q.best, gift: q.gift ? JSON.stringify(q.gift) : '', r: key(q) }).map(([k, v]) => [k, val(v)]));
-  await fire('/ranks/' + uid, { fields }, { method: 'PATCH' });
+  await fire('/ranks/' + uid + '?' + mask(fields), { fields }, { method: 'PATCH' }); // само тези полета: времената по трасетата си остават
+}
+const mask = f => Object.keys(f).map(k => 'updateMask.fieldPaths=' + k).join('&');
+
+// --- Топ 100 по трасета (times.js): t_трасе е времето в хилядни, c_трасе колата
+export async function times(uid) {
+  try {
+    const f = (await fire('/ranks/' + uid)).fields || {};
+    return Object.fromEntries(Object.keys(f).filter(k => k.startsWith('t_')).map(k => [k.slice(2), [+f[k].integerValue, f['c_' + k.slice(2)]?.stringValue || '']]));
+  } catch (e) {
+    if (e.status === 404) return null;
+    throw e;
+  }
+}
+export async function putTimes(uid, name, set) {
+  const fields = { name: val(name) };
+  for (const st in set) {
+    fields['t_' + st] = val(set[st][0]);
+    fields['c_' + st] = val(set[st][1]);
+  }
+  await fire('/ranks/' + uid + '?' + mask(fields), { fields }, { method: 'PATCH' });
+}
+const from = st => ({ from: [{ collectionId: 'ranks' }], orderBy: [{ field: { fieldPath: 't_' + st }, direction: 'ASCENDING' }] });
+export async function fastest(st, n) {
+  const L = await fire(':runQuery', { structuredQuery: { ...from(st), where: { fieldFilter: { field: { fieldPath: 't_' + st }, op: 'GREATER_THAN', value: val(0) } }, limit: n } });
+  return L.filter(d => d.document).map(({ document: { fields: f } }) => ({ name: f.name?.stringValue || '', time: +f['t_' + st].integerValue, car: f['c_' + st]?.stringValue || '' }));
+}
+// Колко са по-бързи от това време
+export async function faster(st, ms) {
+  const L = await fire(':runAggregationQuery', { structuredAggregationQuery: { aggregations: [{ alias: 'n', count: {} }], structuredQuery: { from: [{ collectionId: 'ranks' }], where: { fieldFilter: { field: { fieldPath: 't_' + st }, op: 'LESS_THAN', value: val(ms) } } } } });
+  return +L[0].result.aggregateFields.n.integerValue;
 }
 const over = n => ({ fieldFilter: { field: { fieldPath: 'r' }, op: 'GREATER_THAN', value: val(n) } });
 export async function top(s, n = 100) {

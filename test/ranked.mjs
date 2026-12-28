@@ -72,6 +72,16 @@ fire.docs.set('old', { name: { stringValue: 'Стар' }, pts: { integerValue: '
 const o = new P(9); r = await o.in({ tok: 'Told' }); ok('награда за стария сезон', r?.q.pts === 450 && r.q.gift?.coins === 20000 && r.pos === 2, JSON.stringify(r));
 o.send({ t: 'rkgift', s: S - 1 }); await wait(100); ok('наградата е взета', fire.docs.get('old').gift.stringValue === '');
 o.send({ t: 'rktop' }); r = await o.next('rktop'); ok('класация', r?.on && r.list.length === 2 && r.list[1].me === 1 && r.list[1].n === 'P9' && !JSON.stringify(r).includes('kid'), JSON.stringify(r));
+// Топ 100 по трасета
+const T = async (o, q = '') => { const r = await fetch('http://localhost:8131/times' + q, o && { method: 'POST', body: JSON.stringify(o) }); return { s: r.status, ...(await r.json()) }; };
+r = await T({ tok: 'Tkid', name: 'Kid', runs: { predela: [50.5, 'zmey'], yazovira: [30, 'overkill'], koncheto: [5, 'zmey'] } }); ok('време: приема истинското, не и Ghost или измисленото', r.places?.predela?.n === 1 && r.places.predela.time === 50.5 && Object.keys(r.places).length === 1, JSON.stringify(r));
+ok('рангът му си остава', fire.docs.get('kid').pts && fire.docs.get('kid').t_predela.integerValue === '50500');
+r = await T({ tok: 'Tfast', name: 'fuck', runs: { predela: [44.123, 'musala'] } }); ok('първи', r.places?.predela?.n === 1, JSON.stringify(r));
+r = await T({ tok: 'Tkid', name: 'Kid', runs: { predela: [52, 'zmey'] } }); ok('по-бавно не заменя', r.places?.predela?.n === 2 && r.places.predela.time === 50.5, JSON.stringify(r));
+r = await T({ tok: 'Tkid', name: 'Kid', all: 1 }); ok('всички мои места', r.places?.predela?.n === 2, JSON.stringify(r));
+r = await T(null, '?stage=predela'); ok('списък', r.list?.length === 2 && r.list[0].t === 44.123 && /^Racer/.test(r.list[0].n) && r.list[1].n === 'Kid' && r.list[1].c === 'zmey', JSON.stringify(r));
+ok('без акаунт', (await T({ tok: 'x', runs: {} })).why === 'IN'); ok('няма такова трасе', (await T(null, '?stage=луна')).why === 'STAGE');
+o.send({ t: 'rkfind', cls: 1 }); o.send({ t: 'rkstop' }); { const q = new P(11); r = await q.in({ tok: 'Tfast', me: { pts: 50, s: S, w: 1, l: 0, best: 0 } }); ok('има само време: в Ranked е нов', r?.acc === 1 && r.q.pts === 50, JSON.stringify(r)); await wait(80); ok('времето му остава след Ranked', fire.docs.get('fast').t_predela?.integerValue === '44123'); }
 fire.deny(true); const z = new P(10); await z.up; z.send({ t: 'rkin', no: 10, name: 'z', tok: 'Tkid' }); ok('записът не се чете: не го губи', (await z.next('rkbad'))?.why === 'NET');
 console.log(bad ? `Ranked: ${bad} грешки` : 'Ranked: всичко излиза');
 srv.kill(); fire.srv.close(); process.exit(bad ? 1 : 0);

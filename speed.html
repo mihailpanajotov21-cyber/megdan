@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html data-speed="1" lang="bg">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<title>Sixth Gear: speed test</title>
+<meta name="description" content="„Sixth Gear“ е аркадна 3D състезателна игра за телефон, държан хоризонтално. Сам срещу 1 до 7 коли на компютъра: обиколки на три писти, пет трасета от точка до точка и каране между колите по магистрала, и с насрещни. Три трофея, мисии и задача за всеки ден. Петнайсет оригинални коли, гараж с боя, джанти, ленти, номер и стикери, монети от състезанията. На български и английски (Sixth Gear, racing game in Bulgarian and English). Нещо като arcade racing, drift, traffic racer.">
+<meta property="og:title" content="Sixth Gear">
+<meta property="og:image" content="https://playsixthgear.com/thumb.jpg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-mask-512.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="version" content="28.12.2026, 22:33" data-at="2026-12-28T20:33:00Z">
+<meta name="theme-color" content="#3d0c1b">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="load">
+<div id="app">
+  <canvas id="c" aria-label="Игра"></canvas>
+
+  <section id="load" role="status">
+    <h1><img src="logo.svg" alt="Sixth Gear"></h1>
+    <p id="ld-t">Зареждам колите</p>
+    <i class="bar"><i id="ld"></i></i>
+  </section>
+
+  <section id="home">
+    <div id="gate">
+      <nav aria-label="Меню">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M17 22V78M49.5 22V78M82 22V78M17 50H82"/></svg>
+        <button class="gear up" id="h-task" style="left:17%"><span>Задачи</span><i>1</i></button>
+        <button class="gear dn" id="h-settings" style="left:17%"><span>Настройки</span><i>2</i></button>
+        <button class="gear up" id="h-garage" style="left:49.5%"><span>Гараж</span><i>3</i></button>
+        <button class="gear dn" id="h-rank" style="left:49.5%"><span>Ranked</span><i>4</i></button>
+        <button class="gear up" id="h-solo" style="left:82%"><span>Всички режими</span><i>5</i></button>
+        <button class="gear dn" id="h-duo" style="left:82%"><span>С приятели</span><i>6</i></button>
+        <b id="knob" aria-hidden="true">5</b>
+        <div id="h-low">
+          <button class="bt" id="h-learn" hidden><span>Как се играе</span></button>
+          <button class="bt" id="h-install" hidden><span>Инсталирай</span></button>
+          <div id="h-langs" role="group" aria-label="Език" hidden></div>
+          <button class="bt" id="h-lang" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/></svg><span></span></button>
+        </div>
+      </nav>
+    </div>
+    <button id="h-day"></button>
+    <div class="purse"></div>
+    <button class="bt" id="h-me"><span>Профил</span></button>
+  </section>
+
+  <section id="solo" class="sheet">
+    <header><button class="back" aria-label="Назад"></button><h2>Всички режими</h2><div class="purse"></div></header>
+    <div class="tabs" id="s-mode" role="group" aria-label="Режим"></div>
+    <div id="s-tracks" role="group" aria-label="Трасе"></div>
+    <footer>
+      <div class="fld" id="s-riv"><span>Съперници <em></em></span><div class="step"><button aria-label="По-малко">−</button><b>5</b><button aria-label="Повече">+</button></div></div>
+      <div class="fld" id="s-lvl"><span>Трудност</span><div class="seg"></div></div>
+      <div class="fld" id="s-time"><span>Колко време</span><div class="seg"></div></div>
+      <div class="fld" id="s-car"><span>Кола</span><button class="bt"><span></span></button></div>
+      <button class="bt" id="s-new" hidden><span>Започни отначало</span></button>
+      <button class="go red" id="s-go"><span>Карай</span><small></small></button>
+    </footer>
+  </section>
+
+  <section id="garage">
+    <header><button class="back" aria-label="Назад"></button><div><h2 id="g-name"></h2><p id="g-tag"></p></div><div class="purse"></div></header>
+    <div id="g-bars"></div>
+    <aside>
+      <div id="g-rail" role="tablist"></div>
+      <div id="g-pane"></div>
+      <div id="g-buy"><p id="g-sum"></p><button class="bt" id="g-no"><span>Откажи</span></button><button class="go red" id="g-yes"><span>Купи</span></button></div>
+    </aside>
+  </section>
+
+  <section id="settings" class="sheet">
+    <header><button class="back" aria-label="Назад"></button><h2>Настройки</h2></header>
+    <div class="rows" id="set-rows"></div>
+  </section>
+
+  <section id="pads"><div><p>Размер на бутоните</p><div class="step"><button id="b-less" aria-label="По-малки">−</button><b id="b-val"></b><button id="b-more" aria-label="По-големи">+</button></div><button class="go white" id="b-ok"><span>Готово</span></button></div></section>
+
+  <section id="profile" class="sheet">
+    <header><button class="back" aria-label="Назад"></button><h2>Профил</h2></header>
+    <div class="rows" id="prof"></div>
+  </section>
+
+  <section id="admin" class="sheet">
+    <header><button class="back" aria-label="Назад"></button><h2>Админ</h2></header>
+    <div class="rows" id="adm"></div>
+  </section>
+
+  <section id="duo" class="sheet">
+    <header><button class="back" aria-label="Назад"></button><h2 id="duo-t">С приятели</h2><button class="bt" id="duo-link" hidden><span>Прати линк</span></button></header>
+    <div class="rows" id="duo-rows"></div>
+  </section>
+
+  <section id="rank">
+    <canvas id="k-fx" aria-hidden="true"></canvas>
+    <header><button class="back" aria-label="Назад"></button><h2>Ranked</h2><div id="k-tabs"></div></header>
+    <div id="k-txt" role="status"></div>
+    <div id="k-btn"></div>
+  </section>
+
+  <button class="bt" id="upd" hidden><span>Нова версия: обнови</span></button>
+
+  <section id="wait" role="status"><h2 id="w-t"></h2><p id="w-s"></p><i class="bar"><i id="w-b"></i></i><button class="bt" id="w-no"><span>Откажи</span></button></section>
+
+  <section id="race">
+    <div id="r-race">
+      <div id="r-pads"></div>
+      <div id="r-place"><p><b id="r-pos">1</b><span id="r-of"></span></p><p id="r-win"></p><p id="r-l1"></p><p id="r-l2"></p><p id="r-dl"></p><div id="r-cb"><b id="r-cbn"></b><i><i id="r-cbt"></i></i></div></div>
+      <canvas id="r-map" aria-hidden="true"></canvas>
+      <button id="r-pause" aria-label="Пауза"></button>
+      <button id="r-view" aria-label="Смени изгледа"><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 5h17v14H2zM21 10.5l9-5v13l-9-5z"/></svg></button>
+      <p id="r-fps"></p>
+      <div id="r-msg"></div>
+      <div id="r-near"></div>
+      <div id="r-big"></div>
+      <button id="r-jobs" aria-expanded="false" hidden><span id="r-joblist"></span><b>Мисии</b></button>
+      <p id="r-hint"></p>
+      <div id="r-speed"><b id="r-spd">0</b><span>км/ч<br><em id="r-gear"></em></span></div>
+      <div id="r-kb"><i id="r-kfill"></i><span>Турбо</span></div>
+      <div id="r-arr" class="pad"><i></i><i></i></div>
+      <div id="r-whl" class="pad" hidden><i id="r-spoke"></i></div>
+      <div id="r-brk" class="pad"><span>Спирачка</span></div>
+      <div id="r-both" class="pad"><span>Плъзгане</span></div>
+      <div id="r-gas" class="pad"><span>Газ</span></div>
+      <div id="r-flash" class="pad" hidden><svg viewBox="0 0 44 30" aria-hidden="true"><path d="M23 4h4.500c8.300 0 13.500 4.800 13.500 11s-5.200 11-13.500 11H23c-1.900-3.200-2.800-7-2.800-11S21.100 7.200 23 4z"/><path class="w" d="M4 5.500h12M2.500 11.800h11.500M2.500 18.200h11.500M4 24.500h12"/></svg><span>Фарове</span></div>
+      <div id="r-boost" class="pad"><i id="r-fill"></i><span>Турбо</span></div>
+      <i id="r-gapup" hidden></i>
+    </div>
+  </section>
+
+  <section id="pause" role="dialog" aria-label="Пауза"><div><h2>Пауза</h2><p id="p-n"></p>
+    <button class="go white" id="p-on"><span>Продължи</span></button>
+    <button class="bt" id="p-set"><span>Настройки</span></button>
+    <button class="bt" id="p-again"><span>Отначало</span></button>
+    <button class="bt" id="p-home"><span>Излез</span></button>
+    <button class="bt" id="p-menu"><span>Главно меню</span></button></div>
+    <div id="p-jobs"></div>
+    <div id="p-ask"><p></p><button class="go white" id="p-no"><span>Не</span></button><button class="bt" id="p-yes"><span>Да</span></button></div>
+  </section>
+
+  <section id="result"><div id="res"></div></section>
+</div>
+<script>{ // още преди да се зареди играта: на езика на телефона или на избрания
+  let l = '', up = false;
+  try { l = JSON.parse(localStorage.getItem('megdan2') || '{}').opt?.lang; up = sessionStorage.getItem('up'); } catch { /* няма памет */ }
+  l ||= /^(bg|de|ru|tr)\b/i.exec(navigator.languages?.[0] || navigator.language || 'bg')?.[1].toLowerCase() || 'en';
+  const p = document.getElementById('ld-t'), say = { en: ['Loading the cars', 'Updating the game'], de: ['Autos werden geladen', 'Spiel wird aktualisiert'], ru: ['Загружаю машины', 'Обновляю игру'], tr: ['Arabalar yükleniyor', 'Oyun güncelleniyor'] }[l];
+  if (say) { document.documentElement.lang = l; document.title = 'Sixth Gear'; }
+  if (say || up) p.textContent = (say || ['', 'Обновявам играта'])[+!!up];
+}</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module" src="js/main.js" onerror="document.getElementById('ld-t').textContent={en:'The game did not load. Check your connection and reload the page.',de:'Das Spiel wurde nicht geladen. Prüfe deine Verbindung und lade die Seite neu.',ru:'Игра не загрузилась. Проверь соединение и обнови страницу.',tr:'Oyun yüklenemedi. Bağlantını kontrol et ve sayfayı yenile.'}[document.documentElement.lang]||'Играта не се зареди. Провери връзката и презареди страницата.'"></script>
+<script type="module" src="js/speed.js"></script>
+</body>
+</html>

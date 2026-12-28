@@ -1,4 +1,5 @@
 // Едно състезание: решетка, стъпки на физиката, съперници, камера, частици, финал
+import { pace } from './units.js';
 import * as THREE from 'three';
 import { Racer, DT, LEAST, clamp, wrapA, gapS, things, drafts } from './race.js';
 import { drive, rubber } from './ai.js';
@@ -360,7 +361,7 @@ export class Play {
           snd.pick();
         } else if (q?.pts) {
           hud.bank(q.pts, q.e === 'lost');
-          if (q.e === 'bank') snd.coins();
+          snd.coins();
         }
       };
     tell(L.step(dt, me, me.wall && me.wall.vn > 1.2));
@@ -584,9 +585,8 @@ export class Play {
         this.flh = false;
         m.done = m.t;
         m.wreck = true;
-        m.spin = 1.5;
-        m.spinD = rnd() < 0.5 ? 1 : -1;
-        m.sp *= 0.45;
+        // колата не се върти: губи скоростта си, опира в другата и спира направо с блокирали гуми
+        m.sp = Math.min(m.sp * 0.45, e.c.d > 0 ? Math.max(3, e.c.v * e.c.dir - 0.5) : 1e9);
         this.over = 2.1;
         for (let i = 0; i < 26; i++)
           this.dust.add(
@@ -961,7 +961,7 @@ export class Play {
   dash() {
     const m = this.me.r,
       C = this.me.c.cabin,
-      v = Math.round(Math.abs(m.sp) * 3.6);
+      v = pace(Math.abs(m.sp) * 3.6);
     C.turn(m.wheels != null ? clamp(m.wheels * 11, -1.9, 1.9) : clamp((m.steer * 1.7) / (1 + Math.abs(m.sp) * 0.014) - clamp(m.b, -0.6, 0.6) * 2.4, -1.9, 1.9));
     C.show(v, m.sp < -0.5 ? 'R' : m.gear, m.rpm, m.boost, m.burn);
   }
