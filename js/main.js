@@ -43,6 +43,7 @@ import {
 import { shown, trial, ranks } from './ranked.js';
 import { badge } from './badge.js';
 import { rankScreen } from './rise.js';
+import { medalScreen, won, visit, count } from './medals.js';
 import { RANKS } from '../server/rank.js';
 import { tidy, tidyMail } from './tidy.js';
 import { profile } from './profile.js';
@@ -318,6 +319,9 @@ function home(from) {
   $('h-first').hidden = !!save.learn; // показва се само докато някой не го мине или пропусне
   $('h-soon').hidden = true;
   from ? roll(from, REST) : knob(REST);
+  // първото влизане за деня: поредицата, монетите и баджът, ако е спечелен
+  const v = save.races > 0 && visit();
+  if (v) medalUi.show([...(v.medal ? [v.medal] : []), { day: 1, ...v }]);
   plaza.show(save.car, tuneOf(save.car));
   plaza.face(-0.75);
   go('home');
@@ -443,6 +447,7 @@ for (const b of document.querySelectorAll('.back'))
     if (mode === 'garage' && garage.from !== 'home') garage.from === 'duo' ? friends.back() : solo();
     else if (mode === 'duo' && friends.up()) return;
     else if (mode === 'admin') settings();
+    else if (mode === 'badges') openProfile();
     else if (mode === 'settings' && play) go('pause');
     else home({ garage: 3, settings: 2, solo: 5, duo: 6, rank: 4 }[mode]);
   };
@@ -1282,7 +1287,24 @@ const refit = () => {
   setLang(save.opt.lang || auto());
   purses();
 };
-const openProfile = profile({ $, el, btn, row, snd, go, money, fresh: refit });
+const openProfile = profile({
+  $,
+  el,
+  btn,
+  row,
+  snd,
+  go,
+  money,
+  fresh: refit,
+  badges: () => {
+    const [a, b] = count(),
+      q = btn('go red', t('Виж баджовете'), () => {
+        snd.tick();
+        medalUi.open();
+      });
+    return row(t('Баджове'), t('{0} от {1}', a, b), q);
+  },
+});
 $('h-me').onclick = () => {
   full();
   snd.tick();
@@ -1474,6 +1496,7 @@ const friends = online({
   },
 });
 
+const medalUi = medalScreen({ $, el, btn, snd, calm, go: m => go(m), buzz: ms => ctx().buzz(ms) });
 const rankUi = rankScreen({ $, el, btn, snd, calm, go: m => go(m), buzz: ms => ctx().buzz(ms), plaza: () => plaza });
 
 // --- състезание ---
@@ -1490,7 +1513,7 @@ const ROADTIP =
 
 const LINETIP = 'По линията се минава най-бързо: зелено е за газ, червено за спирачка. Прозрачната кола е времето, което гониш.';
 const SLIDETIP =
-  'Дръж газта и завий: колата тръгва настрани и се плъзга, докато не пуснеш газта. Задържиш ли другата стрелка, се прехвърля. Близо до ръба точките са повече.';
+  'Дръж газта и завий: колата тръгва настрани. Пуснеш ли стрелката, се изправя плавно. Задържиш ли другата, се прехвърля. Близо до ръба точките са повече.';
 
 const ctx = () => ({
   fleet,
@@ -2062,15 +2085,23 @@ function result() {
   box.append(w, p);
   purses();
   const up = duo && friends.rk.rose(); // нов ранг: първо анимацията, после резултатът
+  // нови баджове: излизат един след друг върху резултата
+  const M =
+    had === undefined && !r.learn
+      ? won({ id, look: play.S.look, dist: r.traffic ? r.dist : 0, score: r.traffic ? r.score : 0, old: old.score, top: Math.round(play.me.r.maxV * 3.6) })
+      : [];
+  if (M.length) store();
   if (had === undefined) {
     if (!up) snd.coins();
     go('result');
+    if (!up && M.length) setTimeout(() => medalUi.show(M), 450);
   }
   if (up)
     rankUi.up(...up, () => {
       R.toneMappingExposure = play.S.L.exp;
       go('result');
       if (play.o.rank) result(); // междувременно другият може да е финиширал
+      medalUi.show(M);
     });
   box.querySelector('li.me')?.scrollIntoView({ block: 'nearest' }); // при осем коли мястото ми да се вижда
 }
@@ -2078,6 +2109,7 @@ function result() {
 // --- назад ---
 // Копчето на телефона (и Escape): в състезанието е пауза, в менютата предишният екран, а от началото излиза от играта
 function back() {
+  if (medalUi.on) return medalUi.skip();
   if (mode === 'race') pause();
   else if (mode === 'pause') $('pause').classList.contains('asking') ? ask(false) : resume();
   else if (mode === 'result') play?.net ? home() : solo();
