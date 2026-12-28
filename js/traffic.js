@@ -19,7 +19,7 @@ const COMBO = 7; // толкова секунди чака следващото 
 const HAIR = 1.25,
   NEAR_OK = 2; // разминаване: до 1,25 м между двете коли е на косъм, до 2 м пак се брои, но за по-малко точки
 
-const SOFT = [12, 25]; // с толкова по-бързо от нея ударът още не е катастрофа: с газ и с пусната газ, м/с
+const SOFT = 12; // с газ: с толкова по-бързо от нея ударът още не е катастрофа, м/с. С пусната газ под 200 км/ч ударът отзад винаги е лек
 const BYE = [2.4, 1.3]; // след лек удар: толкова секунди остават до изчезването и в последните от тях премигва
 const LAMPS = 24;
 const FAST = 200 / 3.6; // оттук нататък точките са двойни, м/с
@@ -448,7 +448,7 @@ export class Traffic {
           dp = side - Math.abs(dl),
           back = lim - Math.abs(c.d),
           sg = Math.sign(dl) || 1,
-          soft = !(me.inp?.g > 0.1); // пуснал е газта
+          soft = !(me.inp?.g > 0.1) && me.sp < FAST; // пуснал е газта и кара под 200
         if (dp < 0.55 && dp < back) {
           // леко остъргване отстрани
           me.x += Math.cos(me.rh) * sg * dp;
@@ -465,7 +465,7 @@ export class Traffic {
           }
           if (soft) this.gone(c);
           c.hit = 0.5;
-        } else if (!c.bye && Math.abs(close) > (soft && c.d > 0 && c.dir > 0 ? SOFT[1] : SOFT[0])) {
+        } else if (!c.bye && Math.abs(close) > SOFT && !(soft && c.d > 0 && c.dir > 0)) {
           ev.push({ k: 'crash', p: 1, c });
           if (close > 0) c.v = Math.max(-14, c.v + close * 0.35 * c.dir);
           c.v0 = c.push = 0;
