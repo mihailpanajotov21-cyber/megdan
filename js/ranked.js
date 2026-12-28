@@ -199,14 +199,21 @@ export function ranked(A, O) {
     home();
     link();
   }
-  function meter(pts) {
+  // Лентата до следващия ранг. from: колко точки е имал преди; тогава лентата се мести пред очите му, спечеленото свети, загубеното е червено
+  function meter(pts, from = pts) {
     const i = rankOf(pts),
       next = RANKS[i + 1],
-      w = el('div', 'rkbar'),
-      b = el('i');
-    b.style.width = `${next ? ((pts - RANKS[i].at) / (next.at - RANKS[i].at)) * 100 : 100}%`;
-    b.style.background = tintOf(i);
-    w.append(b);
+      at = q => (next ? Math.max(0, Math.min(1, (q - RANKS[i].at) / (next.at - RANKS[i].at))) : 1) * 100,
+      a = at(from),
+      b = at(pts),
+      w = el('div', 'rkbar' + (a === b ? '' : b > a ? ' plus' : ' minus')),
+      d = el('u');
+    w.style.setProperty('--a', a + '%');
+    w.style.setProperty('--b', b + '%');
+    d.style.left = Math.min(a, b) + '%';
+    d.style.setProperty('--d', Math.abs(b - a) + '%');
+    w.style.setProperty('--tint', tintOf(i));
+    w.append(el('i'), d, el('em', '', next ? `${pts} / ${next.at}` : money(pts)));
     return w;
   }
   function home() {
@@ -500,7 +507,7 @@ export function ranked(A, O) {
       tx = el('div');
     tx.append(
       el('b', '', a === b ? RANKS[b].id : b > a ? t('Нов ранг: {0}!', RANKS[b].id) : t('Падаш в {0}', RANKS[b].id)),
-      meter(last.pts),
+      meter(last.pts, last.seen ? last.pts : last.was),
       el(
         'span',
         '',
@@ -512,6 +519,8 @@ export function ranked(A, O) {
       ),
     );
     w.append(badge(b, 4), tx);
+    const q = last; // резултатът може да се нарисува пак, докато другият финишира: лентата се мести само веднъж
+    setTimeout(() => (q.seen = 1), 2200);
     return w;
   }
   // Качих се: [от, на], но само веднъж за всеки двубой

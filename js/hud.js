@@ -368,9 +368,8 @@ export class Hud {
   bank(pts, lost) {
     const n = document.createElement('div');
     n.innerHTML = '<b></b><span></span>';
-    if (lost) n.className = 'lost';
-    n.firstChild.textContent = (lost ? '\u2212' : '+') + money(pts);
-    n.lastChild.textContent = lost ? tr('Стената взе серията') : tr('Прибрани');
+    n.firstChild.textContent = '+' + money(pts);
+    n.lastChild.textContent = lost ? tr('Стена: серията свърши, точките остават') : tr('Прибрани');
     this.e.near.replaceChildren(n);
   }
   finish(place, text) {

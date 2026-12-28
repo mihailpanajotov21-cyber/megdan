@@ -360,7 +360,7 @@ export class Play {
           snd.pick();
         } else if (q?.pts) {
           hud.bank(q.pts, q.e === 'lost');
-          if (q.e === 'bank') snd.coins();
+          snd.coins();
         }
       };
     tell(L.step(dt, me, me.wall && me.wall.vn > 1.2));

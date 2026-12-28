@@ -526,7 +526,7 @@ const EN = {
   Безкрайно: 'Endless',
   'Как се печели': 'How to score',
   'Дълга серия: на всеки 4 секунди множителят расте, до ×5.': 'Long streak: the multiplier grows every 4 seconds, up to ×5.',
-  'По ръба: 50% повече. Стена: губиш серията.': 'Along the edge: 50% more. Hit a wall: lose the streak.',
+  'По ръба: 50% повече. Стена: серията свършва, точките ти остават.': 'Along the edge: 50% more. Hit a wall: the streak ends, you keep the points.',
   'Днес: {0} от {1} монети': 'Today: {0} of {1} coins',
   'Взе всичките {0} монети за днес. Нови след {1}.': 'You took all {0} coins for today. New ones in {1}.',
   'Днес: {0} от {1} монети, нови след {2}': 'Today: {0} of {1} coins, new ones in {2}',
@@ -538,7 +538,7 @@ const EN = {
   'Общо плъзгане': 'Total drifting',
   'Времето изтече!': 'Time’s up!',
   'По ръба': 'On the edge',
-  'Стената взе серията': 'The wall took your streak',
+  'Стена: серията свърши, точките остават': 'Wall: streak over, points kept',
   Прибрани: 'Banked',
   // обучение
   'Как се играе, за минута': 'How to play, in a minute',
