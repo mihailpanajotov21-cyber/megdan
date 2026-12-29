@@ -427,7 +427,7 @@ textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: 
 .tight #h-main span { width: 7.9rem; } .tight #h-solo span { width: 7.6rem; }
 /* отворените мисии в началото на Traffic: „Давай!“ излизаше върху тях */
 .road:has(#r-jobs.open) #r-big { top: 36%; }
-/* зелената плочка за изпълнена мисия: монетите излизаха до самия ръб */
-#r-done em { flex: none; }
 /* „Как се печели“ в Плъзгане на тесен екран: дългият ред минаваше на втори и лягаше върху долния */
 .tight #s-tracks .jobs:not(:has(.bigs)) .job > span { font-size: .96rem; line-height: 1; }
+/* защо точките са двойни: излизаше под лентата с мисията, затова е на втория ред, точно под знака */
+.road #r-of { position: relative; } .road #r-of::after { position: absolute; left: 0; top: calc(100% + .15rem); margin: 0; white-space: nowrap; }
