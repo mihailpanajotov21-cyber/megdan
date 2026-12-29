@@ -8,7 +8,7 @@ import { pass } from './account.js';
 import { week, weekNo, weekEnd } from '../server/week.js';
 
 const KEY = 'megdan2.week';
-export const WEEK_PAY = p => (p <= 10 ? 5000 : p <= 50 ? 2500 : 1000); // монети за мястото, когато седмицата свърши
+export const WEEK_PAY = p => [25000, 10000, 5000][p - 1] || (p <= 10 ? 2500 : 1000); // монети за мястото, когато седмицата свърши
 export const now = () => week();
 const mine = () => {
   const n = weekNo();
