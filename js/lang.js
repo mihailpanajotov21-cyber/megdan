@@ -336,7 +336,7 @@ const EN = {
   'Влез в първите 100': 'Get into the top 100',
   'Всяка седмица една писта и една кола за всички. Първите 100 взимат бадж и монети. Влиза се от „Трофеи“.': 'One track and one car for everyone each week. The top 100 get a badge and coins. Enter from Trophies.',
   'Още няма времена. Бъди първи.': 'No times yet. Be the first.',
-  'Първите 100: бадж и до {0} монети': 'Top 100: a badge and up to {0} coins',
+  'Топ 100: бадж и до {0} монети': 'Top 100: a badge and up to {0} coins',
   // мисии, задача за деня, трофеи
   Мисии: 'Missions',
   '{0} от {1}': '{0} of {1}',

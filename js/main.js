@@ -624,7 +624,7 @@ function card(s, free, best) {
   g.append(p, c);
   tx.append(
     el('b', '', t(s.name)),
-    el('span', '', t(s.sub)),
+    el('span', '', t(s.sub).replace(/(\d) (\p{L}+)\/(\p{L}+)/gu, '$1\u00a0$2\u2060/\u2060$3')), // „200 км/ч“ не се къса
     el(
       'em',
       '',
@@ -763,7 +763,7 @@ function weekCard() {
   tx.append(
     el('b', '', t('Седмичен турнир')),
     el('span', '', t('{0} с {1}. Една кола за всички.', t(s.name), t(carOf(w.car).name))),
-    el('em', 'st', t('Първите 100: бадж и до {0} монети', money(WEEK_PAY(1)))),
+    el('em', 'st', t('Топ 100: бадж и до {0} монети', money(WEEK_PAY(1)))),
     el('em', 'st', q.t ? (q.p ? t('Твоето: {0}, място {1}', clock(q.t, 2), q.p) : t('Твоето: {0}', clock(q.t, 2))) : t('Още не си карал')),
     el('em', 'st', d > 0 ? t('Остават {0} дни', d + 1) : t('Свършва след {0} ч', Math.max(1, Math.ceil(left / 36e5)))),
   );

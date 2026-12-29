@@ -113,7 +113,7 @@ header .purse { margin-left: auto; }
 /* между колите: двата пътя и мисиите до тях */
 .trk.lock svg { opacity: .3; } .trk.lock[aria-pressed=true] svg { opacity: .6; }
 #s-tracks.road .trk { flex: 1 1 11.5rem; } #s-tracks.road:has(.trk ~ .trk ~ .trk) .trk { flex: 1 1 9rem; padding-left: .85rem; padding-right: .6rem; }
-#s-tracks.road:has(.trk ~ .trk ~ .trk) .jobs { flex: 2.2 0 19rem; } #s-tracks.road:has(.trk ~ .trk ~ .trk) .trk > span > b { font-size: 1.32rem; }
+#s-tracks.road:has(.trk ~ .trk ~ .trk) .jobs { flex: 2.2 0 19rem; } #s-tracks.road:has(.trk ~ .trk ~ .trk) .trk { padding: .45rem .5rem .5rem .75rem; } #s-tracks.road:has(.trk ~ .trk ~ .trk) .trk b { font-size: 1.12rem; } #s-tracks.road:has(.trk ~ .trk ~ .trk) .trk span { font-size: .93rem; line-height: 1.14; } #s-tracks.road:has(.trk ~ .trk ~ .trk) .trk em { font-size: 1rem; line-height: 1.14; }
 .jobs { display: flex; flex-direction: column; gap: .3rem; }
 .jobs > b { font: 800 1.12rem/1.1 var(--d); } .jobs > b.day { display: flex; justify-content: space-between; align-items: baseline; margin-top: .15rem; } .jobs > b.day span { font: 700 1.05rem/1 var(--x); color: #ffd98a; } .jobs > b.day .coin { width: .8rem; height: .8rem; margin-right: .3rem; vertical-align: -.05em; }
 /* наградите за точки в Traffic: десет плочки, взетите са зелени, следващата е в златна рамка и се пълни */
@@ -470,14 +470,19 @@ textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: 
 #vs-in .vs-k { font: 700 1.5rem/1.2 var(--x); }
 #vs-in .sub { font-size: 1.12rem; line-height: 1.3; margin: 0; max-width: 27rem; }
 .vs-m { display: flex; align-items: center; gap: 1.3rem; } .vs-m svg { width: 9.5rem; height: 6.3rem; flex: none; fill: none; stroke: var(--marble); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
-.vs-m b { display: block; font: 800 3.5rem/1 var(--d); color: #ffcf3f; font-variant-numeric: tabular-nums; } .vs-m span { font: 600 1.15rem/1.25 var(--x); }
+.vs-m b { display: block; font: 800 3.5rem/1.12 var(--d); color: #ffcf3f; font-variant-numeric: tabular-nums; } .vs-m span { display: block; margin-top: .3rem; font: 600 1.15rem/1.25 var(--x); }
 #vs-in .trio { margin-top: .4rem; } #vs-in .trio .bt { padding: 0 1.2rem; }
 #res .dare { flex: none; height: 2.7rem; display: flex; align-items: center; justify-content: center; gap: .55rem; background: rgba(243, 233, 234, .14); box-shadow: inset 0 0 0 .13rem rgba(243, 233, 234, .5); }
 #res.win .dare { background: rgba(38, 6, 15, .14); box-shadow: inset 0 0 0 .13rem rgba(38, 6, 15, .5); }
 .dare svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .dare span { font-size: 1.12rem; }
 
 /* седмичният турнир: първата карта в „Трофеи“ */
-.trk.week { box-shadow: inset 0 .34rem #ffcf3f; padding-top: .85rem; } .week .wk-m { display: grid; place-items: center; flex: 1; min-height: 0; } .week .wk-m svg { height: 100%; max-height: 4.6rem; width: 100%; fill: none; stroke: currentColor; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+.trk.week { box-shadow: inset 0 .34rem #ffcf3f; padding-top: .75rem; } .week em.st { font-size: 1rem; line-height: 1.14; } .tight .week b { font-size: 1.12rem; } .tight .week span { font-size: .92rem; line-height: 1.12; } .tight .week em.st { font-size: .92rem; } .week .wk-m { display: grid; place-items: center; flex: 1; min-height: 0; } .week .wk-m svg { height: 100%; max-height: 4.6rem; width: 100%; fill: none; stroke: currentColor; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+
+/* малки телефони и дълги езици за трите карти в Traffic и за предизвикателството */
+.tight #s-tracks.road:has(.trk ~ .trk ~ .trk) { gap: .5rem; } .tight #s-tracks.road:has(.trk ~ .trk ~ .trk) .trk { padding: .4rem .4rem .45rem .6rem; flex-grow: 1.25; } .tight #s-tracks.road:has(.trk ~ .trk ~ .trk) .trk b { font-size: .96rem; } .tight #s-tracks.road:has(.trk ~ .trk ~ .trk) .trk span { font-size: .9rem; line-height: 1.12; } .tight #s-tracks.road:has(.trk ~ .trk ~ .trk) .trk em { font-size: .94rem; line-height: 1.1; } .tight #s-tracks.road:has(.trk ~ .trk ~ .trk) .jobs { flex: 1.6 0 16.4rem; }
+.tight .vs-m { gap: .9rem; } .tight .vs-m svg { width: 7rem; height: 4.7rem; } .tight .vs-m b { font-size: 2.75rem; } .tight #vs-in h2 { font-size: 2rem; }
+#r-race:has(#r-jobs.open) #r-cop > p { opacity: 0; } .fin #r-cop > div { opacity: 0; transition: none; }
 
 /* езици */
 /* седем езика не се събират в една колона: списъкът излизаше над екрана */

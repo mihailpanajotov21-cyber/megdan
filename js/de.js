@@ -858,5 +858,5 @@ export const DE = {
   'Влез в първите 100': 'Komm in die Top 100',
   'Всяка седмица една писта и една кола за всички. Първите 100 взимат бадж и монети. Влиза се от „Трофеи“.': 'Jede Woche eine Strecke und ein Auto für alle. Die Top 100 bekommen ein Abzeichen und Münzen. Start unter „Trophäen“.',
   'Още няма времена. Бъди първи.': 'Noch keine Zeiten. Sei der Erste.',
-  'Първите 100: бадж и до {0} монети': 'Top 100: Abzeichen und bis zu {0} Münzen',
+  'Топ 100: бадж и до {0} монети': 'Top 100: Abzeichen und bis zu {0} Münzen',
 };

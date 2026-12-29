@@ -858,5 +858,5 @@ export const TR = {
   'Влез в първите 100': 'İlk 100\'e gir',
   'Всяка седмица една писта и една кола за всички. Първите 100 взимат бадж и монети. Влиза се от „Трофеи“.': 'Her hafta herkese tek pist, tek araba. İlk 100 rozet ve jeton alır. Kupalar bölümünden girilir.',
   'Още няма времена. Бъди първи.': 'Henüz süre yok. İlk sen ol.',
-  'Първите 100: бадж и до {0} монети': 'İlk 100: rozet ve {0} jetona kadar',
+  'Топ 100: бадж и до {0} монети': 'İlk 100: rozet ve {0} jetona kadar',
 };

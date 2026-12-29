@@ -128,7 +128,7 @@ export class Police {
       }
       c.root.visible = false;
       S.scene.add(c.root);
-      return { c, r, b, fr, fb, lamps };
+      return { c, r, b, fr, fb, lamps, bar };
     });
     // конусите пред блокадата
     const cone = keep(new THREE.ConeGeometry(0.19, 0.62, 10).translate(0, 0.33, 0)),
@@ -529,6 +529,7 @@ export class Police {
         c.fade = (c.fade ?? 1) + (0.12 + 0.88 * clear - (c.fade ?? 1)) * Math.min(1, dt * 12);
         q.c.fade(c.fade > 0.985 ? 1 : c.fade);
         for (const x of [q.r, q.b]) x.scale.multiplyScalar(soft * clear);
+        q.bar.visible = c.fade > 0.7;
         for (const x of q.lamps) x.visible = clear > 0.5 && soft > 0.6;
         q.c.body.rotation.z = clamp(-c.lv * 0.012, -0.06, 0.06);
         q.c.spin(c.st === 'out' ? 0 : c.v * dt);
@@ -545,6 +546,7 @@ export class Police {
         used.add(n);
         if (this.block.d > -60) {
           this.pool[n].c.fade(1);
+          this.pool[n].bar.visible = true;
           put(this.pool[n], this.block.d, q.l, q.yaw);
         }
         else this.pool[n].c.root.visible = false;
