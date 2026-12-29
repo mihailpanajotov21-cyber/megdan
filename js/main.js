@@ -4,6 +4,7 @@ import { CLOCK as PAINTCLOCK, loadFleet, CARS, carOf, rimOf, kmh, dropGeo } from
 import { STAGES, makePath } from './track.js';
 import { buildStage } from './stage.js';
 import { viewRow } from './views.js';
+import { lite } from './lite.js';
 import { Play, VIEWS, PER_RIVAL, soloPay, PRIZE } from './play.js';
 import { readGhost, keepGhost } from './spirit.js';
 import { RECS, HOUSE, top as fastest, beat, house } from './records.js';
@@ -120,7 +121,7 @@ try {
 }
 R.toneMapping = THREE.ACESFilmicToneMapping;
 // [разделителна способност в състезание, гъстота на дърветата, разделителна способност в менютата]
-const QUAL = { auto: [1.6, 0.8, 2.25], low: [1, 0.45, 1.25], high: [2.2, 1, 2.5] },
+const QUAL = { auto: [1.6, 0.8, 2.25], low: [1.4, 0.45, 1.6], high: [2.2, 1, 2.5] },
   REAL = devicePixelRatio || 1;
 let dpr = 1,
   top = 2.2; // top: докъде може да се вдига сама, ако телефонът има запас
@@ -1644,6 +1645,7 @@ async function prepare(st, make, sub, need = []) {
   }
   R.toneMappingExposure = S.L.exp;
   play = make(S);
+  if (o.q === 'low' && !document.documentElement.dataset.speed) lite(R, S, play.cars); // speed.html го пуска сам, за да сравнява
   play.chase(0, 0);
   busy = R.compileAsync(S.scene, play.camera).catch(() => {}); // при грешка ще се компилират при първия кадър
   await busy;

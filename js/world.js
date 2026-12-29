@@ -293,7 +293,9 @@ export function makeTerrain(U, o) {
       const a = (i / NA) * Math.PI * 2,
         x = Math.cos(a) * r,
         z = Math.sin(a) * r;
-      pos.push(x, j ? hgt(x, z) * hs : -1.2, z);
+      // half: планини само от едната страна, от другата е морето
+      const k = o.half ? THREE.MathUtils.clamp((x / r + 0.02) / 0.22, 0, 1) : 1;
+      pos.push(x, (j ? hgt(x, z) * hs : -1.2) * k - 60 * (1 - k), z);
     }
   }
   for (let j = 0; j < NR; j++)
@@ -356,7 +358,7 @@ export function makeTerrain(U, o) {
 
 // Далечните планини вървят с камерата и цветът им не се мени: смята се веднъж в картина и после само се чете.
 // w е колко точки е картината по ширина
-export function paintRing(R, ring, w = 4096) {
+export function bakeRing(R, ring, w = 4096) {
   const mat = (ring.userData.mat ||= ring.children[0].material),
     rt = (ring.userData.rt ||= new THREE.WebGLRenderTarget(w, 512, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, anisotropy: 4 })),
     paint = new THREE.ShaderMaterial({

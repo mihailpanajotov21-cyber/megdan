@@ -202,29 +202,15 @@ export function seaMat(U, L) {
   });
 }
 
-// Далечните планини в други цветове: L.tint { meadow, forest, rock, snow, line: [откъде почва снегът, откъде е само сняг] };
-// ring.half: само от едната страна, от другата е морето
-export function paintRing(m, L) {
-  const c = L.tint,
-    v = a => `vec3(${a.map(x => x.toFixed(3)).join(',')})`;
-  let f = m.material.fragmentShader;
-  if (c)
-    f = f
-      .replace('vec3(.075,.085,.045)', v(c.meadow))
-      .replace('vec3(.020,.034,.026)', v(c.forest))
-      .replace('vec3(.40,.39,.41)', v(c.rock))
-      .replace('vec3(.80,.79,.82)', v(c.snow))
-      .replace('smoothstep(190.0,300.0,hh)', `smoothstep(${c.line[0].toFixed(1)},${c.line[1].toFixed(1)},hh)`);
-  m.material.fragmentShader = f;
-  if (L.ring.half) {
-    const p = m.geometry.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i),
-        k = Math.max(0, Math.min(1, (x / Math.hypot(x, p.getZ(i)) + 0.02) / 0.22));
-      p.setY(i, p.getY(i) * k - 60 * (1 - k));
-    }
-    m.geometry.computeVertexNormals();
-  }
+// Далечните планини в други цветове: { meadow, forest, rock, snow, line: [откъде почва снегът, откъде е само сняг] }
+export function paintRing(m, c) {
+  const v = a => `vec3(${a.map(x => x.toFixed(3)).join(',')})`;
+  m.fragmentShader = m.fragmentShader
+    .replace('vec3(.075,.085,.045)', v(c.meadow))
+    .replace('vec3(.020,.034,.026)', v(c.forest))
+    .replace('vec3(.40,.39,.41)', v(c.rock))
+    .replace('vec3(.80,.79,.82)', v(c.snow))
+    .replace('smoothstep(190.0,300.0,hh)', `smoothstep(${c.line[0].toFixed(1)},${c.line[1].toFixed(1)},hh)`);
 }
 
 // Рязан мрамор: редове от отрези по стените и блоковете

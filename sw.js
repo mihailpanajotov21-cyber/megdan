@@ -96,6 +96,7 @@ const FILES = {
   "js/lang.js": "eea00f3e357e02d971e124537818569b4cba18a2",
   "js/lesson.js": "492e2d976929696279868a33713d4d5aac5612f8",
   "js/line.js": "be1626b4c52bf2af9e909c9c10a5d8b0af4caf4c",
+  "js/lite.js": "0000000000000000000000000000000000000000",
   "js/looks.js": "9afc914c2823a36dcdf2deeebedffc6e8cf28b41",
   "js/main.js": "2c8bcf9ae9f4ae9deb77eadf720ac4e01e000173",
   "js/mats.js": "1962c142e614267526bc584c9d2e07840d2e07eb",

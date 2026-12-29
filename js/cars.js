@@ -1079,7 +1079,7 @@ export function carMaterial(car, o = {}, same) {
         '#include <emissivemap_fragment>',
         '#include <emissivemap_fragment>\nif(kd>5.5&&kd<6.5) totalEmissiveRadiance+=p6*.42;\nif(isR) totalEmissiveRadiance+=rr>.5?diffuseColor.rgb*.10+rkE:pr*.09;\nif(!inn&&(kd<1.5||(kd>6.5&&kd<7.5))) totalEmissiveRadiance+=rkE*rkK;\n',
       )
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=inn?0.0:isP?vM.z*pq.z:vM.z;')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=inn?0.0:isP?vM.z*pq.z:vM.z;\n#endif')
       // тонирането избледнява светлите цветове, затова наситеността им се връща накрая
       .replace(
         '#include <tonemapping_fragment>',
@@ -1087,7 +1087,7 @@ export function carMaterial(car, o = {}, same) {
       )
       .replace(
         '#include <aomap_fragment>',
-        'float aoV=vM.w*vM.w; reflectedLight.indirectDiffuse*=aoV; clearcoatSpecularIndirect*=smoothstep(0.0,.55,aoV+.02); { float dv=saturate(dot(geometryNormal,geometryViewDir)); reflectedLight.indirectSpecular*=computeSpecularOcclusion(dv,aoV,material.roughness); }',
+        'float aoV=vM.w*vM.w; reflectedLight.indirectDiffuse*=aoV;\n#ifdef USE_CLEARCOAT\nclearcoatSpecularIndirect*=smoothstep(0.0,.55,aoV+.02);\n#endif\n{ float dv=saturate(dot(geometryNormal,geometryViewDir)); reflectedLight.indirectSpecular*=computeSpecularOcclusion(dv,aoV,material.roughness); }',
       );
   };
   m.customProgramCacheKey = () => 'uber15';

@@ -1,6 +1,6 @@
 // Тест за бавен телефон (speed.html): една и съща картина с 8 коли в няколко вида графика, колко кадъра в секунда дава всеки,
 // и дали звукът на двигателя спира. Играта не се променя: записът се връща, както е бил.
-import * as THREE from 'three';
+import { lite } from './lite.js';
 import { sync } from './store.js';
 
 const KEY = 'megdan2',
@@ -14,88 +14,6 @@ const KEY = 'megdan2',
     return e;
   };
 addEventListener('pagehide', put);
-
-// Лек вид на трасето: небето се рисува веднъж и после е картинка, околността се осветява с два цвята вместо с пълно отражение,
-// отражения имат само колите и металът.
-export function lite(R, play) {
-  const S = play.S,
-    Sc = S.scene,
-    env = Sc.environment,
-    I = Sc.environmentIntensity,
-    tm = R.toneMapping,
-    dome = Sc.children.find(o => o.renderOrder === 10);
-  R.toneMapping = THREE.NoToneMapping;
-  const cube = new THREE.WebGLCubeRenderTarget(1024, { type: THREE.HalfFloatType }),
-    eye = new THREE.CubeCamera(1, 20000, cube),
-    sky = new THREE.Scene();
-  sky.add(dome.clone());
-  eye.update(R, sky);
-  // цветът на светлината отгоре и отдолу
-  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }),
-    sc = new THREE.Scene(),
-    pl = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshStandardMaterial({ color: '#fff', roughness: 1 }));
-  sc.environment = env;
-  sc.environmentIntensity = I;
-  sc.add(pl);
-  const see = y => {
-    const c = new THREE.PerspectiveCamera(40, 1, 0.1, 10),
-      b = new Uint16Array(64);
-    c.position.set(0, 3 * y, 0);
-    c.up.set(0, 0, 1);
-    c.lookAt(0, 0, 0);
-    pl.quaternion.copy(c.quaternion);
-    R.setRenderTarget(rt);
-    R.render(sc, c);
-    R.readRenderTargetPixels(rt, 0, 0, 4, 4, b);
-    R.setRenderTarget(null);
-    return new THREE.Color(...[20, 21, 22].map(i => THREE.DataUtils.fromHalfFloat(b[i])));
-  };
-  const up = see(1),
-    dn = see(-1);
-  R.toneMapping = tm;
-  const old = dome.material;
-  dome.material = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    uniforms: { t: { value: cube.texture } },
-    vertexShader: old.vertexShader,
-    fragmentShader:
-      'varying vec3 vD; uniform samplerCube t; void main(){ gl_FragColor=vec4(textureCube(t,vec3(-vD.x,vD.yz)).rgb,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
-  });
-  const cars = new Set();
-  for (const k of play.cars)
-    k.c.root.traverse(o => {
-      for (const m of [].concat(o.material || [])) cars.add(m);
-    });
-  const seen = new Set();
-  Sc.traverse(o => {
-    for (const m of [].concat(o.material || [])) {
-      if (!m.isMeshStandardMaterial || seen.has(m)) continue;
-      seen.add(m);
-      if (cars.has(m) || m.metalness > 0.25) {
-        m.envMap = env;
-        m.envMapIntensity = (m.envMapIntensity ?? 1) * I;
-      } else {
-        const f = m.onBeforeCompile,
-          key = m.customProgramCacheKey();
-        m.onBeforeCompile = (s, r) => {
-          f.call(m, s, r);
-          s.uniforms.hU = { value: up };
-          s.uniforms.hD = { value: dn };
-          s.fragmentShader = s.fragmentShader
-            .replace('#include <common>', '#include <common>\nuniform vec3 hU,hD;')
-            .replace(
-              '#include <lights_fragment_begin>',
-              '#include <lights_fragment_begin>\nirradiance+=3.14159*mix(hD,hU,.5+.5*dot(geometryNormal,(viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz));',
-            );
-        };
-        m.customProgramCacheKey = () => key + 'lite';
-      }
-      m.needsUpdate = true;
-    }
-  });
-  Sc.environment = null;
-}
 
 if (document.documentElement.dataset.speed) (async () => {
   while (!window.app || app.mode !== 'home') await wait(200);
@@ -190,7 +108,7 @@ if (document.documentElement.dataset.speed) (async () => {
   for (const c of P.cars) if (!c.me) c.c.root.visible = false;
   await test('4. Без другите коли', 1);
   for (const c of P.cars) if (!c.me) c.c.root.visible = true;
-  lite(R, P);
+  lite(R, P.S, P.cars);
   await test('5. Нов лек вид', 1);
   await test('6. Нов лек вид, по-остър', 1.4);
   await test('7. Нов лек вид, най-остър', 1.8);

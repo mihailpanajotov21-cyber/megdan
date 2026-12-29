@@ -1,7 +1,7 @@
 // Строи сцената на едно трасе: небе, терен, път, мантинели, знаци, старт
 import * as THREE from 'three';
 import { t as tr } from './lang.js';
-import { noiseTex, makeTerrain, paintRing } from './world.js';
+import { noiseTex, makeTerrain, bakeRing } from './world.js';
 import { makePath, rng, STEP, STAGES } from './track.js';
 import { LOOK, RELIEF } from './looks.js';
 import { skirt } from './race.js';
@@ -59,7 +59,7 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}, look) {
   scene.add(key);
   if (L.night > 0.01) scene.add(new THREE.HemisphereLight('#ffb877', '#20150c', 0.55 * L.night + (L.night < 1 ? 0.25 : 0)));
   S.bake = () => {
-    if (S.ring) paintRing(renderer, S.ring);
+    if (S.ring) bakeRing(renderer, S.ring);
     // отраженията в боята; наново, ако телефонът изгуби картината
     const pm = new THREE.PMREMGenerator(renderer),
       es = new THREE.Scene(),
@@ -594,12 +594,12 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}, look) {
   // --- далечен хоризонт: върви с камерата
   if (L.ring) {
     const t = makeTerrain(U, { ...L.ring, r0: 1700 });
-    if (L.tint || L.ring.half) paintRing(t, L);
+    if (L.tint) paintRing(t.children[0].material, L.tint);
     t.position.y = ymin + (L.ringY ?? (L.rim === 'up' ? 0 : L.floor));
     for (const c of t.children) c.renderOrder = 8; // далечното е след близкото, за да не се рисува под него
     scene.add(t);
     S.follow.push(t);
-    paintRing(renderer, t);
+    bakeRing(renderer, t);
     S.ring = t;
   }
   if (L.sea) {
