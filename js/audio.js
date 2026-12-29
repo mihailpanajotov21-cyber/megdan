@@ -552,6 +552,49 @@ export class Sound {
     for (const f of [880, 1318, 1971, 2637]) this.beep(f, 0.55, 0.05, 'triangle');
   }
 
+  // Реактивен мотор: ниско бучене, рев и пукане от форсажа. set(сила, форсаж, ляво-дясно, приближава или се отдалечава)
+  jet() {
+    if (!this.on) return null;
+    const c = this.ctx,
+      out = c.createGain(),
+      pan = c.createStereoPanner?.(),
+      S = [];
+    out.gain.value = 0;
+    const lay = (type, f, q, g, rate, at) => {
+      const s = c.createBufferSource(),
+        b = c.createBiquadFilter(),
+        a = c.createGain();
+      s.buffer = this.noise;
+      s.loop = true;
+      s.playbackRate.value = rate;
+      b.type = type;
+      b.frequency.value = f;
+      b.Q.value = q;
+      a.gain.value = g;
+      s.connect(b);
+      b.connect(a);
+      a.connect(out);
+      s.start(0, at);
+      S.push({ s, a, g, rate });
+    };
+    lay('lowpass', 150, 0.6, 1.5, 0.5, 0);
+    lay('bandpass', 420, 0.5, 0.75, 0.8, 0.3);
+    lay('bandpass', 1900, 0.7, 0.2, 1, 0.6);
+    if (pan) (out.connect(pan), pan.connect(this.car));
+    else out.connect(this.car);
+    return {
+      set(v, k, side, dop) {
+        const n = c.currentTime;
+        out.gain.setTargetAtTime(v, n, 0.12);
+        pan?.pan.setTargetAtTime(side, n, 0.1);
+        S.forEach(q => q.s.playbackRate.setTargetAtTime(q.rate * (0.8 + 0.2 * k) * (1 + dop), n, 0.1));
+      },
+      stop() {
+        out.gain.setTargetAtTime(0, c.currentTime, 0.08);
+        setTimeout(() => (S.forEach(q => q.s.stop()), out.disconnect()), 500);
+      },
+    };
+  }
   hit(k = 1) {
     if (!this.on) return;
     const c = this.ctx,

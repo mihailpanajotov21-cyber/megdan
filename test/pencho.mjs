@@ -3,7 +3,7 @@ import { CARS, dims, stage, STAGES, R, drive, rubber } from './lib.mjs';
 import { rivalsFor, carOf, bossCar } from '../js/cars.js';
 import { CUPS, cupRun } from '../js/goals.js';
 import { HOUSE, house } from '../js/records.js';
-const K = +(process.argv[2] || 4), all = STAGES.filter(s => s.mode !== 'traffic' && s.mode !== 'drift');
+const K = +(process.argv[2] || 4), all = STAGES.filter(s => s.mode !== 'traffic' && s.mode !== 'drift' && !s.jet);
 const race = (c, cars, lvl, pace) => {
   const S = stage(c), P = S.P, goal = P.closed ? P.line * 4 + c.laps * P.len : P.end * 4, m = cars.map((q, i) => new R.Racer(q, dims[q.id], S, i));
   m.at(-1).boss = true; if (pace) m.forEach((q, i) => { q.pace = pace[i]; });

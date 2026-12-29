@@ -97,7 +97,7 @@ export function roadMat(nTex, L, S) {
     lanes: { value: cfg.mode === 'traffic' ? 4 : cfg.mode === 'laps' ? 0 : 2 },
     two: { value: cfg.two || 0 },
     lp: { value: new THREE.Vector2(...(cfg.loop ? [40, 20] : [36, 24])) },
-    conc: { value: cfg.id === 'letishte' ? 1 : cfg.id === 'gradat' ? 2 : 0 }, // 1 бетон, 2 павета
+    conc: { value: (cfg.look || cfg.id) === 'letishte' ? 1 : cfg.id === 'gradat' ? 2 : 0 }, // 1 бетон, 2 павета
   };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);

@@ -87,6 +87,7 @@ const FILES = {
   "js/garage.js": "b416d6d0a5224bb85f5cdf5f424f3ff2dd986dba",
   "js/goals.js": "345e0a84b3e697d78841ade4bbb144f3f559a620",
   "js/hud.js": "0fb2f17a9a7f84fa981dc706465885275ed6e26d",
+  "js/jet.js": "0000000000000000000000000000000000000000",
   "js/input.js": "c51f22e53c43ae7abd069a5d97de2b499225da17",
   "js/ru.js": "40728d7832de57ba930635ee89f94cc07a4d65e3",
   "js/tr.js": "9200adef199e4e2f9ddd5dd0ad682a74050534a0",

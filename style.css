@@ -407,6 +407,7 @@ textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: 
 
 #md-box .list ol { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; scrollbar-width: none; } .list li { display: grid; grid-template-columns: 3.4rem 1fr auto 5.2rem; align-items: baseline; gap: .6rem; padding: .28rem .6rem; border-radius: .3rem; font: 600 1.12rem/1.15 var(--x); } .list li:nth-child(odd) { background: rgba(243, 233, 234, .06); } .list li b { font: 800 1.15rem/1 var(--d); } .list li.t1 b { color: #ffd34f; } .list li.t2 b { color: #dfe7ef; } .list li.t3 b { color: #f0a873; } .list li small { opacity: .7; } .list li em { font: 700 1.12rem/1 var(--x); text-align: right; font-variant-numeric: tabular-nums; } .list li.me { background: var(--marble); color: var(--dusk); } .list li.me b { color: var(--dusk); } .list .bt { align-self: flex-start; height: 2.6rem; }
 
+.trk svg .jet { fill: currentColor; stroke: none; }
 /* езици */
 /* седем езика не се събират в една колона: списъкът излизаше над екрана */
 #h-langs { grid-template-columns: 1fr 1fr; }

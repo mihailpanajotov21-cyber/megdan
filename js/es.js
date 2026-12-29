@@ -755,4 +755,7 @@ export const ES = {
   'над 200 км/ч': 'más de 200 km/h',
   насрещно: 'a contramano',
   'над 200 км/ч и насрещно': '200 km/h, a contramano',
+  'Срещу изтребителя': 'Contra el caza',
+  'Една миля само право. Кой ще е пръв?': 'Una milla en línea recta. ¿Quién llega primero?',
+  'Изтребителят': 'El caza',
 };

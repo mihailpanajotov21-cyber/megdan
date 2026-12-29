@@ -7,7 +7,7 @@ import { tidyTune } from './tidy.js';
 import { STAGES } from './track.js';
 import { save } from './store.js';
 
-export const RECS = STAGES.filter(s => s.mode === 'laps' || s.mode === 'race');
+export const RECS = STAGES.filter(s => (s.mode === 'laps' || s.mode === 'race') && !s.jet);
 const KEY = 'megdan2.top.',
   V = 1; // V се вдига, ако колите или физиката се сменят толкова, че старите времена вече не важат
 

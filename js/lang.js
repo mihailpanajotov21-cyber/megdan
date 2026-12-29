@@ -261,6 +261,9 @@ const EN = {
   'над 200 км/ч': 'above 200 km/h',
   'насрещно': 'oncoming lane',
   'над 200 км/ч и насрещно': '200 km/h, oncoming',
+  'Срещу изтребителя': 'Race the Jet',
+  'Една миля само право. Кой ще е пръв?': 'One mile, dead straight. Who gets there first?',
+  'Изтребителят': 'Fighter Jet',
   // мисии, задача за деня, трофеи
   Мисии: 'Missions',
   '{0} от {1}': '{0} of {1}',

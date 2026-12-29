@@ -617,6 +617,13 @@ function card(s, free, best) {
             ),
     ),
   );
+  if (s.jet) {
+    // самолетът отгоре, като на пистата
+    const j = document.createElementNS(N, 'path');
+    j.setAttribute('d', 'M168 60l-20 -4l-12 -3l-22 -30h-10l9 30h-24l-9 -13h-7l4 20l-4 20h7l9 -13h24l-9 30h10l22 -30l12 -3z');
+    j.classList.add('jet');
+    g.replaceChildren(j);
+  }
   b.append(s.mode === 'traffic' ? lanes(s.two) : g, tx);
   if (!free && !hasTrack(s.id)) {
     // още не е купено
@@ -838,8 +845,11 @@ function solo(keep) {
       : t('Карай');
   $('s-go').disabled = !!buy && !can(buy);
   solo.buy = !!buy;
+  const jet = race && !!stageOf(o.stage[o.mode])?.jet, // срещу изтребителя съперникът е един
+    riv = jet ? 1 : o.riv;
   $('s-riv').hidden = $('s-lvl').hidden = !race || !!buy; // заключено трасе: на реда остава място за цената
   $('s-time').hidden = o.mode !== 'drift';
+  $('s-riv').hidden ||= jet;
   $('s-rules').hidden = o.mode !== 'traffic';
   $('s-time')
     .querySelector('.seg')
@@ -858,8 +868,8 @@ function solo(keep) {
   $('s-riv').querySelector('b').textContent = o.riv;
   // Какво се печели: на бутона за тръгване, под всяка трудност и за всеки съперник
   $('s-riv').querySelector('em').replaceChildren(el('i', 'coin'), t('+{0} за всеки', PER_RIVAL[o.lvl]));
-  const most = buy ? 0 : race ? soloPay(o.lvl, o.riv) : o.mode === 'drift' ? SLIDE_CAP - slideDay() : o.mode === 'cup' ? cupMost() : 0;
-  $('s-go').lastChild.replaceChildren(...(most > 0 ? [el('i', 'coin'), race && !o.riv ? money(most) : t('до {0}', money(most))] : []));
+  const most = buy ? 0 : race ? soloPay(o.lvl, riv) : o.mode === 'drift' ? SLIDE_CAP - slideDay() : o.mode === 'cup' ? cupMost() : 0;
+  $('s-go').lastChild.replaceChildren(...(most > 0 ? [el('i', 'coin'), race && !riv ? money(most) : t('до {0}', money(most))] : []));
   $('s-lvl')
     .querySelector('.seg')
     .replaceChildren(
@@ -871,7 +881,7 @@ function solo(keep) {
           solo(true);
         });
         const c = el('small');
-        c.append(el('i', 'coin'), money(soloPay(i, o.riv)));
+        c.append(el('i', 'coin'), money(soloPay(i, riv)));
         b.append(c);
         b.setAttribute('aria-pressed', o.lvl === i);
         return b;

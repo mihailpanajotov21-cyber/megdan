@@ -13,6 +13,7 @@ import { Ghost, pack } from './net.js';
 import { eyeOf, hoodOf } from './cabin.js';
 import { Watch } from './goals.js';
 import { Slide, TIMES } from './slide.js';
+import { makeJet } from './jet.js';
 import { Lesson } from './lesson.js';
 import { t as tr } from './lang.js';
 import { clock } from './hud.js';
@@ -113,7 +114,7 @@ export class Play {
       this.zero = 0; // моментът на „Давай!“ по моя часовник, идва от домакина
       return;
     }
-    const n = this.traffic || this.slide ? 0 : o.rivals,
+    const n = this.traffic || this.slide || S.cfg.jet ? 0 : o.rivals,
       who = o.who || crew(n);
     (o.cars ? o.cars.map((id, i) => (who[i] ? carOf(id) : bossCar(o.cars.map(carOf)))) : rivalsFor(o.car, n, c => G.fleet.by[c.id])).forEach((c, i) => {
       this.add(c.id, i, { name: NAMES[who[i] % NAMES.length], suit: SUITS[i % SUITS.length], lod: true, cls: c.cls }).r.boss = !who[i];
@@ -122,7 +123,9 @@ export class Play {
       this.cars.forEach((k, i) => {
         k.r.pace = o.pace[i];
       });
+    if (S.cfg.jet) this.fighter();
     this.me = this.add(o.car, n, { name: tr('Ти'), me: true, tune: o.tune, up: o.up, suit: '#c2281d' });
+    if (S.cfg.jet) this.me.r.put(this.line - 13, -3.5, 0);
     this.me.r.man = true;
     if (this.traffic) {
       this.me.r.put(222, -2, LEAST); // малко след портала на 200 м
@@ -152,6 +155,16 @@ export class Play {
       this.named();
       if (this.laps) this.tape = null; // тук се записва всяка обиколка поотделно
     } else if (o.ghost) this.spirit = new Spirit(G.fleet, S, o.ghost, o.car);
+  }
+
+  // Изтребителят е като всяка друга кола в подреждането, само че се кара сам
+  fighter() {
+    const J = makeJet(this.S, this.G.snd, this.o.lvl, this.G.fleet.by.tenekiata.dim, carOf('tenekiata')),
+      { r, c } = J;
+    this.S.scene.add(c.root);
+    r.bit = 1;
+    this.jet = { id: 'jet', jet: J, c, r, name: tr('Изтребителят'), me: false, roll: 0, pit: 0, pos: new V3(r.x, r.y, r.z), yaw: 0, px: r.x, py: r.y, pz: r.z, ph: 0, mark: [null, null] };
+    this.cars.push(this.jet);
   }
 
   add(id, slot, o) {
@@ -228,7 +241,7 @@ export class Play {
       k.ph = k.r.h;
     }
     if (this.n++ % 4 === 0 && go)
-      for (const k of this.cars) if (!k.me && !k.ghost) drive(k.r, this.racers, lvl, dt * 4, (k.who = this.net ? this.closest(k.r) : me));
+      for (const k of this.cars) if (!k.me && !k.ghost && !k.jet) drive(k.r, this.racers, lvl, dt * 4, (k.who = this.net ? this.closest(k.r) : me));
     if (this.auto) {
       if (go && this.n % 4 === 1) drive(me, this.racers, 2, dt * 4);
     } else {
@@ -248,7 +261,7 @@ export class Play {
         continue;
       }
       r.rev = !go ? (k.me ? r.inp.g * 0.9 : 0.5 + 0.5 * Math.sin(this.t * 6 + r.bit)) : 0;
-      r.step(dt, { go: go || !!this.traffic, hands: k.me, rubber: k.me || !go ? 0 : rubber(r, k.who || me, lvl) });
+      r.step(dt, { go: go || !!this.traffic, hands: k.me, me: k.jet && me, rubber: k.me || k.jet || !go ? 0 : rubber(r, k.who || me, lvl) });
       if (k.me && r.saved) {
         r.saved = false;
         hud.say(tr('Обратно на пътя'), 1.1);
@@ -670,6 +683,7 @@ export class Play {
     }
     if (this.P.loop) this.wrap(this.P.loop);
     this.pose(dt, this.acc / DT);
+    if (this.jet) this.cam.shake = Math.max(this.cam.shake, this.jet.jet.look(this.t, this.me.r, this.cam.yaw, this.over > 0 && this.over < 0.8));
     this.path?.step(this.me.r, this.view);
     this.spirit?.step(this.mark()[0], this.me.pos);
     if (this.label) {
@@ -854,7 +868,7 @@ export class Play {
     if ((this.voiceT = (this.voiceT || 0) - dt) < 0 && snd.on && !this.still) {
       this.voiceT = 0.5;
       const near = this.cars
-        .filter(k => !k.me)
+        .filter(k => !k.me && !k.jet)
         .sort((a, b) => Math.abs(gapS(a.r, m)) - Math.abs(gapS(b.r, m)))
         .slice(0, 2);
       this.voices = this.voices.filter(v => near.includes(v.k) || (v.e.stop(), false));
@@ -1094,7 +1108,7 @@ export class Play {
         .map(k => {
           const r = k.r,
             t = r.done || this.t + (this.goal - r.S) / Math.max(24, (r.S - 40) / Math.max(1, this.t));
-          return { k, name: k.name, car: r.c.name, me: k.me, t, done: !!r.done };
+          return { k, name: k.name, car: k.jet ? '' : r.c.name, me: k.me, t, done: !!r.done };
         })
         .sort((a, b) => a.t - b.t),
       place = rows.findIndex(r => r.me) + 1;
@@ -1124,6 +1138,7 @@ export class Play {
   quiet() {
     this.still = true;
     for (const k of this.cars) k.eng?.stop();
+    this.jet?.c.hush();
     for (const v of this.voices) v.e.stop();
     this.voices = [];
     this.me.eng = null;

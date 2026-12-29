@@ -398,6 +398,24 @@ export const STAGES = [
       [-17, 67],
     ],
   },
+  // jet: спринт от една миля срещу изтребител, сам на пистата
+  {
+    id: 'pistata',
+    mode: 'race',
+    jet: 1,
+    look: 'letishte',
+    name: 'Срещу изтребителя',
+    sub: 'Една миля само право. Кой ще е пръв?',
+    seed: 33,
+    turns: 0,
+    run: 1323,
+    w: 30,
+    sh: 8,
+    grip: 1.03,
+    wet: 0,
+    up: 0,
+    bump: 0,
+  },
   {
     id: 'magistralata',
     mode: 'traffic',
@@ -470,6 +488,7 @@ function openPath(c) {
     last = sg;
     seg.push([L(...c.s) + (hp ? 30 : 0), 0]);
   }
+  if (c.run) seg.push([c.run, 0]);
   seg.push([380, 0]);
   const k = [];
   for (const [l, q] of seg) for (let i = 0; i < l; i++) k.push(q);
@@ -646,7 +665,7 @@ export function makeThings(P, c) {
   const R = rng(c.seed * 31 + 9),
     h = P.w / 2,
     T = [];
-  if (c.mode === 'traffic' || c.mode === 'drift') return T;
+  if (c.mode === 'traffic' || c.mode === 'drift' || c.jet) return T;
   const z = P.closed ? P.len - 120 : P.end * STEP - 200;
   for (let s = P.line * STEP + (P.closed ? 190 : 300); s < z; s += (P.closed ? 330 : 290) + R() * 150)
     T.push({ s, l: (R() * 2 - 1) * (h - 2), i: Math.round(s / STEP), got: 0 });
