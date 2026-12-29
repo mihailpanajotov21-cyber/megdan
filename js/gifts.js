@@ -239,7 +239,7 @@ export function giftScreen({ $, el, btn, snd, go, home, purses, calm, plaza }) {
     coins = 0,
     gone = 0;
   const mark = () => {
-    see.classList.toggle('dot', giftWaits());
+    see.classList.toggle('waits', giftWaits());
     see.setAttribute('aria-label', giftWaits() ? t('Подарък: чака те') : t('Подарък'));
   };
   setInterval(() => {

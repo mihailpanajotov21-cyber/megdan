@@ -462,7 +462,7 @@ export function extras(ctx) {
   };
   function mark() {
     inG.lastChild.textContent = t('Книжка');
-    inG.classList.toggle('dot', bookWaits());
+    inG.classList.toggle('waits', bookWaits());
   }
   setInterval(() => document.body.dataset.mode === 'garage' && mark(), 700);
   mark();
