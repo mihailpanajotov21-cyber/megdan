@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="version" content="29.12.2026, 04:25" data-at="2026-12-29T02:25:00Z">
+<meta name="version" content="29.12.2026, 04:56" data-at="2026-12-29T02:56:00Z">
 <meta name="theme-color" content="#3d0c1b">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
@@ -165,16 +165,25 @@
   <section id="result"><div id="res"></div></section>
   <div id="medal" role="dialog" aria-live="polite" hidden><i class="rays"></i><canvas id="md-fx" aria-hidden="true"></canvas><div id="md-in"></div></div>
 </div>
-<script>{ // още преди да се зареди играта: на езика на телефона или на избрания
-  let l = '', up = false;
-  try { l = JSON.parse(localStorage.getItem('megdan2') || '{}').opt?.lang; up = sessionStorage.getItem('up'); } catch { /* няма памет */ }
-  l ||= /^(bg|de|ru|tr)\b/i.exec(navigator.languages?.[0] || navigator.language || 'bg')?.[1].toLowerCase() || 'en';
-  const p = document.getElementById('ld-t'), say = { en: ['Loading the cars', 'Updating the game'], de: ['Autos werden geladen', 'Spiel wird aktualisiert'], ru: ['Загружаю машины', 'Обновляю игру'], tr: ['Arabalar yükleniyor', 'Oyun güncelleniyor'] }[l];
+<script>{ // още преди да се зареди играта: на избрания език, а за нов играч по часовата зона, както auto() в js/lang.js
+  let l = '', up = false, z = '';
+  const ph = /^(bg|de|ru|tr|fr|es)\b/i.exec(navigator.languages?.[0] || navigator.language || 'bg')?.[1].toLowerCase() || 'en';
+  try { const S = localStorage, d = S.getItem('megdan2'); l = JSON.parse(d || '{}').opt?.lang || S.getItem('sgLang') || (d ? ph : ''); up = sessionStorage.getItem('up'); } catch { /* няма памет */ }
+  try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* стар телефон */ }
+  l ||= !/^[A-Z][\w-]*\/|^(Turkey|W-SU|Cuba)$/.test(z) || /^(Etc|Canada)\/|^Europe\/(Brussels|Zurich|Luxembourg|Simferopol)$|^America\/(Toronto|Montreal|Nipigon|Thunder_Bay|Atikokan|Coral_Harbour|Blanc-Sablon|Iqaluit|Pangnirtung|Halifax|Glace_Bay|Moncton|Goose_Bay|St_Johns|Winnipeg|Rainy_River|Resolute|Rankin_Inlet|Regina|Swift_Current|Edmonton|Cambridge_Bay|Yellowknife|Inuvik|Creston|Dawson_Creek|Fort_Nelson|Vancouver|Whitehorse|Dawson)$/.test(z) ? ph
+    : z === 'Europe/Sofia' ? 'bg'
+    : /^Europe\/(Berlin|Busingen|Vienna)$/.test(z) ? 'de'
+    : /^(Europe\/(Paris|Monaco)|Indian\/(Reunion|Mayotte)|America\/(Martinique|Guadeloupe|St_Barthelemy|Marigot|Cayenne|Miquelon)|Pacific\/(Noumea|Tahiti|Marquesas|Gambier|Wallis))$/.test(z) ? 'fr'
+    : /^((Europe|Asia)\/Istanbul|Turkey)$/.test(z) ? 'tr'
+    : /^(Europe\/(Moscow|Kaliningrad|Samara|Volgograd|Saratov|Astrakhan|Ulyanovsk|Kirov|Minsk)|W-SU|Asia\/(Yekaterinburg|Omsk|Novosibirsk|Barnaul|Tomsk|Novokuznetsk|Krasnoyarsk|Irkutsk|Chita|Yakutsk|Khandyga|Vladivostok|Ust-Nera|Magadan|Sakhalin|Srednekolymsk|Kamchatka|Anadyr))$/.test(z) ? 'ru'
+    : /^(Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta|Cuba|Mexico\/.*|Chile\/.*|Pacific\/(Galapagos|Easter)|America\/(Argentina\/.*|Mexico_City|Cancun|Merida|Monterrey|Matamoros|Chihuahua|Ciudad_Juarez|Ojinaga|Mazatlan|Bahia_Banderas|Hermosillo|Tijuana|Ensenada|Santa_Isabel|Guatemala|El_Salvador|Tegucigalpa|Managua|Costa_Rica|Panama|Havana|Santo_Domingo|Puerto_Rico|Bogota|Caracas|Guayaquil|Lima|La_Paz|Asuncion|Montevideo|Santiago|Punta_Arenas|Coyhaique|Buenos_Aires|Catamarca|Cordoba|Jujuy|Mendoza|Rosario))$/.test(z) ? 'es'
+    : 'en';
+  const p = document.getElementById('ld-t'), say = { en: ['Loading the cars', 'Updating the game'], de: ['Autos werden geladen', 'Spiel wird aktualisiert'], ru: ['Загружаю машины', 'Обновляю игру'], tr: ['Arabalar yükleniyor', 'Oyun güncelleniyor'], fr: ['Chargement des voitures', 'Mise à jour du jeu'], es: ['Cargando los coches', 'Actualizando el juego'] }[l];
   if (say) { document.documentElement.lang = l; document.title = 'Sixth Gear'; }
   if (say || up) p.textContent = (say || ['', 'Обновявам играта'])[+!!up];
 }</script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 <script type="module" src="js/visit.js"></script>
-<script type="module" src="js/main.js" onerror="document.getElementById('ld-t').textContent={en:'The game did not load. Check your connection and reload the page.',de:'Das Spiel wurde nicht geladen. Prüfe deine Verbindung und lade die Seite neu.',ru:'Игра не загрузилась. Проверь соединение и обнови страницу.',tr:'Oyun yüklenemedi. Bağlantını kontrol et ve sayfayı yenile.'}[document.documentElement.lang]||'Играта не се зареди. Провери връзката и презареди страницата.'"></script>
+<script type="module" src="js/main.js" onerror="document.getElementById('ld-t').textContent={en:'The game did not load. Check your connection and reload the page.',de:'Das Spiel wurde nicht geladen. Prüfe deine Verbindung und lade die Seite neu.',ru:'Игра не загрузилась. Проверь соединение и обнови страницу.',tr:'Oyun yüklenemedi. Bağlantını kontrol et ve sayfayı yenile.',fr:'Le jeu n’a pas pu se charger. Vérifie ta connexion et recharge la page.',es:'El juego no se cargó. Revisa tu conexión y recarga la página.'}[document.documentElement.lang]||'Играта не се зареди. Провери връзката и презареди страницата.'"></script>
 </body>
 </html>
