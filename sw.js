@@ -81,6 +81,8 @@ const FILES = {
   "js/autos.js": "9cfc53051df8e849d8d2bb7432461d3982e332bd",
   "js/badge.js": "9d59053f4d7699b8e25512a59a73f4aeade8b88a",
   "js/cabin.js": "57f40dc2fe74b63771e40fe30b8214fd7cb5903f",
+  "js/gifts.js": "0000000000000000000000000000000000000000",
+  "js/book.js": "0000000000000000000000000000000000000000",
   "js/cars.js": "68be731233fbb9052c2509d69edec6cfd5f85623",
   "js/dress.js": "fd315bf529c06f2e68119fd5167cb04fd75f13ba",
   "js/fx.js": "ed052e4c56a174fe05055502757c7cafd5feee86",

@@ -1,7 +1,7 @@
 // Преглежда запазеното и това, което праща другият телефон: повредено или непознато (от по-нова версия) става нормално, вместо да спре играта
 import { CARS, carOf, FINS, RKFIN, RKRIM, STFIN, STRIM, STRIPES, STICKERS } from './cars.js';
 import { STAGES } from './track.js';
-import { CUPS, BIG } from './goals.js';
+import { CUPS, BIG, dayNo } from './goals.js';
 import { tidyKeys } from './keys.js';
 import { save, TRACKS } from './store.js';
 import { LANGS } from './lang.js';
@@ -133,6 +133,14 @@ export function tidy() {
     top: int(b.top, 0, 520, 0),
     day: { no: int(d.no, 0, 1e9, 0), n: int(d.n, 0, 1e5, 0), best: int(d.best, 0, 1e5, 0) },
   };
+  // подаръкът и книжката: метри, победи, най-добро каране и денят на всеки печат
+  save.gift = { no: int(save.gift?.no, 0, dayNo() + 1, 0) };
+  const bk = obj(save.book) ? save.book : {};
+  save.book = {};
+  for (const c of CARS) {
+    const q = bk[c.id];
+    if (obj(q)) save.book[c.id] = { m: int(q.m, 0, 1e11, 0), w: int(q.w, 0, 1e6, 0), t: int(q.t, 0, 1e9, 0), d: int(q.d, 0, 1e9, 0), s: [0, 1, 2, 3].map(i => int(q.s?.[i], 0, dayNo() + 1, 0)) };
+  }
   save.tt = Object.fromEntries(Object.entries(obj(save.tt) ? save.tt : {}).filter(([k, q]) => STAGES.some(s => s.id === k) && Array.isArray(q) && q[0] > 0 && q[0] < 600 && carOf(q[1]) && !carOf(q[1]).secret));
   save.tops = Object.fromEntries(Object.entries(obj(save.tops) ? save.tops : {}).filter(([k, q]) => STAGES.some(s => s.id === k) && Number.isInteger(q?.n) && q.n >= 1 && q.n <= 100 && q.time > 0));
   save.rk = tidyRank(save.rk);
