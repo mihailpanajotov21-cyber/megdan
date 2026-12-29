@@ -45,6 +45,7 @@ import { badge } from './badge.js';
 import { rankScreen } from './rise.js';
 import { keyTip, keyTable, legend } from './keys.js';
 import { rulesScreen } from './rules.js';
+import { extras } from './book.js';
 import { medalScreen, won, visit, count } from './medals.js';
 import { note, sync, board } from './times.js';
 import { RANKS } from '../server/rank.js';
@@ -1350,7 +1351,7 @@ const openProfile = profile({
         snd.tick();
         medalUi.open();
       });
-    return row(t('Баджове'), t('{0} от {1}', a, b), q);
+    return more.row(row(t('Баджове'), t('{0} от {1}', a, b), q));
   },
   cups: () => {
     // спечелените трофеи: колко пъти на първо място във всеки
@@ -1372,6 +1373,8 @@ $('h-me').onclick = () => {
   snd.tick();
   openProfile();
 };
+
+const more = extras({ $, el, btn, row, snd, go: m => go(m), home, garage, profile: () => openProfile(), purses, calm, map, plaza: () => plaza, allCars });
 
 // --- админ ---
 async function adminUi(msg = '') {
@@ -1918,6 +1921,7 @@ function result() {
   if (!r.traffic && !r.net && !r.slide && !r.learn && r.time) play.watch.finish(r.place, r.rows.length - 1);
   if (r.net && !r.time) play.halt();
   play.quiet();
+  more.ran(play, r);
   input.clear();
   box.replaceChildren();
   box.className = '';
@@ -2277,6 +2281,7 @@ function adaptMenu(ms) {
 }
 function draw(dt, now) {
   if (ratio.now !== ratio()) size();
+  if (more.draw(mode, play, dt, W, H)) return;
   if (play && mode !== 'rank') {
     play.frame(dt, now);
     const c = play.camera;
@@ -2429,6 +2434,7 @@ window.app = {
     return gui;
   },
   friends,
+  more,
   result,
   get dpr() {
     return dpr;

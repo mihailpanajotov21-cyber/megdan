@@ -25,6 +25,8 @@ const fresh = () => ({
   learn: 0,
   rul: 0, // видял е правилата на Traffic
   bd: { km: {}, top: 0, day: { no: 0, n: 0, best: 0 } }, // баджове: метри по изгледи в Traffic, най-високата скорост, поредицата от влизания
+  gift: { no: 0 }, // в кой ден е взет последният подарък (gifts.js)
+  book: {}, // книжката: { кола: { m метри, w победи, t най-добро в Traffic, d най-добро в Drift, s кога е ударен всеки печат } } (book.js)
   tt: {}, // най-добрите ми времена в „Рекорди“ с кола, която се купува: [секунди, кола]
   tops: {}, // място в Топ 100 по трасета: { n, time }
   rk: null, // Ranked: { pts, s, w, l, best } и дребните неща от tidyRank
@@ -55,10 +57,25 @@ const fresh = () => ({
 export const save = fresh(); // всичко, което се пази
 export const admin = { on: false, rk: null }; // само до затваряне на играта
 
+// Книжката не се губи, като дойде запис от акаунта: за всяка кола остава по-голямото от двете, а удареният печат си остава ударен
+export function joinBook(a, b) {
+  const o = {},
+    num = (p, k) => Math.max(0, +p?.[k] || 0);
+  for (const id of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) {
+    const p = a?.[id],
+      q = b?.[id];
+    o[id] = { s: [0, 1, 2, 3].map(i => Math.max(+p?.s?.[i] || 0, +q?.s?.[i] || 0)) };
+    for (const k of ['m', 'w', 't', 'd']) o[id][k] = Math.max(num(p, k), num(q, k));
+  }
+  return o;
+}
 function take(d) {
   // save.opt остава същият обект, защото управлението го чете направо
-  const f = fresh();
+  const f = fresh(),
+    { book, gift } = save;
   for (const k in f) if (k !== 'opt') save[k] = d?.[k] ?? f[k];
+  save.book = joinBook(book, d?.book);
+  save.gift = { no: Math.max(+gift?.no || 0, +d?.gift?.no || 0) }; // взетият подарък на телефона не се взема пак след вход в акаунта
   if (d?.bigDay && !d.big) save.big = Object.keys(d.bigDay).map(Number); // наградите за точки в Traffic бяха веднъж на ден, сега са веднъж завинаги: взетите си остават взети
   Object.assign(save.opt, f.opt, d?.opt, { stage: { ...f.opt.stage, ...d?.opt?.stage } });
 }
