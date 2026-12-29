@@ -42,7 +42,7 @@ const mine = j => {
   until = Date.now() + (+(j.expiresIn || j.expires_in) - 120) * 1000;
   keep();
 };
-async function bearer() {
+export async function bearer() {
   if (!token || Date.now() > until)
     try {
       mine(await call('https://securetoken.googleapis.com/v1/token?key=' + acc.cfg.apiKey, { grant_type: 'refresh_token', refresh_token: refresh }));

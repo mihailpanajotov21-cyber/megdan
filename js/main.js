@@ -7,6 +7,7 @@ import { viewRow } from './views.js';
 import { lite } from './lite.js';
 import { Play, VIEWS, PER_RIVAL, soloPay, jetPay, PRIZE } from './play.js';
 import { readGhost, keepGhost } from './spirit.js';
+import { pack, link, asked, fetchDuel, restore, lapOf, DARES, today as dayOf } from './duel.js';
 import { RECS, HOUSE, top as fastest, beat, house } from './records.js';
 import { Hud, clock, mmss, outline } from './hud.js';
 import { Input } from './input.js';
@@ -1705,6 +1706,7 @@ function topped(id, road, time, tape) {
 // Призракът се вижда, когато караш сам за време, не в купите
 const ghost = (st, c) =>
   c || save.opt.ghost === false || (st.mode !== 'laps' && st.mode !== 'race') ? null : readGhost(st.id, (paths[st.id] ||= makePath(st)).n);
+const redo = () => (play?.o.vs ? takeDare(play.o.vs) : start());
 async function start() {
   const o = save.opt,
     c = o.mode === 'cup' ? cupOf(o.stage.cup) : null,
@@ -1764,6 +1766,128 @@ async function start() {
   $('r-keys').replaceChildren(...(!touched && save.races <= 10 ? [legend(save.opt, el, !!play.traffic)] : []));
   go('race');
   last = performance.now();
+}
+// --- „Предизвикай приятел“ ---
+const DARE_COINS = 300; // за първата победа за деня
+const trackLine = (P, w, h) => {
+  const N = 'http://www.w3.org/2000/svg',
+    g = document.createElementNS(N, 'svg'),
+    p = document.createElementNS(N, 'path'),
+    o = outline(P, w, h, 8);
+  g.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  p.setAttribute('d', 'M' + o.pts.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L'));
+  g.append(p);
+  return g;
+};
+// Прати моето време: g { st, time, car, tune, up, name, d }
+async function sendDare(g, b) {
+  snd.tick();
+  const s = stageOf(g.st),
+    lb = b.querySelector('span'),
+    was = lb.textContent;
+  b.disabled = true;
+  lb.textContent = t('Правя линка');
+  try {
+    const url = await link(pack(g, (paths[s.id] ||= makePath(s)))),
+      text = t('Карах {0} за {1} в Sixth Gear. Можеш ли по-бързо?', t(s.name), clock(g.time, 2));
+    if (navigator.share && touched) await navigator.share({ text, url });
+    else {
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      lb.textContent = t('Копирано');
+      await new Promise(r => setTimeout(r, 1600));
+    }
+  } catch {
+    /* отказано */
+  }
+  b.disabled = false;
+  lb.textContent = was;
+}
+// Най-бързото от това каране, готово за линк; null, ако няма какво да се прати
+function dareOf(r) {
+  const id = play.S.id;
+  if (cup || play.o.duel || play.o.rank || r.net || !r.time && !r.runs?.length || !DARES.some(s => s.id === id)) return null;
+  const me = play.o.vs ? { car: play.o.car, tune: play.o.tune, up: play.o.up } : { car: save.car, tune: tuneOf(save.car), up: upOf(save.car) },
+    g = { st: id, ...me, name: save.opt.name || '' };
+  if (r.runs?.length) return { ...g, time: r.best.time, d: r.best.tape.d };
+  if (!play.tape) return null;
+  if (!play.laps) return { ...g, time: r.time, d: play.tape.d };
+  const i = play.lapT.indexOf(Math.min(...play.lapT)),
+    t0 = play.lapS[i];
+  return i < 0 || t0 === undefined ? null : { ...g, time: play.lapT[i], d: lapOf(play.tape.d, t0, play.lapT[i], play.line + i * play.P.len) };
+}
+async function takeDare(g) {
+  cup = null;
+  dueling = false;
+  const st = stageOf(g.st),
+    o = save.opt;
+  if (
+    !(await prepare(
+      st,
+      S =>
+        new Play(ctx(), S, {
+          car: g.car,
+          tune: g.tune,
+          up: g.up,
+          rivals: 0,
+          lvl: o.lvl,
+          view: o.view,
+          line: o.line,
+          vs: g,
+          trial: { name: g.name || t('Приятел'), time: g.time, car: g.car, tune: g.tune, d: restore(g, S.P) },
+          best: () => 0,
+        }),
+      t('Срещу {0}', g.name || t('Приятел')),
+      [g.car, g.tune?.rim],
+    ))
+  )
+    return;
+  input.clear();
+  hud.open(play, touched && save.races < 3 ? t('Газта е вдясно, стрелките са вляво. Бъди по-бърз от прозрачната кола.') : '');
+  $('r-keys').replaceChildren(...(!touched && save.races <= 10 ? [legend(save.opt, el, false)] : []));
+  go('race');
+  last = performance.now();
+}
+// Екранът, който вижда приятелят, като отвори линка
+async function dared(q) {
+  const box = $('vs-in'),
+    no = () => home();
+  box.replaceChildren(el('p', 'vs-k', t('Зареждам предизвикателството')));
+  go('vs');
+  const n = go.n;
+  let g = null,
+    off = false;
+  try {
+    g = await fetchDuel(q);
+  } catch {
+    off = true;
+  }
+  if (n !== go.n) return;
+  if (!g) {
+    box.replaceChildren(
+      el('h2', '', t(off ? 'Няма връзка' : 'Този линк не е цял')),
+      el('p', 'sub', t(off ? 'Провери интернета и отвори линка пак.' : 'Помоли приятеля си да го прати отново.')),
+      Object.assign(el('div', 'trio'), {}),
+    );
+    box.lastChild.append(btn('go white', t('Към играта'), no));
+    return;
+  }
+  const s = stageOf(g.st);
+  if (carOf(g.car).two) await allCars();
+  if (n !== go.n) return;
+  plaza.show(g.car, g.tune);
+  plaza.face(0.75);
+  const a = el('div', 'trio'),
+    m = el('div', 'vs-m'),
+    f = el('div');
+  a.append(btn('go white', t('Приемам'), () => takeDare(g)), btn('bt', t('Не сега'), no));
+  f.append(el('b', '', clock(g.time, 2)), el('span', '', s.mode === 'laps' ? t('{0}, една обиколка', t(s.name)) : t(s.name)));
+  m.append(trackLine((paths[s.id] ||= makePath(s)), 150, 100), f);
+  box.replaceChildren(
+    el('h2', '', g.name ? t('{0} те предизвиква', g.name) : t('Приятел те предизвиква')),
+    m,
+    el('p', 'sub', t('Карате с една и съща кола: {0}. Гониш прозрачната кола на приятеля си.', t(carOf(g.car).name))),
+    a,
+  );
 }
 // Ranked срещу компютър: един съперник с моята скорост; pay: монетите за победа и загуба
 async function duel(o) {
@@ -1888,7 +2012,7 @@ $('p-again').onclick = () => {
   snd.tick();
   if (play?.learn) return lesson();
   const n = play?.slide ? Math.min(play.earned(), SLIDE_CAP - slideDay()) : play?.earned() || 0;
-  if (n < 1) return start();
+  if (n < 1) return redo();
   $('p-ask').firstChild.textContent = t('Ако направиш това, ще загубиш спечелените монети: {0}. Искаш ли да продължиш?', money(n));
   ask(true);
 };
@@ -1899,7 +2023,7 @@ $('p-no').onclick = () => {
 $('p-yes').onclick = () => {
   if (mode !== 'pause') return;
   snd.tick();
-  start();
+  redo();
 };
 const cut = () => {
   play.frozen = true;
@@ -1942,6 +2066,12 @@ $('c').addEventListener('webglcontextrestored', () => {
 });
 
 // --- резултат ---
+const svgDare = () => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.innerHTML = '<path d="M12 15V3.500M7.500 8L12 3.500 16.500 8M5 13v7.500h14V13"/>';
+  return s;
+};
 const paid = c => {
   const s = el('span', '', '+' + money(c));
   s.append(el('i', 'coin'));
@@ -1996,6 +2126,30 @@ function result() {
       f.append(d);
     }
     box.append(f);
+  } else if (r.trial && play.o.vs) {
+    // предизвикателство: чуждата кола не влиза в моите рекорди
+    const q = r.best,
+      g = play.o.vs,
+      win = q.time < g.time,
+      him = g.name || t('Приятел'),
+      f = el('div', 'facts');
+    r.dare = win ? 2 : 1;
+    if (win && had === undefined && save.vsDay !== dayOf()) {
+      save.vsDay = dayOf();
+      r.won = 0;
+      r.bonus = DARE_COINS;
+    }
+    box.append(el('h2', '', win ? t('По-бърз си!') : t('{0} остава пръв', him)));
+    box.classList.toggle('win', win);
+    box.append(el('p', 'sub', t(win ? 'С {0} сек по-бързо от {1}' : '{0} сек след {1}', dec(Math.abs(q.time - g.time).toFixed(2)), him)));
+    for (const [a, b] of [
+      [t('Твоето време'), clock(q.time, 2)],
+      [him, clock(g.time, 2)],
+    ])
+      f.append(row2(a, b));
+    box.append(f);
+    r.coins = 60 + (r.bonus || 0);
+    rec = r.bonus ? t('Първа победа за деня') : t('Най-много {0} км/ч', r.top);
   } else if (r.trial) {
     const q = r.best,
       g = play.o.trial,
@@ -2220,12 +2374,26 @@ function result() {
     );
   } else if (r.net || play.o.duel) {
     p.append(...friends.buttons());
+  } else if (play.o.vs) {
+    const g = play.o.vs;
+    p.append(
+      btn('go white', t('Още веднъж'), () => takeDare(g)),
+      btn('bt', t('Гараж'), () => garage('home')),
+      btn('bt', t('Начало'), () => home()),
+    );
   } else
     p.append(
       btn('go white', C && !C.end ? t('Напред') : t('Още веднъж'), () => start()),
       btn('bt', t('Гараж'), () => garage(C ? 'solo' : 'home')),
       btn('bt', C ? t('Трофеи') : t('Трасета'), () => solo()),
     );
+  // моето време като линк до приятел
+  const D2 = !r.learn && !r.traffic && !r.slide && dareOf(r);
+  if (D2) {
+    const b = btn('bt dare', r.dare === 2 ? t('Прати му твоето време') : t('Предизвикай приятел'), () => sendDare(D2, b));
+    b.prepend(svgDare());
+    box.append(b);
+  }
   box.append(w, p);
   purses();
   const up = duo && friends.rk.rose(); // нов ранг: първо анимацията, после резултатът
@@ -2354,7 +2522,7 @@ function draw(dt, now) {
     R.render(play.S.scene, c);
   } else {
     const rem = parseFloat(document.documentElement.style.fontSize),
-      where = mode === 'garage' ? -12.5 * rem : mode === 'home' ? W * 0.265 : mode === 'rank' ? W * 0.21 : 0;
+      where = mode === 'garage' ? -12.5 * rem : mode === 'home' ? W * 0.265 : mode === 'rank' ? W * 0.21 : mode === 'vs' ? W * -0.2 : 0;
     plaza.frame(dt, W, H, where, calm || (mode === 'garage' && gui.tab !== 'cars'), now, mode === 'garage' ? 'garage' : 'home'); // докато я нагласяш, колата стои на място
     if (mode === 'rank') rankUi.frame(dt, W, H, dpr);
   }
@@ -2440,7 +2608,16 @@ function loop(now) {
       .catch(() => {});
   }
   const q = new URLSearchParams(location.search),
+    dareQ = asked(),
     inv = q.get('s');
+  if (dareQ) {
+    q.delete('vs');
+    try {
+      history.replaceState(history.state, '', location.pathname + (String(q) && '?' + q));
+    } catch {
+      /* вградена страница */
+    }
+  }
   if (inv) {
     q.delete('s');
     try {
@@ -2450,6 +2627,7 @@ function loop(now) {
     }
   } // при презареждане да не търси старата стая
   if (inv) friends.invited(inv);
+  else if (dareQ) dared(dareQ);
   if (await cloudSave()) {
     tidy();
     snd.setMute(save.opt.mute);

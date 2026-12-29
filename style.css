@@ -461,6 +461,21 @@ textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: 
 #r-cop .cop-l.cop-r { background: radial-gradient(closest-side, rgba(255, 60, 60, .95), rgba(255, 30, 30, .4) 45%, transparent); }
 .fin #r-cop > p { opacity: 0; }
 
+/* „Предизвикай приятел“: екранът с предизвикателството и бутонът в резултата */
+[data-mode=vs] #vs { display: flex; }
+#vs { justify-content: flex-end; align-items: stretch; padding: 0; background: linear-gradient(90deg, transparent 38%, rgba(61, 12, 27, .72) 58%); }
+#vs > .back { position: absolute; left: calc(var(--sl) + 1rem); top: calc(var(--st) + .9rem); }
+#vs-in { width: 50%; padding: calc(var(--st) + 1.4rem) calc(var(--sr) + 1.6rem) calc(var(--sb) + 1.3rem) 1rem; display: flex; flex-direction: column; justify-content: center; gap: .9rem; }
+#vs-in h2 { font-size: 2.3rem; line-height: 1.05; overflow-wrap: anywhere; }
+#vs-in .vs-k { font: 700 1.5rem/1.2 var(--x); }
+#vs-in .sub { font-size: 1.12rem; line-height: 1.3; margin: 0; max-width: 27rem; }
+.vs-m { display: flex; align-items: center; gap: 1.3rem; } .vs-m svg { width: 9.5rem; height: 6.3rem; flex: none; fill: none; stroke: var(--marble); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+.vs-m b { display: block; font: 800 3.5rem/1 var(--d); color: #ffcf3f; font-variant-numeric: tabular-nums; } .vs-m span { font: 600 1.15rem/1.25 var(--x); }
+#vs-in .trio { margin-top: .4rem; } #vs-in .trio .bt { padding: 0 1.2rem; }
+#res .dare { flex: none; height: 2.7rem; display: flex; align-items: center; justify-content: center; gap: .55rem; background: rgba(243, 233, 234, .14); box-shadow: inset 0 0 0 .13rem rgba(243, 233, 234, .5); }
+#res.win .dare { background: rgba(38, 6, 15, .14); box-shadow: inset 0 0 0 .13rem rgba(38, 6, 15, .5); }
+.dare svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .dare span { font-size: 1.12rem; }
+
 /* езици */
 /* седем езика не се събират в една колона: списъкът излизаше над екрана */
 #h-langs { grid-template-columns: 1fr 1fr; }

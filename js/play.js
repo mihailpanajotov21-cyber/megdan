@@ -78,6 +78,7 @@ export class Play {
     this.dust = makeDust(S.scene, 1 - 0.58 * (S.L.night || 0));
     this.skid = makeSkid(S.scene);
     this.lapT = [];
+    this.lapS = []; // кога започва всяка обиколка
     this.lapAt = 0;
     this.fl = 9; // колко време е минало от присветването
 
@@ -350,6 +351,7 @@ export class Play {
             if (l > 0) this.lapT.push(q);
             if (l > 0) hud.lap(l, this.laps, q, Math.min(...this.lapT) === q && l > 1);
             this.lapAt = now;
+            this.lapS[Math.max(0, l)] = now;
             if (this.trial) this.lapped(l, now, q);
           }
           k.lap = l;
@@ -470,7 +472,7 @@ export class Play {
       this.label.material.map.dispose();
       this.label.material.dispose();
     }
-    this.label = tag((this.trial.name || tr('Твоят рекорд')) + ' ' + clock(this.trial.time, 2));
+    this.label = tag((this.trial.name || tr(this.o.vs ? 'Ти' : 'Твоят рекорд')) + ' ' + clock(this.trial.time, 2));
     this.S.scene.add(this.label);
   }
   // Нов рекорд: записва се веднага и от следващата обиколка гоня него

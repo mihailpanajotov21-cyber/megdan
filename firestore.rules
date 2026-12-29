@@ -6,6 +6,13 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == '1SjamXQtR3bDSLAAsHNe6aQN7p02';
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
+    // „Предизвикай приятел“: по номер чете всеки, пише само влязъл в акаунт, а записаното не се променя
+    match /duels/{id} {
+      allow get: if true;
+      allow create: if request.auth != null && id.matches('^[A-Z0-9]{7}$')
+        && request.resource.data.keys().hasOnly(['v'])
+        && request.resource.data.v is string && request.resource.data.v.size() < 4000;
+    }
     // всеки играч чете, пише и трие само своя запис
     match /players/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;

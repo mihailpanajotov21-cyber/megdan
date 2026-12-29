@@ -461,7 +461,7 @@ export class Hud {
           ? tr('Обиколка {0} от {1}', clamp((p.me.lap ?? 0) + 1, 1, p.laps), p.laps)
           : tr('Още {0} км', dec(Math.max(0, (p.goal - m.S) / 1000).toFixed(1))),
       );
-      this.set('l2', p.trial ? tr('Рекорд {0}', clock(p.trial.time, 2)) : clock(Math.max(0, p.t)));
+      this.set('l2', p.trial ? (p.o.vs ? `${p.o.vs.name || tr('Приятел')} ${clock(p.o.vs.time, 2)}` : tr('Рекорд {0}', clock(p.trial.time, 2))) : clock(Math.max(0, p.t)));
       if ((this.gapT = (this.gapT || 0) - dt) < 0) {
         // разликата с призрака, пет пъти в секунда
         this.gapT = 0.2;
