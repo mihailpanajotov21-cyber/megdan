@@ -1,7 +1,7 @@
 // Акаунт с имейл и парола през Firebase (без тяхната библиотека, само четири адреса). Включва се, когато в account.json има
 // { "apiKey": "...", "projectId": "..." }. Докато е празен, профилът стои само на телефона.
 // С "code": адресът на mail/codes.gs, вместо с парола се влиза с 6-цифрен код по имейл.
-import { save, sync } from './store.js';
+import { save, sync, first } from './store.js';
 import { lang } from './lang.js';
 
 const KEY = 'megdan2.acc',
@@ -12,11 +12,11 @@ let refresh = '',
   token = '',
   until = 0,
   timer = 0,
-  sent = 0;
+  sent = 0; // часът на последния запис, който е еднакъв тук и в акаунта
 
 const keep = () => {
   try {
-    if (acc.uid) localStorage.setItem(KEY, JSON.stringify({ uid: acc.uid, email: acc.email, refresh, coded: acc.coded }));
+    if (acc.uid) localStorage.setItem(KEY, JSON.stringify({ uid: acc.uid, email: acc.email, refresh, coded: acc.coded, sent }));
     else localStorage.removeItem(KEY);
   } catch {
     /* няма място */
@@ -89,6 +89,7 @@ export async function push(last) {
     });
     sent = t;
     acc.state = 'ok';
+    keep();
   } catch {
     acc.state = 'off'; // остава на телефона и се качва със следващата промяна
   }
@@ -123,7 +124,14 @@ export async function enter(mail, code, make) {
   mine(j);
   return j.fresh;
 }
-export const begin = watch; // след избора кой запис остава
+// След избора кой запис остава; t: часът му, ако е дошъл от акаунта
+export const begin = t => {
+  if (t) {
+    sent = t;
+    keep();
+  }
+  watch();
+};
 export const forgot = email => auth('sendOobCode', { requestType: 'PASSWORD_RESET', email });
 export function out() {
   clearTimeout(timer);
@@ -145,7 +153,8 @@ export async function erase(word) {
   await auth('delete', { idToken: token });
   out();
 }
-// При отваряне на играта: чете настройките и връща по-новия запис от акаунта, ако има такъв
+// При отваряне на играта: чете настройките и връща { t, save } от акаунта, ако там има по-нов запис. Тогава нищо не се качва, докато не извикат begin(t).
+// clash: сменени са и двата (карано е на два телефона, единия път без интернет), затова се пита кой да остане
 export async function wake() {
   try {
     const r = await fetch('account.json', { cache: 'no-store' }),
@@ -155,21 +164,27 @@ export async function wake() {
     /* няма връзка */
   }
   if (!acc.cfg) return null;
+  let newer = false;
   try {
     const k = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (!k?.uid || !k.refresh) return null;
     Object.assign(acc, { uid: k.uid, email: k.email, coded: !!k.coded });
     refresh = k.refresh;
-    const q = await pull();
-    if (q && q.t > (save.t || 0)) {
-      sent = q.t;
-      return q.save;
+    sent = k.sent || 0;
+    const was = first.t, // от отварянето: монетите за деня и пипнатото междувременно не правят стария запис по-нов
+      q = await pull();
+    if (q && q.t !== was) {
+      const clash = !!sent && was !== sent && q.t !== sent && save.races > 0;
+      if (clash || q.t > was) {
+        newer = true;
+        return { ...q, clash };
+      }
     }
     if (save.t && (!q || q.t < save.t)) push();
   } catch {
     /* кара се с това, което е на телефона */
   } finally {
-    if (acc.uid) watch();
+    if (acc.uid && !newer) watch();
   }
   return null;
 }

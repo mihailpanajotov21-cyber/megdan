@@ -23,7 +23,7 @@ export const skyUniforms = (L, sun, nTex) => ({
   cloudK: { value: L.cloud },
   night: { value: L.night || 0 },
   nTex: { value: nTex },
-  disc: { value: L.rain || L.night ? 0 : 1 },
+  disc: { value: L.rain || L.night > 0.01 ? 0 : 1 },
   belt: { value: L.belt || 0 },
   cA: V(L.ca || [0.62, 0.44, 0.52]),
   cB: V(L.cb || [1.9, 0.95, 0.62]),
@@ -50,6 +50,7 @@ export function terrainMat(nTex, L, id) {
     lw: C(L.low),
     st: { value: { koncheto: 0.8, kaliakra: 0.86, karierata: 0.9 }[id] || 0.74 },
     cut: { value: id === 'karierata' ? 1 : 0 },
+    alt: { value: new THREE.Vector4(L.snowY ?? 1e6, (L.snowY ?? 1e6) + 26, L.sandY ?? -1e6, (L.sandY ?? -1e6) + 1.4) }, // над тази височина е сняг, под тази е пясък
   };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
@@ -59,7 +60,7 @@ export function terrainMat(nTex, L, id) {
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying float vD; varying vec3 vW, vNw; uniform sampler2D nTex; uniform vec3 g1,g2,rk,tp,lw; uniform float st,cut;',
+        '#include <common>\nvarying float vD; varying vec3 vW, vNw; uniform sampler2D nTex; uniform vec3 g1,g2,rk,tp,lw; uniform float st,cut; uniform vec4 alt;',
       )
       .replace(
         '#include <color_fragment>',
@@ -71,6 +72,8 @@ export function terrainMat(nTex, L, id) {
         vec3 rc=mix(rk,lw,smoothstep(.4,.7,v1.r)*.5)*(.58+.62*v1.g);
         if(cut>.5){ float ly=vW.y/2.1; rc*=1.0-.38*smoothstep(.88,1.0,fract(ly+v1.g*.12))*(1.0-smoothstep(.08,.30,fwidth(ly))); }
         vec3 col=mix(rc,gr,smoothstep(st-.10,st+.08,sl));
+        col=mix(col,vec3(.80,.85,.92)*(.82+.2*a.r+.1*c2.a),smoothstep(alt.x,alt.y,vW.y+(b.r-.5)*46.0+(a.g-.5)*14.0)*smoothstep(.52,.74,sl+.08));
+        col=mix(vec3(.62,.50,.33)*(.78+.3*a.r+.14*c2.a),col,smoothstep(alt.z,alt.w,vW.y+(a.g-.5)*1.2));
         col=mix(vec3(.30,.27,.235)*(.6+.7*c2.a)*(rk*.6+.55),col,smoothstep(9.0,14.5,vD+(a.r-.5)*4.0));
         diffuseColor.rgb=col;`,
       );
@@ -85,7 +88,7 @@ export function roadMat(nTex, L, S) {
   const U = {
     nTex: { value: nTex },
     hw: { value: h },
-    wt: { value: cfg.wet },
+    wt: { value: L.wet ?? cfg.wet },
     shd: { value: L.shade || 0 },
     ngt: { value: L.night || 0 },
     gr: C(L.g2),
@@ -158,7 +161,7 @@ export function roadMat(nTex, L, S) {
 
 // Какво има в низкото: облаци, море, град, езеро, поле
 export function seaMat(U, L) {
-  const kd = { cloud: 0, sea: 1, city: 2, lake: 3, field: 4 }[L.sea];
+  const kd = { cloud: 0, sea: 1, city: 2, lake: 3, field: 4, plain: 5 }[L.sea];
   return new THREE.ShaderMaterial({
     uniforms: { ...U, tm: { value: 0 }, kd: { value: kd }, dp: V(L.deep || [0.02, 0.135, 0.125]), fogC: C(L.fog), gc: C(L.gc || '#1c1a1c') },
     vertexShader: 'varying vec3 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
@@ -185,6 +188,10 @@ export function seaMat(U, L) {
         float on=step(.72,r1)*smoothstep(.13,.0,length(f-vec2(fract(r1*17.0)-.5,fract(r1*31.0)-.5)*.6));
         c=gc*(.6+.6*texture2D(nTex,w*.004).r)+mix(vec3(1.7,.95,.42),vec3(.9,1.0,1.3),step(.93,r1))*on*1.2*exp(-d*.00025);
         fg=fogC*.9+horC*.10; dk=.00030;
+      } else if(kd>4.5){
+        // равно до хоризонта; повтаря се през 2000 м
+        float a=texture2D(nTex,w*.0015).r, b=texture2D(nTex,w*.021).g;
+        c=gc*(.55+.5*a+.35*b)*(sunC*.34+midC*.4); fg=fogC*.86+horC*.10; dk=.00042;
       } else {
         float a=texture2D(nTex,w*.0016).r, b=texture2D(nTex,w*.02).g; vec2 g=floor(w/vec2(210.0,130.0)); float r1=fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5453);
         c=gc*mix(vec3(.55,.68,.42),vec3(1.12,1.02,.86),r1)*(.62+.35*a+.3*b)*(sunC*.30+midC*.35); fg=fogC*.75+horC*.22; dk=.00032;
@@ -193,6 +200,31 @@ export function seaMat(U, L) {
       END +
       '}',
   });
+}
+
+// Далечните планини в други цветове: L.tint { meadow, forest, rock, snow, line: [откъде почва снегът, откъде е само сняг] };
+// ring.half: само от едната страна, от другата е морето
+export function paintRing(m, L) {
+  const c = L.tint,
+    v = a => `vec3(${a.map(x => x.toFixed(3)).join(',')})`;
+  let f = m.material.fragmentShader;
+  if (c)
+    f = f
+      .replace('vec3(.075,.085,.045)', v(c.meadow))
+      .replace('vec3(.020,.034,.026)', v(c.forest))
+      .replace('vec3(.40,.39,.41)', v(c.rock))
+      .replace('vec3(.80,.79,.82)', v(c.snow))
+      .replace('smoothstep(190.0,300.0,hh)', `smoothstep(${c.line[0].toFixed(1)},${c.line[1].toFixed(1)},hh)`);
+  m.material.fragmentShader = f;
+  if (L.ring.half) {
+    const p = m.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i),
+        k = Math.max(0, Math.min(1, (x / Math.hypot(x, p.getZ(i)) + 0.02) / 0.22));
+      p.setY(i, p.getY(i) * k - 60 * (1 - k));
+    }
+    m.geometry.computeVertexNormals();
+  }
 }
 
 // Рязан мрамор: редове от отрези по стените и блоковете

@@ -55,6 +55,7 @@ const fresh = () => ({
 });
 
 export const save = fresh(); // всичко, което се пази
+export const first = { t: 0 }; // часът на записа, с който е отворена играта
 export const admin = { on: false, rk: null }; // само до затваряне на играта
 
 // Книжката не се губи, като дойде запис от акаунта: за всяка кола остава по-голямото от двете, а удареният печат си остава ударен
@@ -86,6 +87,7 @@ export function load() {
   } catch {
     take(null);
   }
+  first.t = save.t || 0;
 }
 
 let cloud = null,
@@ -179,6 +181,7 @@ export function own(id, what) {
 // Подаръци: winners.json пази за всяка кола отпечатъците на имената на победителите, не самите имена
 export const plain = v => String(v).toLowerCase().replace(/[\s@]+/g, '');
 export async function gift(name) {
+  if (navigator.onLine === false) throw new Error('NET'); // иначе идва старото копие и победител може да чуе, че го няма
   const r = await fetch('winners.json', { cache: 'no-store' });
   if (!r.ok) throw new Error(r.status);
   const L = await r.json(),

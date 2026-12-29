@@ -391,7 +391,14 @@ export class GarageUI {
       save.up[this.id] = u;
       this.part = null;
     } else {
-      const L = this.bill();
+      const L = this.bill(),
+        b = tuneOf(this.id),
+        keep = k => (b[k] === undefined ? delete this.d[k] : (this.d[k] = b[k]));
+      // цвят на нещо, което в момента го няма, не се плаща, затова и не се записва
+      if (!this.d.str) keep('strC');
+      if (!((this.d.num ?? -1) >= 0)) keep('numC');
+      if (!this.d.stk) keep('stkC');
+      if (this.d.rimF) keep('rimC');
       if (!pay(L.reduce((s, x) => s + x.p, 0))) return fail();
       for (const x of L) if (x.k) own(this.id, x.k);
       save.tune[this.id] = { ...this.d };
