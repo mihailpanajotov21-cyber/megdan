@@ -166,7 +166,7 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}, look) {
             sd = dx * Math.cos(P.h[i]) - dz * Math.sin(P.h[i]);
           sw += w;
           sy += w * P.y[i];
-          sl += w * Math.max(-1, Math.min(1, sd / 14));
+          sl += w * Math.max(-1, Math.min(1, sd / (L.snow ? Math.max(14, Math.sqrt(d2) * 0.8) : 14))); // по снега склонът зад старта и финала преминава плавно от едната страна в другата
         }
       }
     return bi < 0 ? null : { d: Math.sqrt(bd), i: bi, y: sy / sw, l: sl / sw };

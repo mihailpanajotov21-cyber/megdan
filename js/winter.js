@@ -96,7 +96,7 @@ export function winter({ S, scene, inst, spot, yaw, R, q, wl, h, L, P, put, soli
   const heaps = [];
   for (let i = 2; i < N; i++)
     for (const sd of [-1, 1]) {
-      if (R() < 0.5) continue;
+      if (R() < 0.5 || from(i) < 70) continue; // там стои публиката
       const w = 1.5 + R() * 2.2;
       heaps.push({
         i,
