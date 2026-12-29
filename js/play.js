@@ -856,6 +856,17 @@ export class Play {
 
     const m = me.r;
     me.eng?.set(m.rpm, Math.max(m.thr, m.rev || 0), Math.abs(m.sp), m.slip + (m.spin > 0 ? 0.8 : 0), m.off && Math.abs(m.sp) > 2, 1, 0, m);
+    // пазач: на слаб телефон звукът на двигателите понякога спира насред карането; щом колата върви, а нищо не се чува, те се правят наново
+    if (me.eng && snd.on && !snd.hushed && !snd.mute && (snd.loud ?? 1) > 0.02 && snd.ctx.state === 'running' && Math.abs(m.sp) > 6) {
+      if ((this.deaf = snd.heard() < 1e-4 ? (this.deaf || 0) + dt : 0) > 1.2 && (this.mends = (this.mends || 0) + 1) <= 5) {
+        this.deaf = -2; // новите записи тръгват за миг
+        me.eng.stop();
+        for (const v of this.voices) v.e.stop();
+        this.voices = [];
+        snd.mend();
+        me.eng = snd.engine(me.id);
+      }
+    } else this.deaf = 0;
     // чуват се и двете най-близки чужди коли
     if ((this.voiceT = (this.voiceT || 0) - dt) < 0 && snd.on && !this.still) {
       this.voiceT = 0.5;
