@@ -96,6 +96,34 @@ export class Sound {
     this.power?.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
   }
 
+  // Чуват ли се двигателите в момента: силата на това, което излиза от тях
+  heard() {
+    if (!this.on) return 1;
+    if (!this.ear) {
+      this.ear = this.ctx.createAnalyser();
+      this.ear.fftSize = 512;
+      this.earBuf = new Float32Array(512);
+      this.power.connect(this.ear);
+    }
+    this.ear.getFloatTimeDomainData(this.earBuf);
+    let s = 0;
+    for (const v of this.earBuf) s += v * v;
+    return Math.sqrt(s / 512);
+  }
+  // Нови възли за двигателите и ехото, ако старите са замлъкнали
+  mend() {
+    const c = this.ctx;
+    this.power.disconnect();
+    this.bus.disconnect();
+    this.air = this.ear = null;
+    this.bus = c.createGain();
+    this.bus.gain.value = this.hushed ? 0 : 1;
+    this.bus.connect(this.master);
+    this.power = c.createGain();
+    this.power.gain.value = this.loud ?? 1;
+    this.power.connect(this.bus);
+  }
+
   hush(v) {
     this.hushed = v;
     this.bus?.gain.setTargetAtTime(v ? 0 : 1, this.ctx.currentTime, 0.03);
