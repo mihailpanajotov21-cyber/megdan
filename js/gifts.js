@@ -1,10 +1,11 @@
-// Подарък всеки ден: Grandpa Pencho идва с Tin Can и оставя нещо в багажника. Натискаш капака, той заяжда, изскача и вътре има монети.
+// Подарък всеки ден: Grandpa Pencho идва с Tin Can, слиза и сочи багажника. Натискаш капака, той заяжда, изскача и вътре има монети.
 // Един на ден, безплатен и еднакъв за всички: смята се от номера на деня, затова презареждането не го сменя
 import * as THREE from 'three';
 import { makeCar } from './cars.js';
 import { shade } from './fx.js';
 import { dayNo } from './goals.js';
 import { t } from './lang.js';
+import { pencho } from './pencho.js';
 import { save, store, money } from './store.js';
 
 // ---------------------------------------------------------------- какво има вътре
@@ -67,12 +68,14 @@ function cut(mesh, isLid) {
 
 class Trunk {
   constructor(fleet, coins) {
-    const K = (this.car = makeCar(fleet, 'tenekiata', { suit: '#3f5b46', helmet: '#d9c7a0' })), // Grandpa Pencho е зад волана
+    const K = (this.car = makeCar(fleet, 'tenekiata', { driver: false })),
       own = (this.own = []),
       keep = q => (own.push(q), q);
     this.root = new THREE.Group();
     this.root.rotation.y = 2.52; // задницата е към слънцето, планината е отзад
     this.root.add(K.root);
+    this.man = pencho(); // Grandpa Pencho е зад волана
+    K.root.add(this.man.g);
     const dark = shade(fleet, K, 'tenekiata', 0).children[0]; // сянката под колата
     own.push(dark.geometry, dark.material);
     const [shell, ...rest] = K.body.children.filter(m => m.isMesh),
@@ -199,7 +202,36 @@ class Trunk {
     this.coins.instanceMatrix.needsUpdate = true;
     return rings;
   }
+  // Дядото: k от 0 (зад волана) до 1 (стои до колата), по средата е скокът; s: какво прави
+  old(now, k, s = {}) {
+    const g = this.man.g,
+      up = Math.sin(k * Math.PI);
+    // в колата е едър като в клиповете, а прав е малко по-дребен, за да се събира до нея
+    g.scale.setScalar(1.4 - 0.3 * k);
+    g.position.set(1.27 * k, 1 + (this.man.foot * 1.1 - 1) * k + 0.75 * up + (s.lift ?? 0), -0.2 - 0.62 * k);
+    g.rotation.y = 3.34 * ease(0.1, 0.9, k);
+    // ръцете: point сочи към капака, wave маха, joy и двете са горе
+    const point = s.point ?? 0,
+      wave = s.wave ?? 0,
+      joy = Math.max(s.joy ?? 0, up),
+      w = Math.sin(now * 9),
+      mix = (a, b, q) => a.map((x, i) => x + (b[i] - x) * q),
+      R = mix(mix([0.2, -0.45, 0.07], [0.36, -0.13, 0.18], point), [0.26, 0.02 + 0.03 * w, 0.06], joy),
+      L = mix(mix([-0.2, -0.45, 0.07], [-0.27 + 0.02 * w, 0.02, 0.1], wave), [-0.26, 0.02 - 0.03 * w, 0.06], joy);
+    this.man.pose(now, {
+      ...s,
+      stand: k > 0.12,
+      hands:
+        k > 0.05
+          ? [
+              [R, [0.8, -0.5, -0.5], point > 0.5 && joy < 0.4 ? [0.25, 1.05, 0] : [-1.45 * joy, 0, -0.35 * joy], joy > 0.4 || point > 0.5 ? 'open' : 'fist'],
+              [L, [-0.8, -0.5, -0.5], [-1.45 * Math.max(wave, joy), 0, 0.3 * joy + 0.5 * w * wave], Math.max(wave, joy) > 0.4 ? 'open' : 'fist'],
+            ]
+          : null,
+    });
+  }
   dispose() {
+    this.man.dispose();
     this.car.dispose();
     this.coins.dispose();
     for (const q of this.own) q.dispose();
@@ -282,7 +314,7 @@ export function giftScreen({ $, el, btn, snd, go, home, purses, calm, plaza }) {
     at = 0;
     if (waits) {
       part = calm ? 'wait' : 'come';
-      tell(t('Grandpa Pencho мина и ти остави нещо в багажника. Натисни капака.'));
+      tell(t('Grandpa Pencho ти носи нещо. Натисни капака.'));
       if (!calm) {
         snd.rev('tenekiata');
         snd.sweep(1500, 700, 5, 0.9, 0.1);
@@ -425,6 +457,52 @@ export function giftScreen({ $, el, btn, snd, go, home, purses, calm, plaza }) {
     });
   }
 
+  // Какво прави дядото във всяка част. Мига на 3 секунди
+  let now = 0;
+  function gramps() {
+    const blink = now % 3.1 < 0.11 ? 1 : 0,
+      smile = { lid: Math.max(0.16, blink), low: 0.3, mouth: { w: 0.52, o: 0.12, s: 0.9, k: 0.2 }, brow: [0.3, 0.05] };
+    if (part === 'come') {
+      const k = Math.min(1, at / 1.3);
+      return T.old(now, 0, { steer: -0.7 * (1 - ease(0.6, 1, k)), wind: 0.9 * (1 - k), face: { lid: 0.12, mouth: { w: 0.5, o: 0.2, s: 0.7, k: 0.3 }, brow: [0.15, -0.1] } });
+    }
+    if (part === 'wait') {
+      // скача от колата, маха, после сочи капака
+      const k = calm ? 1 : Math.min(1, Math.max(0, (at - 0.12) / 0.5)),
+        m = at % 5.6,
+        wave = ease(0.7, 0.9, m) * (1 - ease(2.3, 2.6, m)),
+        point = ease(2.5, 2.8, m) * (1 - ease(4.9, 5.2, m));
+      return T.old(now, k, {
+        wave,
+        point,
+        yaw: 0.75 * point * (1 - 0.8 * ease(3.5, 3.7, m)),
+        nod: 0.2 * point,
+        tilt: 0.08 * Math.sin(now * 2.2),
+        lift: k === 1 ? 0.012 * Math.abs(Math.sin(now * 4.4)) : 0,
+        face: { ...smile, wide: 1 - k, brow: [0.3 + 0.4 * point, 0.05], mouth: { ...smile.mouth, o: 0.12 + 0.35 * wave * Math.abs(Math.sin(now * 8)) } },
+      });
+    }
+    if (part === 'open') {
+      const a = at - BANG;
+      if (a < 0) {
+        // при всеки удар свива очи
+        const hit = Math.max(ease(0, 0.06, at) * (1 - ease(0.14, 0.24, at)), ease(0.3, 0.38, at) * (1 - ease(0.5, 0.62, at)), ease(0.86, 0.94, at));
+        return T.old(now, 1, { yaw: 0.8, nod: 0.22 - 0.1 * hit, lean: -0.05 * hit, face: { lid: 0.1 + 0.75 * hit, low: 0.1 + 0.5 * hit, mouth: { w: 0.42, o: 0.05, s: 0.2 - 0.6 * hit, k: 0 }, brow: [0.3 - 0.4 * hit, 0.1] } });
+      }
+      const q = ease(0.5, 0.9, a); // уплахата става смях
+      return T.old(now, 1, {
+        lift: Math.sin(Math.min(1, a * 3.2) * Math.PI) * 0.14 + 0.03 * q * Math.abs(Math.sin(now * 7)),
+        joy: ease(0, 0.12, a) * (1 - ease(2.6, 3, a)),
+        yaw: 0.6 * (1 - q),
+        tilt: 0.1 * q * Math.sin(now * 5),
+        face: { lid: 0.3 * q, low: 0.1 + 0.4 * q, wide: 1 - q, mouth: { w: 0.55, o: (1 - q) * 0.8 + q * (0.35 + 0.3 * Math.abs(Math.sin(now * 11))), s: -0.2 + 1.2 * q, k: 0 }, brow: [1 - 0.6 * q, 0.15] },
+      });
+    }
+    // взет е: усмихва се и от време на време маха
+    const m = now % 6;
+    T.old(now, 1, { wave: ease(0, 0.3, m) * (1 - ease(1.8, 2.1, m)), tilt: 0.06 * Math.sin(now * 1.7), face: smile });
+  }
+
   // Вика се от цикъла на играта, докато екранът е отворен
   function frame(dt, W, H) {
     const P = plaza();
@@ -465,12 +543,14 @@ export function giftScreen({ $, el, btn, snd, go, home, purses, calm, plaza }) {
       const a = at - BANG;
       T.arm.rotation.z = Math.sin(a * 2.2) * 0.02;
     }
+    now += dt;
+    gramps();
     if (T.bits.length && T.fly(Math.min(dt, 0.034)) > 3 && Math.random() < 0.3) snd.beep(2400 + Math.random() * 900, 0.05, 0.018, 'triangle');
 
     // камерата: докато идва, е по-далече; преди отварянето се доближава
     const near = part === 'come' ? 0 : part === 'wait' ? ease(0, 0.9, at) : 1,
       as = W / H,
-      d = 4.9 - near * 1.45,
+      d = (4.9 - near * 1.45) * Math.max(1, 2.16 / as), // на по-тесен екран е по-далече, за да се вижда и дядото
       p = new THREE.Vector3(0.62, 0.98 - near * 0.06, -1.35 - d),
       q = new THREE.Vector3(0.02, 0.52 + 0.1 * (1 - near), -1.1);
     T.root.updateMatrixWorld(true);
@@ -478,7 +558,7 @@ export function giftScreen({ $, el, btn, snd, go, home, purses, calm, plaza }) {
     cam.aspect = as;
     cam.position.copy(T.root.localToWorld(p));
     cam.lookAt(T.root.localToWorld(q));
-    cam.setViewOffset(W, H, W * 0.17, H * -0.04, W, H);
+    cam.setViewOffset(W, H, W * (0.17 - 0.045 * near), H * -0.04, W, H); // вляво до колата стои дядото
     cam.updateProjectionMatrix();
     const was = P.car?.root.visible;
     if (P.car) P.car.root.visible = false;

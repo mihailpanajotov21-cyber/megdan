@@ -771,7 +771,7 @@ export const ES = {
   'Подарък': 'Regalo',
   'Подарък: чака те': 'Regalo: te espera',
   'Отвори багажника': 'Abre el maletero',
-  'Grandpa Pencho мина и ти остави нещо в багажника. Натисни капака.': 'Grandpa Pencho ha pasado y te ha dejado algo en el maletero. Toca la tapa.',
+  'Grandpa Pencho ти носи нещо. Натисни капака.': 'Grandpa Pencho te ha traído algo. Toca la tapa.',
   'Днешният подарък вече е взет. Grandpa Pencho минава пак утре.': 'Ya tienes el regalo de hoy. Grandpa Pencho vuelve a pasar mañana.',
   'Добре': 'Vale',
   'Благодаря!': '¡Gracias!',

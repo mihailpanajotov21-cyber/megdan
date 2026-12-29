@@ -90,6 +90,7 @@ const FILES = {
   "js/goals.js": "345e0a84b3e697d78841ade4bbb144f3f559a620",
   "js/hud.js": "0fb2f17a9a7f84fa981dc706465885275ed6e26d",
   "js/jet.js": "0f892f86257ddf3fd52feb24511c68dd14b35de6",
+  "js/pencho.js": "0000000000000000000000000000000000000000",
   "js/input.js": "c51f22e53c43ae7abd069a5d97de2b499225da17",
   "js/ru.js": "b804a51efb81540646ef013cb9caf31367623174",
   "js/tr.js": "baa440c94b0f34b0b492f12d11211e9ba7030295",

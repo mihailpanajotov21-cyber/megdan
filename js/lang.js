@@ -808,7 +808,7 @@ const EN = {
   'Подарък': 'Gift',
   'Подарък: чака те': 'Gift: waiting for you',
   'Отвори багажника': 'Open the boot',
-  'Grandpa Pencho мина и ти остави нещо в багажника. Натисни капака.': 'Grandpa Pencho dropped by and left you something in the boot. Tap the lid.',
+  'Grandpa Pencho ти носи нещо. Натисни капака.': 'Grandpa Pencho brought you something. Tap the lid.',
   'Днешният подарък вече е взет. Grandpa Pencho минава пак утре.': 'You already took today’s gift. Grandpa Pencho comes by again tomorrow.',
   'Добре': 'OK',
   'Благодаря!': 'Thanks!',

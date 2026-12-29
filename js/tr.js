@@ -771,7 +771,7 @@ export const TR = {
   'Подарък': 'Hediye',
   'Подарък: чака те': 'Hediye: seni bekliyor',
   'Отвори багажника': 'Bagajı aç',
-  'Grandpa Pencho мина и ти остави нещо в багажника. Натисни капака.': 'Grandpa Pencho uğradı ve bagajda sana bir şey bıraktı. Kapağa dokun.',
+  'Grandpa Pencho ти носи нещо. Натисни капака.': 'Grandpa Pencho sana bir şey getirdi. Kapağa dokun.',
   'Днешният подарък вече е взет. Grandpa Pencho минава пак утре.': 'Bugünkü hediyeyi aldın bile. Grandpa Pencho yarın yine uğrar.',
   'Добре': 'Tamam',
   'Благодаря!': 'Teşekkürler!',
