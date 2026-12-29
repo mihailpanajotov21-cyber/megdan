@@ -180,7 +180,7 @@ export function winter({ S, scene, inst, spot, yaw, R, q, wl, h, L, P, put, soli
     gab.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     gab.computeVertexNormals();
     const body = merge([
-      [box(W + 0.3, 2.6, D + 0.3), '#8d8a88', [0, -0.3, 0]],
+      [box(W + 0.3, 7, D + 0.3), '#8d8a88', [0, -2.5, 0]],
       [box(W, H - 1, D), c1, [0, 1 + (H - 1) / 2, 0]],
       [gab, c2],
       ...[0, 1, 2, 3, 4, 5].map(i => [box(W + 0.12, 0.05, D + 0.12), '#3a2415', [0, 1.1 + (i * (H - 1.1)) / 5.4, 0]]),
