@@ -307,9 +307,7 @@ addEventListener(
 ); // и след като някой излезе от цял екран
 
 // --- начало ---
-function home(from) {
-  // from: от коя предавка се връща, топката минава обратно до „Главно меню“
-  from = GEARS[from] ? from : 0;
+function home() {
   end();
   friends.hangUp();
   if (newer) return reload();
@@ -322,7 +320,7 @@ function home(from) {
   if (rk >= 0) me.prepend(badge(rk, 1.7, RANKS[rk].id));
   $('h-first').hidden = !!save.learn; // показва се само докато някой не го мине или пропусне
   $('h-soon').hidden = true;
-  from ? roll(from, REST) : knob(REST);
+  knob(REST);
   // първото влизане за деня: поредицата, монетите и баджът, ако е спечелен
   const v = save.races > 0 && visit();
   if (v) medalUi.show([...(v.medal ? [v.medal] : []), { day: 1, ...v }]);
@@ -469,7 +467,7 @@ for (const b of document.querySelectorAll('.back'))
     else if (mode === 'admin') settings();
     else if (mode === 'badges') openProfile();
     else if (mode === 'settings' && play) go('pause');
-    else home({ garage: 3, settings: 2, solo: 5, duo: 6, rank: 4 }[mode]);
+    else home();
   };
 $('b-ok').onclick = () => {
   snd.tick();
