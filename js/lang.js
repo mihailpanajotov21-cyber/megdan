@@ -273,6 +273,9 @@ const EN = {
   'Отключи цветния пушек': 'You unlocked coloured smoke',
   'Отключи златната табелка': 'You unlocked the gold name plate',
   'Награди: боя на 7 дни, джанти на 30, цветен пушек на 120, златна табелка на 365.': 'Rewards: paint at 7 days, rims at 30, coloured smoke at 120, a gold name plate at 365.',
+  'Срещу изтребителя': 'Race the Jet',
+  'Една миля само право. Кой ще е пръв?': 'One mile, dead straight. Who gets there first?',
+  'Изтребителят': 'Fighter Jet',
   // мисии, задача за деня, трофеи
   Мисии: 'Missions',
   '{0} от {1}': '{0} of {1}',

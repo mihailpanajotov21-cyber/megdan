@@ -11,7 +11,7 @@ import { badge } from './badge.js';
 import { RANKS, rankOf, coinsFor, LOSS } from '../server/rank.js';
 import { t } from './lang.js';
 
-export const DUO = STAGES.filter(s => s.mode === 'laps' || s.mode === 'race');
+export const DUO = STAGES.filter(s => (s.mode === 'laps' || s.mode === 'race') && !s.jet);
 export const SEATS = 5;
 const VER = 11; // версия на уговорката между телефоните: с различна не могат да се карат заедно
 const NONET = 'Няма връзка със сървъра. Провери интернета и пробвай пак.';

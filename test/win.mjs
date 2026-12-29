@@ -5,7 +5,7 @@ import { rivalsFor, carOf } from '../js/cars.js';
 const ov=JSON.parse(process.argv[2]||'{}'),lvl=+process.argv[3],K=+process.argv[4]||4,[a0,a1]=(process.argv[5]||'1.5,1.65').split(',').map(Number),cs=process.argv[6]?.split(',')||CARS.filter(c=>!c.secret).map(c=>c.id);
 Object.assign(LEVELS[lvl],ov);
 LEVELS[9]={...LEVELS[2],corner:.97,top:0,hold:1,wait:0,push:0,wob:.25,boost:.25,gain:.2};
-const all=STAGES.filter(s=>s.mode==='laps'||s.mode==='race');let W=0,N=0,PL=0,BP=0;const D=[],Q=[...Array(12)].map(()=>[]),row=[];
+const all=STAGES.filter(s=>(s.mode==='laps'||s.mode==='race')&&!s.jet);let W=0,N=0,PL=0,BP=0;const D=[],Q=[...Array(12)].map(()=>[]),row=[];
 for(const c of all){let w=0,n=0,pl=0;for(let k=0;k<K;k++){const S=stage(c),P=S.P,id=cs[(k*7+all.indexOf(c)*3)%cs.length],own=carOf(id),ids=rivalsFor(id,7),line=P.line*4,goal=P.closed?line+c.laps*P.len:P.end*4,m=[...ids,own].map((q,i)=>new R.Racer(q,dims[q.id],S,i)),me=m[7],sk=a0+(a1-a0)*Math.random();
  m[6].boss=true;me.man=true;for(const q of S.things){q.got=0;q.lap=undefined;q.hit=0}
  const tm=m.map(()=>[0]);let t=0,i=0;while(t<400&&m.some(q=>!q.done)){if(i++%4===0)for(const q of m)if(!q.done){if(q===me){LEVELS[9].hold=sk;drive(me,m,9,R.DT*4,null);me.skill=sk;me.gain=.2}else drive(q,m,lvl,R.DT*4,me)}

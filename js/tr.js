@@ -795,4 +795,7 @@ export const TR = {
   'Победи': 'Galibiyetler',
   'Най-добро между колите': 'Trafikte en iyi',
   'Най-добро плъзгане': 'En iyi drift',
+  'Срещу изтребителя': 'Jete karşı',
+  'Една миля само право. Кой ще е пръв?': 'Bir mil dümdüz. Kim önce varır?',
+  'Изтребителят': 'Savaş jeti',
 };

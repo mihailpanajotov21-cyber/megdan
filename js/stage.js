@@ -35,7 +35,7 @@ export const canvasTex = (w, h, f) => {
 export async function buildStage(renderer, id, q = 1, onStep = () => {}, look) {
   const cfg = STAGES.find(s => s.id === id),
     view = cfg.loop ? viewOf(look) : null,
-    land = view && view !== 'zalez' ? view : id, // чии небе, светлина и терен
+    land = view && view !== 'zalez' ? view : cfg.look || id, // чии небе, светлина и терен
     L = LOOK[land],
     P = makePath(cfg),
     R = rng(cfg.seed + 5),
@@ -398,7 +398,7 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}, look) {
     for (const sd of [-1, 1]) {
       const bar =
         cfg.bar ||
-        { okolovrastno: 'conc', karierata: 'conc', letishte: 'conc', koncheto: 'rope' }[id] ||
+        { okolovrastno: 'conc', karierata: 'conc', letishte: 'conc', koncheto: 'rope' }[cfg.look || id] ||
         (cfg.mode === 'traffic' && sd > 0 ? 'conc' : 'steel');
       if (bar === 'rope') {
         for (const y of [0.55, 0.95])
@@ -587,7 +587,7 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}, look) {
     }
     return l.sort((p, r) => p.i - r.i);
   };
-  dress({ S, U, scene, key, inst, spot, yaw, R, q, wl, h, L, P, id, cfg, floorY, near });
+  dress({ S, U, scene, key, inst, spot, yaw, R, q, wl, h, L, P, id: cfg.look || id, cfg, floorY, near });
   onStep(0.9);
   await breathe();
 

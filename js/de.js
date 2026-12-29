@@ -795,4 +795,7 @@ export const DE = {
   'Победи': 'Siege',
   'Най-добро между колите': 'Beste Fahrt im Verkehr',
   'Най-добро плъзгане': 'Bester Drift',
+  'Срещу изтребителя': 'Gegen den Jet',
+  'Една миля само право. Кой ще е пръв?': 'Eine Meile nur geradeaus. Wer ist zuerst da?',
+  'Изтребителят': 'Der Jet',
 };

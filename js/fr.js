@@ -796,4 +796,7 @@ export const FR = {
   'Победи': 'Victoires',
   'Най-добро между колите': 'Meilleur trajet dans le trafic',
   'Най-добро плъзгане': 'Meilleur drift',
+  'Срещу изтребителя': 'Contre le jet',
+  'Една миля само право. Кой ще е пръв?': 'Un mile tout droit. Qui arrivera le premier ?',
+  'Изтребителят': 'Avion de chasse',
 };

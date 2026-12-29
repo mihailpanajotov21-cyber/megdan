@@ -15,7 +15,7 @@ const FAST = [200, 250, 300, 350, 400, 450, 500]; // при тези скоро�
 const DAYS = [1, 7, 30, 120, 365]; // после на всяка година
 const PAY = n => 100 * Math.min(5, n); // монети за деня: 100, 200, 300, 400 и нататък по 500
 const ROADS = { magistralata: 'r1', nasreshto: 'r2' };
-const RUNS = STAGES.filter(s => s.mode === 'laps' || s.mode === 'race');
+const RUNS = STAGES.filter(s => (s.mode === 'laps' || s.mode === 'race') && !s.jet);
 
 export const lastDay = n => (n >= 365 ? Math.floor(n / 365) * 365 : DAYS.filter(d => d <= n).pop() || 0); // последният спечелен бадж от поредицата
 export const nextBadge = n => (n >= 365 ? (Math.floor(n / 365) + 1) * 365 : DAYS.find(d => d > n));
