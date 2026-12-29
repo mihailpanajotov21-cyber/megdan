@@ -1,6 +1,6 @@
 // Екранът „Профил“: име, имейл и, ако е включен, акаунт
 import { t } from './lang.js';
-import { save, store, adopt } from './store.js';
+import { save, store, adopt, joinBook } from './store.js';
 import { tidyName, tidyMail, likelyMail } from './tidy.js';
 import { acc, signUp, signIn, forgot, leave, erase, pull, push, begin, ask, enter, why } from './account.js';
 
@@ -124,6 +124,7 @@ export function profile({ $, el, btn, row, snd, go, money, fresh, badges, cups }
       });
       b.onclick = run(b, async () => {
         clash = null;
+        save.book = joinBook(save.book, q.save?.book); // километрите и печатите от акаунта не се губят
         store();
         begin();
         await push();
