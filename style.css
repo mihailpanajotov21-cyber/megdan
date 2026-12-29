@@ -463,6 +463,6 @@ textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: 
 /* отворените мисии в началото на Traffic: „Давай!“ излизаше върху тях */
 .road:has(#r-jobs.open) #r-big { top: 36%; }
 /* „Как се печели“ в Плъзгане на тесен екран: дългият ред минаваше на втори и лягаше върху долния */
-.tight #s-tracks .jobs:not(:has(.bigs)) .job > span { font-size: .96rem; line-height: 1; }
+.tight #s-tracks .jobs:not(:has(.bigs)) .job > span { font-size: .96rem; line-height: 1; } .tight .bigs { gap: .12rem; } .tight .bigs b { font-size: .86rem; } .tight .bigp #r-big { right: 8%; font-size: 4.4rem; } .tight #r-jobs { max-width: 49%; } .tight #r-jobs > b { font-size: 1.02rem; padding: 0 .8rem; }
 /* защо точките са двойни: излизаше под лентата с мисията, затова е на втория ред, точно под знака */
 .road #r-of { position: relative; } .road #r-of::after { position: absolute; left: 0; top: calc(100% + .15rem); margin: 0; white-space: nowrap; }
