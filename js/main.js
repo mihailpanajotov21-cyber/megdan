@@ -45,6 +45,7 @@ import { shown, trial, ranks } from './ranked.js';
 import { badge } from './badge.js';
 import { rankScreen } from './rise.js';
 import { keyTip, keyTable, legend } from './keys.js';
+import { rulesScreen } from './rules.js';
 import { medalScreen, won, visit, count } from './medals.js';
 import { note, sync, board } from './times.js';
 import { RANKS } from '../server/rank.js';
@@ -186,7 +187,7 @@ addEventListener('resize', () => {
   if (calmModes.includes(mode) && play) draw(0, performance.now());
 });
 
-const calmModes = ['pause', 'settings', 'pads']; // състезанието стои зад тях
+const calmModes = ['pause', 'settings', 'pads', 'rules']; // състезанието стои зад тях
 function go(m) {
   mode = m;
   go.n = (go.n || 0) + 1; // който чака нещо от мрежата, вижда дали екранът междувременно е сменен
@@ -821,6 +822,7 @@ function solo(keep) {
   solo.buy = !!buy;
   $('s-riv').hidden = $('s-lvl').hidden = !race || !!buy; // заключено трасе: на реда остава място за цената
   $('s-time').hidden = o.mode !== 'drift';
+  $('s-rules').hidden = o.mode !== 'traffic';
   $('s-time')
     .querySelector('.seg')
     .replaceChildren(
@@ -897,11 +899,23 @@ $('s-go').onclick = () => {
   full();
   const free = o.mode === 'cup' || opened(id);
   if (free === solo.buy) return solo(true); // денят се е сменил, докато гледам: бутонът прави само това, което пише на него
-  if (free) return start();
+  if (free) {
+    if (o.mode !== 'traffic' || save.rul) return start();
+    // първото каране в Traffic: първо правилата
+    return rulesUi.open(t('Карай'), () => {
+      save.rul = 1;
+      store();
+      start();
+    }, () => solo(true));
+  }
   if (buyTrack(id)) {
     snd.coins();
     solo(true);
   }
+};
+$('s-rules').onclick = () => {
+  snd.tick();
+  rulesUi.open(t('Разбрах'), () => solo(true));
 };
 $('w-no').onclick = () => {
   snd.tick();
@@ -1091,7 +1105,7 @@ function settings() {
   // изгледът се помни отделно за Traffic, където се вижда най-много от небето
   for (const [k, name, sub] of [
     ['view', t('Изглед'), t('По време на каране се сменя и с бутона до паузата.')],
-    ['viewT', t('Изглед в Traffic'), ''],
+    ['viewT', t('Изглед в „Между колите“'), ''],
   ])
     rows.push(
       row(
@@ -1554,6 +1568,7 @@ const friends = online({
   },
 });
 
+const rulesUi = rulesScreen({ $, el, snd, go: m => go(m) });
 const medalUi = medalScreen({ $, el, btn, snd, calm, go: m => go(m), buzz: ms => ctx().buzz(ms), board, inn: () => !!acc.uid, login: () => openProfile() });
 const rankUi = rankScreen({ $, el, btn, snd, calm, go: m => go(m), buzz: ms => ctx().buzz(ms), plaza: () => plaza });
 
@@ -1776,7 +1791,8 @@ function pause() {
   $('p-jobs').replaceChildren(...(play?.traffic ? [jobList(play.watch)] : touched ? [] : [legend(save.opt, el)]));
   $('p-home').hidden = !play?.net && !ends();
   $('p-home').firstChild.textContent = play?.net ? t('Излез') : play?.slide && !play.slide.of ? t('Край|бутон') : t('Приключи');
-  $('p-menu').classList.toggle('wide', $('p-again').hidden !== $('p-home').hidden); // сам на реда е широк
+  $('p-rules').hidden = !play?.traffic;
+  $('p-menu').classList.toggle('wide', [$('p-rules'), $('p-again'), $('p-home')].filter(b => !b.hidden).length % 2 === 1); // сам на реда е широк
   store();
   $('p-on').focus({ preventScroll: true });
 }
@@ -1848,13 +1864,17 @@ $('p-home').onclick = () => {
   if (play?.net) friends.open();
   else cut();
 };
+$('p-rules').onclick = () => {
+  snd.tick();
+  rulesUi.open(t('Разбрах'), () => go('pause'));
+};
 $('p-menu').onclick = () => {
   if (mode !== 'pause') return;
   snd.tick();
   if (!play?.net && ends()) cut();
   home();
 }; // спечеленото дотук се записва
-for (const id of ['p-on', 'p-set', 'p-again', 'p-home', 'p-menu', 'p-no', 'p-yes'])
+for (const id of ['p-on', 'p-set', 'p-rules', 'p-again', 'p-home', 'p-menu', 'p-no', 'p-yes'])
   $(id).addEventListener('pointerup', () => {
     if (input.ptr.size) $(id).onclick();
   }); // с палец върху газта няма click

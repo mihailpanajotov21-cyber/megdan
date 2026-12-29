@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="version" content="29.12.2026, 03:30" data-at="2026-12-29T01:30:00Z">
+<meta name="version" content="29.12.2026, 03:47" data-at="2026-12-29T01:47:00Z">
 <meta name="theme-color" content="#3d0c1b">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
@@ -62,6 +62,7 @@
       <div class="fld" id="s-lvl"><span>Трудност</span><div class="seg"></div></div>
       <div class="fld" id="s-time"><span>Колко време</span><div class="seg"></div></div>
       <div class="fld" id="s-car"><span>Кола</span><button class="bt"><span></span></button></div>
+      <button class="bt" id="s-rules" hidden><span>Правила</span></button>
       <button class="bt" id="s-new" hidden><span>Започни отначало</span></button>
       <button class="go red" id="s-go"><span>Карай</span><small></small></button>
     </footer>
@@ -82,6 +83,11 @@
     <div class="rows" id="set-rows"></div>
   </section>
 
+  <section id="rules" class="sheet">
+    <header><button class="back" aria-label="Назад"></button><h2>Правила в „Между колите“</h2></header>
+    <div id="ru-box"></div>
+    <footer><p>На „Насрещно“ в лявата половина точките за пътя са двойни, а монетите са двойни навсякъде.</p><button class="go red" id="ru-go"><span>Карай</span></button></footer>
+  </section>
   <section id="pads"><div><p>Размер на бутоните</p><div class="step"><button id="b-less" aria-label="По-малки">−</button><b id="b-val"></b><button id="b-more" aria-label="По-големи">+</button></div><button class="go white" id="b-ok"><span>Готово</span></button></div></section>
 
   <section id="profile" class="sheet">
@@ -148,6 +154,7 @@
   <section id="pause" role="dialog" aria-label="Пауза"><div><h2>Пауза</h2><p id="p-n"></p>
     <button class="go white" id="p-on"><span>Продължи</span></button>
     <button class="bt" id="p-set"><span>Настройки</span></button>
+    <button class="bt" id="p-rules" hidden><span>Правила</span></button>
     <button class="bt" id="p-again"><span>Отначало</span></button>
     <button class="bt" id="p-home"><span>Излез</span></button>
     <button class="bt" id="p-menu"><span>Главно меню</span></button></div>

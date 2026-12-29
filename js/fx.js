@@ -66,28 +66,32 @@ export function shade(fleet, car, id, sun) {
   return g;
 }
 
-// Светлина на фаровете по пътя
+// Светлина на фаровете по пътя: ширина и дължина, м
+const BEAM = [6.6, 46];
 export function beam() {
   beamT ||= canvasTex(128, 256, x => {
-    x.filter = 'blur(5px)';
+    // два тесни и дълги лъча, които почти не се разтварят
+    x.filter = 'blur(4px)';
     for (const s of [-1, 1]) {
-      const g = x.createRadialGradient(64 + s * 16, 236, 4, 64 + s * 20, 150, 120);
-      g.addColorStop(0, 'rgba(255,248,230,.44)');
-      g.addColorStop(0.35, 'rgba(255,244,220,.19)');
+      const g = x.createLinearGradient(0, 250, 0, 6);
+      g.addColorStop(0, 'rgba(255,248,230,.46)');
+      g.addColorStop(0.2, 'rgba(255,246,224,.34)');
+      g.addColorStop(0.55, 'rgba(255,244,220,.16)');
       g.addColorStop(1, 'rgba(255,240,210,0)');
       x.fillStyle = g;
       x.beginPath();
-      x.moveTo(64 + s * 12, 250);
-      x.lineTo(s < 0 ? 8 : 60, 14);
-      x.lineTo(s < 0 ? 68 : 120, 14);
+      x.moveTo(64 + s * 25, 252);
+      x.lineTo(64 + s * 11, 252);
+      x.lineTo(64 - s * 4, 6);
+      x.lineTo(64 + s * 50, 6);
       x.fill();
     }
   });
   const m = new THREE.Mesh(
-    new THREE.PlaneGeometry(11, 27)
+    new THREE.PlaneGeometry(BEAM[0], BEAM[1])
       .rotateX(-Math.PI / 2)
       .rotateY(Math.PI)
-      .translate(0, 0.07, 15.4),
+      .translate(0, 0.07, BEAM[1] / 2 + 1.9),
     new THREE.MeshBasicMaterial({
       map: beamT,
       transparent: true,
