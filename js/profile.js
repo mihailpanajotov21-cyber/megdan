@@ -55,7 +55,7 @@ export function profile({ $, el, btn, row, snd, go, money, fresh, badges, cups }
         adopt(q.save);
         fresh();
       }
-      begin();
+      begin(q?.t);
       if (!q) {
         store();
         await push();
@@ -119,7 +119,7 @@ export function profile({ $, el, btn, row, snd, go, money, fresh, badges, cups }
         clash = null;
         adopt(q.save);
         fresh();
-        begin();
+        begin(q.t);
         open(t('Готово, взех записа от акаунта.'));
       });
       b.onclick = run(b, async () => {
@@ -311,5 +311,10 @@ export function profile({ $, el, btn, row, snd, go, money, fresh, badges, cups }
     if (acc.cfg && !clash) L.push(row('', '', law));
     $('prof').replaceChildren(...L, note);
   }
+  // записът тук и този в акаунта са различни: пита кой да остане
+  open.choose = q => {
+    clash = q;
+    open();
+  };
   return open;
 }

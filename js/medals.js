@@ -273,7 +273,7 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
   let tab = 'road',
     raf = 0;
   const TABS = [
-    ['road', 'Traffic'],
+    ['road', 'Между колите'],
     ['dist', 'Изминат път'],
     ['top', 'Рекорди'],
     ['speed', 'Скорост'],
@@ -564,7 +564,13 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
   box.addEventListener('click', e => {
     if (!e.target.closest('button')) step?.();
   });
-  return { open, show, get on() {
+  // тръгва състезание (домакинът е натиснал „Още веднъж“): баджът се маха веднага, спечелен е и без да го докоснат
+  function close() {
+    Q = [];
+    after = null;
+    if (!box.hidden) end();
+  }
+  return { open, show, close, get on() {
     return !box.hidden;
   }, skip: () => (step ? step() : next()) };
 }

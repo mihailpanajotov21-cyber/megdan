@@ -72,6 +72,7 @@ export function ranked(A, O) {
   // --- връзка: започва още с отварянето на екрана, защото безплатният сървър се буди бавно
   async function link() {
     if (O.net) return;
+    if (navigator.onLine === false) return say(t('Няма връзка със сървъра. Провери интернета и пробвай пак.'));
     const q = await O.info(),
       here = A.mode === 'duo' || A.mode === 'rank' || A.mode === 'race' || A.mode === 'result';
     if (O.net || !here) return;

@@ -51,7 +51,7 @@ import { note, sync, board } from './times.js';
 import { RANKS } from '../server/rank.js';
 import { tidy, tidyMail } from './tidy.js';
 import { profile } from './profile.js';
-import { wake, acc } from './account.js';
+import { wake, acc, begin as syncOn } from './account.js';
 import { landed, leave } from './move.js';
 import { save, store, load, cloudSave, admin, money, can, TRACKS, buyTrack, hasTrack, tuneOf, upOf, gift, adminKey, adminMake, adminTry, adopt } from './store.js';
 
@@ -308,17 +308,26 @@ addEventListener(
 ); // и след като някой излезе от цял екран
 
 // --- начало ---
-function home() {
-  end();
-  friends.hangUp();
-  if (newer) return reload();
-  look();
-  purses();
-  dayCard();
+let late = null; // по-нов запис от акаунта, който чака да свърши карането
+const meName = () => {
   const me = $('h-me').firstChild,
     rk = shown();
   me.textContent = save.opt.name || t('Профил');
   if (rk >= 0) me.prepend(badge(rk, 1.7, RANKS[rk].id));
+};
+function home() {
+  end();
+  friends.hangUp();
+  if (late) {
+    const f = late;
+    late = null;
+    return f();
+  }
+  if (newer) return reload();
+  look();
+  purses();
+  dayCard();
+  meName();
   $('h-first').hidden = !!save.learn; // показва се само докато някой не го мине или пропусне
   $('h-soon').hidden = true;
   knob(REST);
@@ -345,7 +354,7 @@ function dayCard() {
   const b = $('h-day'),
     q = today(),
     done = dayDone(),
-    n = streak(),
+    n = !done && streak() % WEEK === 0 ? 0 : streak(), // след седмия ден броенето почва отначало
     m = el('i', 'week'),
     s = stageOf(q.st);
   for (let i = 0; i < WEEK; i++) m.append(el('i', i < n ? 'y' : ''));
@@ -512,6 +521,7 @@ function langUi() {
         speak(v);
         purses();
         dayCard();
+        meName();
       });
       b.lang = v;
       b.setAttribute('aria-pressed', v === lang());
@@ -1607,6 +1617,7 @@ const ctx = () => ({
 // Строи трасето и колите зад екрана за изчакване; make(S) връща състезанието
 // need: колите и джантите на другите, за да се чака вторият файл само когато трябва
 async function prepare(st, make, sub, need = []) {
+  medalUi.close();
   const o = save.opt;
   if (o.steer === 'tilt' && !input.tiltOn) input.askTilt();
   end();
@@ -2019,7 +2030,7 @@ function result() {
       best = r.score > (old[key] || 0);
     if (best) save.rec[id] = { ...old, [key]: r.score };
     box.append(el('h2', '', best ? t('Нов рекорд') : t('Край')));
-    const f = el('div', 'facts');
+    const f = el('div', 'facts pay');
     for (const [a, b, c] of [
       [t('Точки'), money(r.score), r.pay[0]],
       [t('Най-добра серия'), money(r.top), r.pay[1]],
@@ -2400,11 +2411,22 @@ function loop(now) {
     setLang(save.opt.lang || auto());
     if (mode === 'home') home();
   }
-  const got = await wake();
-  if (got && !play) {
-    adopt(got);
-    refit();
-    if (mode === 'home') home();
+  const had = save.coins,
+    got = await wake();
+  if (got) {
+    const take = () => {
+      if (got.clash) return openProfile.choose(got);
+      const more = Math.max(0, save.coins - had); // спечеленото, докато записът е пътувал
+      adopt(got.save);
+      save.coins += more;
+      syncOn(got.t);
+      if (more) store();
+      refit();
+      home();
+    };
+    if (play || mode === 'load') late = take;
+    else if (mode === 'home') take();
+    else late = take; // в гаража или в настройките: щом се върне в началото
   }
 })();
 

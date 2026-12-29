@@ -66,7 +66,12 @@ async function save(m) {
 
 // Връща true, ако заявката е за тук
 export function times(q, r, ip) {
-  const u = new URL(q.url, 'http://x');
+  let u;
+  try {
+    u = new URL(q.url, 'http://x');
+  } catch {
+    return false; // ботовете пращат и адреси като „//“
+  }
   if (u.pathname !== '/times') return false;
   const out = (o, c = 200) => {
     r.writeHead(c, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });

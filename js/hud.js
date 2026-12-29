@@ -221,6 +221,8 @@ export class Hud {
     this.plate();
     this.job = null;
     this.set('win', '');
+    this.set('dl', ''); // разликата с призрака от миналото каране
+    this.set('of', '');
     this.drawer(false);
     this.e.cb.classList.remove('on');
     const c = this.e.map,
