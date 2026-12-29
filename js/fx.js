@@ -162,6 +162,80 @@ export function twin() {
 
 // Частици: 0 прах и дим, 1 искри
 // Табелка с името над колата на друг играч
+// Златната табелка от поредицата (365 дни): злато с релеф, пламъче и броят дни
+export function goldTag(name, days) {
+  const c = document.createElement('canvas'),
+    x = c.getContext('2d'),
+    F = '800 58px SofiaX, "Arial Narrow", sans-serif',
+    H = 104;
+  x.font = F;
+  const w = Math.ceil(x.measureText(name).width);
+  x.font = '800 40px Tektur, SofiaX, sans-serif';
+  const dw = Math.ceil(x.measureText(String(days)).width),
+    W = w + dw + 168;
+  c.width = W;
+  c.height = H;
+  const rr = (a, b, ww, hh, r) => {
+    x.beginPath();
+    x.roundRect(a, b, ww, hh, r);
+  };
+  const g = x.createLinearGradient(0, 0, 0, H);
+  [['0', '#fff3bf'], ['.18', '#ffd34f'], ['.5', '#d08a12'], ['.54', '#ffe28a'], ['1', '#b06e08']].forEach(([o, q]) => g.addColorStop(+o, q));
+  x.fillStyle = '#3a1c02';
+  rr(0, 0, W, H, 22);
+  x.fill();
+  x.fillStyle = g;
+  rr(4, 4, W - 8, H - 8, 19);
+  x.fill();
+  x.strokeStyle = 'rgba(70,34,2,.75)';
+  x.lineWidth = 3;
+  rr(12, 12, W - 24, H - 24, 13);
+  x.stroke();
+  x.strokeStyle = 'rgba(255,250,220,.8)';
+  x.lineWidth = 2;
+  rr(14, 15, W - 28, H - 26, 12);
+  x.stroke();
+  // пламъчето с дните в тъмен медальон
+  const q = dw + 78;
+  x.fillStyle = '#2a0a04';
+  rr(20, 20, q, H - 40, 12);
+  x.fill();
+  const f = x.createLinearGradient(0, 26, 0, 80);
+  f.addColorStop(0, '#ff5a1e');
+  f.addColorStop(1, '#ffd24a');
+  x.fillStyle = f;
+  x.save();
+  x.translate(48, 52);
+  x.scale(1.06, 1.06);
+  x.beginPath();
+  x.moveTo(0, -25);
+  x.bezierCurveTo(4, -12, 17, -6, 17, 8);
+  x.bezierCurveTo(17, 20, 8, 25, 0, 25);
+  x.bezierCurveTo(-9, 25, -17, 19, -17, 7);
+  x.bezierCurveTo(-17, -1, -11, -5, -9, -13);
+  x.bezierCurveTo(-5, -9, -4, -6, -4, -3);
+  x.bezierCurveTo(0, -9, 1, -17, 0, -25);
+  x.fill();
+  x.restore();
+  x.font = '800 40px Tektur, SofiaX, sans-serif';
+  x.textAlign = 'left';
+  x.textBaseline = 'middle';
+  x.fillStyle = '#ffe9a6';
+  x.fillText(String(days), 74, 55);
+  x.font = F;
+  x.textAlign = 'center';
+  const tx = q + 20 + (W - q - 40) / 2;
+  x.fillStyle = 'rgba(255,250,220,.85)';
+  x.fillText(name, tx, 57);
+  x.fillStyle = '#3a1802';
+  x.fillText(name, tx, 54);
+  const m = new THREE.CanvasTexture(c);
+  m.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: m, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+  s.k = W / H;
+  s.renderOrder = 6;
+  return s;
+}
 export function tag(name, rank = -1) {
   const c = document.createElement('canvas'),
     x = c.getContext('2d'),
@@ -211,9 +285,9 @@ export function makeDust(scene, lum = 1, n = 420) {
       depthWrite: false,
       uniforms: { ph: { value: 700 }, lum: { value: lum } },
       vertexShader:
-        'attribute vec4 a; varying vec4 vA; uniform float ph; void main(){ vA=a; vec4 q=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*q; float s=a.y<.5?mix(.35,2.6,min(a.x,1.0)):.04; gl_PointSize=a.x>1.0?0.0:s*ph/max(-q.z,.5); }',
+        'attribute vec4 a; varying vec4 vA; uniform float ph; void main(){ vA=a; vec4 q=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*q; float s=a.y<.5?(a.z>1.5?mix(.55,4.6,pow(min(a.x,1.0),.8)):mix(.35,2.6,min(a.x,1.0))):.04; gl_PointSize=a.x>1.0?0.0:s*ph/max(-q.z,.5); }',
       fragmentShader:
-        'varying vec4 vA; uniform float lum; void main(){ vec2 u=gl_PointCoord*2.-1.; float d=1.-dot(u,u); if(d<0.||vA.x>1.)discard; vec3 c=vA.y<.5?mix(vec3(.78,.77,.76),vec3(.47,.40,.32),vA.z)*lum:vec3(3.0,1.7,.5); gl_FragColor=vec4(c,vA.y<.5?d*(1.-vA.x)*.34*vA.w:1.-vA.x);} ',
+        'varying vec4 vA; uniform float lum; void main(){ vec2 u=gl_PointCoord*2.-1.; float d=1.-dot(u,u); if(d<0.||vA.x>1.)discard; vec3 c=vA.y<.5?(vA.z>1.5?.5+.5*cos(6.2832*((vA.z-2.0)+vec3(0.0,.67,.33))):mix(vec3(.78,.77,.76),vec3(.47,.40,.32),vA.z)*lum):vec3(3.0,1.7,.5); if(vA.z>1.5){ float gl=.80+.45*u.y*-1.0; c=mix(c,vec3(1.0),.16)*gl*1.25; } gl_FragColor=vec4(c,vA.y<.5?d*(1.-vA.x)*(vA.z>1.5?.40:.34)*vA.w:1.-vA.x);} ',
     }),
   );
   m.frustumCulled = false;

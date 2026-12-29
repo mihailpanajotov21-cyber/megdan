@@ -1,5 +1,5 @@
 // Преглежда запазеното и това, което праща другият телефон: повредено или непознато (от по-нова версия) става нормално, вместо да спре играта
-import { CARS, carOf, FINS, RKFIN, RKRIM, STRIPES, STICKERS } from './cars.js';
+import { CARS, carOf, FINS, RKFIN, RKRIM, STFIN, STRIM, STRIPES, STICKERS } from './cars.js';
 import { STAGES } from './track.js';
 import { CUPS, BIG } from './goals.js';
 import { tidyKeys } from './keys.js';
@@ -60,15 +60,17 @@ export function tidyTune(t) {
   const o = {};
   if (hex(t.paint)) {
     o.paint = VIVID[t.paint] || t.paint;
-    const rk = RKFIN.find(f => f.id === t.fin);
+    const rk = [...RKFIN, STFIN].find(f => f.id === t.fin);
     if (rk) Object.assign(o, { paint: rk.c, fin: rk.id });
     else if (FINS.some(f => f.id === t.fin)) o.fin = t.fin;
   }
   if (carOf(t.rim) || RKRIM.some(q => q.id === t.rim)) o.rim = t.rim;
-  if (RKRIM.some(q => q.id === t.rimF)) o.rimF = t.rimF;
+  if ([...RKRIM, STRIM].some(q => q.id === t.rimF)) o.rimF = t.rimF;
   for (const k of ['rimC', 'cal', 'strC', 'numC', 'stkC', 'secC']) if (hex(t[k])) o[k] = (k === 'strC' && VIVID[t[k]]) || t[k];
   if (STRIPES.some(s => s.id === t.str)) o.str = t.str;
   if (STICKERS.some(s => s.id === t.stk)) o.stk = t.stk;
+  if (t.smk !== undefined) o.smk = int(t.smk, 0, 8, undefined); // цвят на пушека: осем цвята и дъга
+  if (o.smk === undefined) delete o.smk;
   if (t.num !== undefined) o.num = int(t.num, -1, 99, -1);
   if (t.plate !== undefined) o.plate = one(t.plate, [0, 1, 2], 1);
   return o;

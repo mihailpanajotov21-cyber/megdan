@@ -157,6 +157,7 @@ export function buyTrack(id) {
   return true;
 }
 export const tuneOf = id => save.tune[id] || {};
+export const streak = n => admin.on || (save.bd?.day?.best || 0) >= n; // награда за толкова дни поред
 export const owns = (id, what) => (save.own[id] || []).includes(what);
 export function own(id, what) {
   if (!owns(id, what)) (save.own[id] ||= []).push(what);

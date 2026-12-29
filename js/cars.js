@@ -735,6 +735,9 @@ export const FINS = [
   { id: 'pearl', name: 'Перла', price: 600, m: 0.42, r: 0.26, cc: 1 },
 ];
 // Боите от Ranked: не се купуват, отключва ги стигнатият ранг (rank). e е отблясъкът
+// Наградите от поредицата: боя „Огън“ на 7 дни и джанти „Син огън“ на 30
+export const STFIN = { id: 'st7', rank: 5, c: '#120f12', e: '#ff7a1e', m: 0.45, r: 0.2, cc: 1 };
+export const STRIM = { id: 'st30', rank: 5, c: '#0b1a3a', e: '#59c8ff' };
 export const RKFIN = [
   { id: 'rk0', rank: 0, c: '#b4581f', e: '#ffc18a', m: 0.5, r: 0.24, cc: 1 },
   { id: 'rk1', rank: 1, c: '#cfd9e4', e: '#ffffff', m: 0.6, r: 0.14, cc: 1 },
@@ -988,6 +991,15 @@ export function carMaterial(car, o = {}, same) {
         }
         vec3 rkPaint(float nv){
           vec2 q=vec2(vOP.z,vOP.y*1.25+abs(vOP.x)*.9);
+          if(rq>5.5){ // от поредицата: черна кола, по която от носа назад се стелят истински пламъци
+            float s=(2.35-vOP.z)*.30, u=vOP.y*2.6+abs(vOP.x)*1.5;
+            vec2 w=vec2(vOP.z*1.15+tm*1.55,u*1.7); float n=fbm(w+vec2(fbm(w*1.7+vec2(tm*.6,3.1))*1.5,0.0)), tg=vn(vec2(vOP.z*.75+tm*1.1,u*3.1+n*1.2));
+            float f=.90-s*1.12+(n-.5)*1.35+(tg-.5)*1.05, a=smoothstep(.34,.44,f);
+            vec3 c=mix(vec3(.55,.018,.0),vec3(1.0,.20,.004),smoothstep(.34,.60,f)); c=mix(c,vec3(1.0,.62,.05),smoothstep(.62,.95,f)); c=mix(c,vec3(1.0,.93,.55),smoothstep(1.05,1.45,f));
+            float edge=exp(-pow((f-.38)*14.0,2.0));
+            rkE=c*a*(.42+.30*smoothstep(.55,1.1,f))+vec3(1.0,.36,.03)*edge*.45;
+            return mix(vec3(.010,.009,.011),c*.55,a);
+          }
           if(rq<1.5){ // разтопен бронз: тъмен кован метал, а в тънките пукнатини тече жар
             vec2 w=vec2(fbm(q*1.4+vec2(tm*.07,0.0)),fbm(q*1.4+vec2(5.2,tm*.08)));
             float n=fbm(q*2.3+w*1.8), k=1.0-smoothstep(.0,.030,abs(n-.47)), g=1.0-smoothstep(.0,.13,abs(n-.47));
@@ -1022,6 +1034,11 @@ export function carMaterial(car, o = {}, same) {
         // джантите: шарката е в полярни координати, затова се върти с колелото
         vec3 rkRim(){
           float r=length(vOP.yz)*3.0, a=atan(vOP.z,vOP.y)/6.2832; vec2 q=vec2(a*6.0,r*2.4);
+          if(rr>5.5){ // от поредицата: син огън, който излиза от главината към върховете
+            float n=fbm(vec2(a*25.13,r*1.6-tm*1.25)), m=fbm(vec2(a*50.2+3.0,r*2.6-tm*1.9)), f=.92-r*1.02+(n-.5)*1.5+(m-.5)*.7, k=smoothstep(.30,.50,f);
+            vec3 c=mix(vec3(.0,.06,.62),vec3(.03,.42,1.0),smoothstep(.36,.72,f)); c=mix(c,vec3(.62,.93,1.0),smoothstep(.80,1.20,f));
+            rkE=c*k*1.25; return mix(vec3(.020,.024,.034),c*.6,k);
+          }
           if(rr<1.5){ float h=1.0-smoothstep(.10,.62,r), n=fbm(vec2(vOP.y,vOP.z)*22.0+tm*.12); rkE=vec3(1.0,.30,.03)*h*(.75+.65*sin(tm*1.7+n*7.0))*(.35+n)*1.5; return mix(vec3(.12,.042,.016),vec3(.50,.20,.075),n); } // жар в главината
           if(rr<2.5){ float z=fract(r*.8-tm*.62+.13*sin(a*25.13+1.0)+.07*sin(a*43.98)), w=pow(z,3.0)*(1.0-smoothstep(.90,1.0,z)); rkE=vec3(.70,.86,1.0)*w*.6; return mix(vec3(.055,.066,.085),vec3(.74,.80,.88),clamp(w*1.7+.10,0.0,1.0)); } // пулс от тъмно към светло сребро
           if(rr<3.5){ rkE=vec3(1.0,.86,.48)*(glint(q*.8)*1.7+pow(.5+.5*sin(r*5.0-tm*2.2),8.0)*.25); return mix(vec3(.42,.17,.010),vec3(1.0,.62,.07),fbm(q+vec2(0.0,tm*.15))); } // злато с искри
@@ -1090,7 +1107,7 @@ export function carMaterial(car, o = {}, same) {
         'float aoV=vM.w*vM.w; reflectedLight.indirectDiffuse*=aoV;\n#ifdef USE_CLEARCOAT\nclearcoatSpecularIndirect*=smoothstep(0.0,.55,aoV+.02);\n#endif\n{ float dv=saturate(dot(geometryNormal,geometryViewDir)); reflectedLight.indirectSpecular*=computeSpecularOcclusion(dv,aoV,material.roughness); }',
       );
   };
-  m.customProgramCacheKey = () => 'uber15';
+  m.customProgramCacheKey = () => 'uber16';
   return m;
 }
 
@@ -1099,7 +1116,7 @@ export function applyTune(mat, car, t) {
   const U = mat.userData.U,
     set = (u, h) => u.value.set(h);
   if (t?.paint) {
-    const rk = RKFIN.find(q => q.id === t.fin && t.paint),
+    const rk = [...RKFIN, STFIN].find(q => q.id === t.fin && t.paint),
       f = rk || FINS.find(q => q.id === (t.fin || 'gloss')),
       c = new THREE.Color(t.paint),
       hsl = {};
@@ -1123,7 +1140,7 @@ export function applyTune(mat, car, t) {
   }
   set(U.p2, (car.sec && t?.secC) || car.c2);
   set(U.pr, t?.rimC || car.rim);
-  U.rr.value = (RKRIM.find(q => q.id === t?.rimF)?.rank ?? -1) + 1;
+  U.rr.value = ([...RKRIM, STRIM].find(q => q.id === t?.rimF)?.rank ?? -1) + 1;
   set(U.p6, t?.cal || '#c2281d');
   set(U.p7, t?.strC || '#fbf5f1');
   U.str.value = t?.str || 0;

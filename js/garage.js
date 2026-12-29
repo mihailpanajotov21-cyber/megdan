@@ -2,13 +2,13 @@
 import { pace, miles } from './units.js';
 import * as THREE from 'three';
 import { makeWorld } from './world.js';
-import { CARS, carOf, rimOf, kmh, makeCar, dropGeo, FINS, RKFIN, RKRIM, STRIPES, STICKERS, drawSticker } from './cars.js';
+import { CARS, carOf, rimOf, kmh, makeCar, dropGeo, FINS, RKFIN, RKRIM, STFIN, STRIM, STRIPES, STICKERS, drawSticker } from './cars.js';
 import { shade } from './fx.js';
 import { clamp, stopFrom } from './race.js';
 import { unlocked, ranks } from './ranked.js';
 import { RANKS } from '../server/rank.js';
 import { t } from './lang.js';
-import { save, store, admin, TRACKS, money, can, pay, owns, own, tuneOf, upOf, given, GIFTS } from './store.js';
+import { save, store, admin, TRACKS, money, can, pay, owns, own, streak, tuneOf, upOf, given, GIFTS } from './store.js';
 
 const $ = i => document.getElementById(i);
 const el = (t, c, x) => {
@@ -335,7 +335,7 @@ export class GarageUI {
       id = this.id,
       L = [],
       add = (n, p, k) => L.push({ n, p, k });
-    const rk = RKFIN.some(f => f.id === d.fin); // боите от Ranked не се плащат
+    const rk = [...RKFIN, STFIN].some(f => f.id === d.fin); // боите от Ranked и от поредицата не се плащат
     if (d.paint && d.paint !== b.paint && d.paint !== carOf(id).c && !rk) add(t('Боя'), PRICE.paint); // фабричният цвят е безплатен
     if (d.paint && d.fin && !rk && d.fin !== 'gloss' && d.fin !== b.fin && !owns(id, 'fin' + d.fin)) {
       const f = FINS.find(f => f.id === d.fin);
@@ -416,6 +416,40 @@ export class GarageUI {
     this.draw();
   }
 
+  // награда за дни поред: заключена, докато не се съберат
+  gift(f, name, need, on, fn) {
+    const w = el('div', 'rkpaint one'),
+      b = el('button'),
+      has = streak(need);
+    b.style.setProperty('--g', `linear-gradient(115deg, ${f.c} 25%, ${f.e} 50%, ${f.c} 75%)`);
+    b.append(el('b', '', name), el('span', '', has ? t('имаш') : t('след {0} дни поред', need)));
+    b.disabled = !has;
+    b.setAttribute('aria-pressed', on);
+    b.onclick = fn;
+    w.append(b);
+    return w;
+  }
+  smokes() {
+    const w = el('div', 'sws smk'),
+      has = streak(120),
+      add = (v, k, name) => {
+        const b = el('button', 'sw');
+        b.style.setProperty('--k', k);
+        b.setAttribute('aria-label', name);
+        b.setAttribute('aria-pressed', this.d.smk === v);
+        b.disabled = !has && v !== undefined;
+        b.onclick = () => this.set('smk', v);
+        w.append(b);
+      };
+    add(undefined, '#b9b6b4', t('Обикновен пушек'));
+    for (let i = 0; i < 8; i++) {
+      const c = [0, 0.67, 0.33].map(q => Math.round(255 * (0.5 + 0.5 * Math.cos(6.2832 * (i / 8 + q)))));
+      add(i, `rgb(${c})`, t('Цвят {0}', i + 1));
+    }
+    add(8, 'conic-gradient(#ff4040, #ffd040, #40ff60, #40d0ff, #7050ff, #ff40c0, #ff4040)', t('Дъга'));
+    if (!has) w.append(el('span', 'need', t('след {0} дни поред', 120)));
+    return w;
+  }
   swatches(list, cur, fn, first) {
     const w = el('div', 'sws');
     if (first) {
@@ -634,6 +668,15 @@ export class GarageUI {
       }
       if (ranks()) L.push(el('p', 'lbl', t('Бои от Ranked')), w);
       L.push(
+        el('p', 'lbl', t('Награди за дни поред')),
+        this.gift(STFIN, t('Огън'), 7, d.fin === STFIN.id, () => {
+          d.fin = STFIN.id;
+          this.set('paint', STFIN.c);
+        }),
+        el('p', 'lbl', t('Цвят на пушека при дрифт')),
+        this.smokes(),
+      );
+      L.push(
         this.opts(
           FINS.map(f => ({
             id: f.id,
@@ -642,7 +685,7 @@ export class GarageUI {
           })),
           d.paint ? d.fin || 'gloss' : null,
           v => {
-            if (!d.paint || String(d.fin).startsWith('rk')) d.paint = c.c;
+            if (!d.paint || /^(rk|st)/.test(d.fin)) d.paint = c.c;
             this.set('fin', v);
           },
           'four',
@@ -653,7 +696,7 @@ export class GarageUI {
           PAINTS,
           d.paint,
           v => {
-            if (!v || String(d.fin).startsWith('rk')) delete d.fin;
+            if (!v || /^(rk|st)/.test(d.fin)) delete d.fin;
             this.set('paint', v);
           },
           c.hue ? undefined : c.c,
@@ -662,7 +705,7 @@ export class GarageUI {
       L.push(
         el('p', 'lbl', t('Или свой цвят')),
         this.mixer(d.paint || c.c, v => {
-          if (String(d.fin).startsWith('rk')) delete d.fin;
+          if (/^(rk|st)/.test(d.fin)) delete d.fin;
           d.paint = v;
           this.P.show(id, d);
           this.foot();
@@ -698,6 +741,10 @@ export class GarageUI {
           return w;
         };
       if (ranks()) L.push(el('p', 'lbl', t('Джанти от Ranked')), rk('rim', true), el('p', 'lbl', t('Цветове за джанти от Ranked')), rk('rimF'));
+      L.push(
+        el('p', 'lbl', t('Награди за дни поред')),
+        this.gift(STRIM, t('Син огън'), 30, d.rimF === STRIM.id, () => this.set('rimF', d.rimF === STRIM.id ? undefined : STRIM.id)),
+      );
       L.push(el('p', 'lbl', t('Всички джанти')));
       L.push(
         this.opts(

@@ -253,6 +253,8 @@ export function placed(id, n, time) {
 
 // ---------------------------------------------------------------- поредица: влизане всеки ден
 // Денят се сменя в 10:00 българско време, за всички наведнъж. Връща какво да се покаже, ако днес още не е влизал
+// какво се отключва освен баджа
+const GIFT = { 7: () => t('Отключи боята „Огън“'), 30: () => t('Отключи джантите „Син огън“'), 120: () => t('Отключи цветния пушек'), 365: () => t('Отключи златната табелка') };
 export function visit() {
   const d = bd().day,
     no = dayNo();
@@ -264,7 +266,7 @@ export function visit() {
   const coins = PAY(d.n);
   save.coins += coins;
   store();
-  return { n: d.n, coins, medal: first && lastDay(d.n) === d.n ? { ...medals.days().find(m => m.v === d.n), say: t('Влизаш всеки ден') } : null };
+  return { n: d.n, coins, medal: first && lastDay(d.n) === d.n ? { ...medals.days().find(m => m.v === d.n), say: GIFT[d.n]?.() || t('Влизаш всеки ден') } : null };
 }
 export const streakNow = () => (bd().day.no >= dayNo() - 1 ? bd().day.n : 0);
 
@@ -357,6 +359,7 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
       const n = streakNow(),
         q = nextBadge(Math.max(n, bd().day.best));
       $('md-foot').textContent = n ? t('Поредицата ти: {0}. До следващия бадж: още {1} дни.', n === 1 ? t('1 ден') : t('{0} дни', n), q - n) : t('Влизай всеки ден. Нов ден след {0}.', nextDay());
+      $('md-foot').append(' ', t('Награди: боя на 7 дни, джанти на 30, цветен пушек на 120, златна табелка на 365.'));
     } else
       $('md-foot').textContent =
         tab === 'top'
