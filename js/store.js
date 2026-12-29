@@ -5,7 +5,7 @@ const fresh = () => ({
   v: 2,
   t: 0,
   coins: 1000, // с толкова започва всеки
-  cars: ['petrohan', 'tenekiata', 'sharkolia'],
+  cars: ['petrohan'], // с тази кола започва всеки
   car: 'petrohan',
   tune: {},
   own: {},

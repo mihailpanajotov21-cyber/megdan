@@ -69,7 +69,7 @@ export class Plaza {
   }
   drop(t) {
     this.held = false;
-    this.rest = 2.4;
+    this.rest = 1.6;
     const k = this.trail.filter(q => t - q[0] < 110),
       a = k[0],
       b = k[k.length - 1]; // колко бързо е бил пръстът в последната десета
@@ -119,7 +119,7 @@ export class Plaza {
     const c = this.cam,
       as = W / H,
       d = mode === 'home' ? 8.4 : 7.6;
-    this.roll(dt, calm ? 0 : mode === 'home' ? 0.1 : 0.22);
+    this.roll(dt, calm ? 0 : mode === 'home' ? 0.3 : 0.22);
     this.pop = Math.max(0, (this.pop || 0) - dt * 2.6);
     c.fov = clamp(46 - as * 6, 30, 40);
     c.aspect = as;
@@ -190,13 +190,13 @@ export class Plaza {
 // --- панелът ---
 const TABS = [
   ['cars', 'Коли'],
+  ['parts', 'Части'],
   ['paint', 'Боя'],
   ['rims', 'Джанти'],
   ['cal', 'Спирачки'],
   ['str', 'Ленти'],
   ['num', 'Номер'],
   ['stk', 'Стикери'],
-  ['parts', 'Части'],
 ];
 const PAINTS = [
   '#e30613',
@@ -576,7 +576,7 @@ export class GarageUI {
           pick = has && save.car !== k.id && k.id === id, // гледаш своя кола, но не си я избрал за каране
           b = el('button', 'carrow', t(k.name)),
           s = el('span', has && save.car === k.id ? 'sel' : pick ? 'pick' : k.secret && !has ? 'lk' : '', has ? (save.car === k.id ? '✓ ' + t('Избрана') : pick ? t('Избери?') : t('твоя')) : k.secret ? t('заключена') : '');
-        if (!has && !k.secret) s.append(el('i', 'coin'), money(k.price));
+        if (!has && !k.secret) k.price ? s.append(el('i', 'coin'), money(k.price)) : s.append(t('безплатна'));
         b.append(el('em', '', t('{0} км/ч', kmh(k, has ? upOf(k.id).e : 0))), s);
         b.setAttribute('aria-pressed', k.id === id);
         b.disabled = !this.P.fleet.by[k.id]; // без интернет при първото отваряне може да не е свалена
@@ -833,11 +833,18 @@ export class GarageUI {
   partRow(k, u) {
     const id = this.id,
       b = el('button', 'part'),
-      e = el('em');
+      e = el('em'),
+      top = el('b', 'topv');
+    if (k === 'e') {
+      // колко вдига максималната скорост следващата степен
+      const v = i => kmh(carOf(id), i);
+      top.append(t('Максимална скорост'), ' ', el('i', '', u.e < 3 ? `${pace(v(u.e))} → ${t('{0} км/ч', v(u.e + 1))}` : t('{0} км/ч', v(u.e))));
+    }
     for (let i = 0; i < 3; i++) e.append(el('i', i < u[k] ? 'y' : i === u[k] && this.part === k ? 't' : ''));
     b.append(
       el('b', '', t(PART[k][0])),
       el('span', '', t(PART[k][1])),
+      ...(k === 'e' ? [top] : []),
       el(
         'span',
         '',
@@ -896,8 +903,10 @@ export class GarageUI {
         .catch(() => {});
       return;
     }
-    if (!this.mine) sum((price = c.price), t('Купуваш {0}', t(c.name)));
-    else if (this.part) {
+    if (!this.mine) {
+      sum((price = c.price), price ? t('Купуваш {0}', t(c.name)) : t('Безплатна кола'));
+      if (!price) lab(t('Вземи'));
+    } else if (this.part) {
       const u = upOf(this.id);
       sum((price = partOf(this.id, u[this.part])), t('{0}, степен {1}', t(PART[this.part][0]), u[this.part] + 1));
     } else if (this.changed()) {

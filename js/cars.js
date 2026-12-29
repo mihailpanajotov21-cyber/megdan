@@ -48,7 +48,7 @@ export const CARS = [
     id: 'sharkolia',
     name: 'Outlaw',
     tag: 'Много сила, малко търпение, дълги плъзгания',
-    price: 0,
+    price: 5000,
     cls: 1.37,
     c: '#5d636c',
     e: '#aeb8c6',

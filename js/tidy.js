@@ -96,7 +96,7 @@ export function tidyRank(q) {
 
 export function tidy() {
   const o = save.opt,
-    free = CARS.filter(c => !c.price).map(c => c.id);
+    free = ['petrohan']; // колата, с която се започва: никога не липсва
   save.coins = int(save.coins, 0, 1e9, 0);
   save.races = int(save.races, 0, 1e9, 0);
   for (const k of ['tune', 'own', 'up', 'rec', 'cup', 'cups']) if (!obj(save[k])) save[k] = {};

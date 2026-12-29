@@ -736,4 +736,7 @@ export const FR = {
   'Още няма времена. Карай го в „Рекорди“ и си първи.': 'Pas encore de temps. Roule dans Records et sois le premier.',
   'Злато: 1. до 10. място. Сребро: 11. до 50. Бронз: 51. до 100. Времената се карат в „Рекорди“, с Ghost не се броят.': 'Or : places 1 à 10. Argent : 11 à 50. Bronze : 51 à 100. Les temps se font dans Records, sans Ghost.',
   'Виж Топ 100': 'Voir le Top 100',
+  'Максимална скорост': 'Vitesse maxi',
+  безплатна: 'gratuite',
+  'Безплатна кола': 'Voiture gratuite',
 };
