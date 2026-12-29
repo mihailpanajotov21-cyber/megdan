@@ -26,6 +26,8 @@ export const PER_RIVAL = [30, 60, 120];
 const SHARE = [1, 0.7, 0.5, 0.36, 0.26, 0.2, 0.16, 0.12];
 export const soloPay = (lvl, rivals, place = 1) =>
   rivals < 1 ? ALONE : Math.round((PER_RIVAL[lvl] * (3 + rivals) * (SHARE[place - 1] || 0)) / 5) * 5;
+// Срещу изтребителя: милята е три пъти по-кратка от друго трасе, затова и парите са толкова
+export const jetPay = (lvl, place = 1) => [40, 80, 160][lvl] / (place > 1 ? 4 : 1);
 export const ALONE = 60; // сам на пистата не печели от място
 // Нулевият е най-бързият и винаги участва. Имената са еднакви на двата езика
 export const NAMES = ['Grandpa Pencho', 'Big Mike', 'Crazy Carl', 'Tyler', 'Ashley', 'Madison', 'Brandon', 'Jessica'];
@@ -1040,6 +1042,7 @@ export class Play {
   // Монетите за това място; в трофеите и онлайн са по PRIZE
   prize(place) {
     if (this.o.pay) return this.o.pay[Math.min(place, 2) - 1]; // Ranked: според ранга
+    if (this.jet) return jetPay(this.o.lvl, place);
     return this.net || this.o.cars ? PRIZE[place - 1] || 0 : soloPay(this.o.lvl, this.racers.length - 1, place);
   }
   // Колко монети ще се загубят, ако карането се започне отначало

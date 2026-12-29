@@ -4,7 +4,7 @@ import { CLOCK as PAINTCLOCK, loadFleet, CARS, carOf, rimOf, kmh, dropGeo } from
 import { STAGES, makePath } from './track.js';
 import { buildStage } from './stage.js';
 import { viewRow } from './views.js';
-import { Play, VIEWS, PER_RIVAL, soloPay, PRIZE } from './play.js';
+import { Play, VIEWS, PER_RIVAL, soloPay, jetPay, PRIZE } from './play.js';
 import { readGhost, keepGhost } from './spirit.js';
 import { RECS, HOUSE, top as fastest, beat, house } from './records.js';
 import { Hud, clock, outline } from './hud.js';
@@ -868,7 +868,7 @@ function solo(keep) {
   $('s-riv').querySelector('b').textContent = o.riv;
   // Какво се печели: на бутона за тръгване, под всяка трудност и за всеки съперник
   $('s-riv').querySelector('em').replaceChildren(el('i', 'coin'), t('+{0} за всеки', PER_RIVAL[o.lvl]));
-  const most = buy ? 0 : race ? soloPay(o.lvl, riv) : o.mode === 'drift' ? SLIDE_CAP - slideDay() : o.mode === 'cup' ? cupMost() : 0;
+  const most = buy ? 0 : jet ? jetPay(o.lvl) : race ? soloPay(o.lvl, riv) : o.mode === 'drift' ? SLIDE_CAP - slideDay() : o.mode === 'cup' ? cupMost() : 0;
   $('s-go').lastChild.replaceChildren(...(most > 0 ? [el('i', 'coin'), race && !riv ? money(most) : t('до {0}', money(most))] : []));
   $('s-lvl')
     .querySelector('.seg')
@@ -881,7 +881,7 @@ function solo(keep) {
           solo(true);
         });
         const c = el('small');
-        c.append(el('i', 'coin'), money(soloPay(i, riv)));
+        c.append(el('i', 'coin'), money(jet ? jetPay(i) : soloPay(i, riv)));
         b.append(c);
         b.setAttribute('aria-pressed', o.lvl === i);
         return b;
