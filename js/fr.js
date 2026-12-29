@@ -483,7 +483,6 @@ export const FR = {
   'Натисни газта точно на „Давай!“ и тръгваш първи.': 'Appuie sur les gaz pile sur « Go ! » pour partir devant.',
   'Залепи се зад друга кола: въздушната струя те дърпа и пълни турбото.': 'Colle-toi derrière une voiture : l’aspiration te tire et remplit ton Turbo.',
   'Стрелките завиват, нагоре е газ, надолу е спирачка. Shift пуска турбото, V сменя изгледа.': 'Flèches pour tourner, haut pour les gaz, bas pour freiner. Shift lance le Turbo, V change de vue.',
-  'Триъгълникът е над колата, която е на пътя ти: заобиколи я или ѝ присветни, за да се дръпне. Колкото по-близо минеш, толкова повече точки. Тежък удар е край.': 'Le triangle montre la voiture qui te gêne : double-la ou fais un appel de phares et elle s’écarte. Plus tu passes près, plus tu marques. Un gros choc termine la partie.',
   Лунапаркът: 'La Fête foraine',
   'Широки завои и светлини по здрач.': 'De larges virages et des lumières au crépuscule.',
   'Колко време': 'Durée',

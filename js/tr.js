@@ -482,7 +482,6 @@ export const TR = {
   'Натисни газта точно на „Давай!“ и тръгваш първи.': 'Tam “Bas!” anında gaza bas, ilk sen kalk.',
   'Залепи се зад друга кола: въздушната струя те дърпа и пълни турбото.': 'Başka bir arabanın arkasına yapış: hava koridoru seni çeker ve turboyu doldurur.',
   'Стрелките завиват, нагоре е газ, надолу е спирачка. Shift пуска турбото, V сменя изгледа.': 'Oklar döndürür, yukarı gaz, aşağı fren. Shift turboyu açar, V görünümü değiştirir.',
-  'Триъгълникът е над колата, която е на пътя ти: заобиколи я или ѝ присветни, за да се дръпне. Колкото по-близо минеш, толкова повече точки. Тежък удар е край.': 'Üçgen, yolundaki arabanın üstündedir: etrafından dolaş ya da çekilmesi için selektör yap. Ne kadar yakın geçersen o kadar çok puan. Sert bir çarpma sürüşü bitirir.',
   Лунапаркът: 'Lunapark',
   'Широки завои и светлини по здрач.': 'Alacakaranlıkta geniş virajlar ve ışıklar.',
   'Колко време': 'Süre',

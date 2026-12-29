@@ -23,7 +23,8 @@ export const TAPE = 6;
 const BOSS_PACE = 1.03,
   BOSS_SOLO = 1.06,
   BOSS_TOP = 0.02,
-  BOSS_RUN = 0.08;
+  BOSS_RUN = 0.08,
+  BOSS_FAR = 0.08; // от точка до точка има повече прави и по-бързите коли му бягат: и в Solo леко настъпва, докато друг компютър е пред него
 
 // Колко пред играча е съперникът: минус е назад. Избягалият кара по-спокойно, изостаналият настъпва.
 const lead = (m, me, V) => {
@@ -35,7 +36,7 @@ const lead = (m, me, V) => {
 export const rubber = (m, me, lvl) =>
   LEVELS[lvl].top -
   (lvl < 3 && !m.st.P.closed ? 0.012 : 0) + // от точка до точка има повече прави, там са с още малко по-бавни
-  (m.boss ? BOSS_TOP + (LEVELS[lvl].late ? BOSS_RUN * (m.late || 0) : 0.012) : 0) - lead(m, me, LEVELS[lvl]) * 0.15;
+  (m.boss ? BOSS_TOP + (LEVELS[lvl].late ? BOSS_RUN * (m.late || 0) : 0.012 + BOSS_FAR * (m.late || 0)) : 0) - lead(m, me, LEVELS[lvl]) * 0.15;
 
 const SPREAD = [0.9, -0.9, 0, 0.45, -0.45, 0.7, -0.7]; // всеки си има своя страна от пътя, за да не карат в колона
 export function drive(m, cars, lvl, dt, me) {
@@ -52,7 +53,7 @@ export function drive(m, cars, lvl, dt, me) {
     next: 4 + Math.random() * 6,
     pace: m.boss ? (V.late ? BOSS_PACE : BOSS_SOLO) : (m.pace || 1 - Math.random() * 0.03) - Math.random() * 0.025,
   }); // m.pace: колко е бърз през цялата купа; на всяко трасе е малко по-добър или по-лош
-  if (m.boss && V.late) {
+  if (m.boss && (V.late || (lvl < 3 && !P.closed))) {
     // колко изостава от най-предния компютърен съперник: от 0 до 1
     m.late = 0;
     for (const r of cars) if (r !== m && !r.man && !r.done) m.late = Math.max(m.late, clamp((r.S + 12 - m.S) / 60, 0, 1));

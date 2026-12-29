@@ -602,8 +602,6 @@ const EN = {
     'Tuck in behind another car: the slipstream pulls you along and fills your Turbo.',
   'Стрелките завиват, нагоре е газ, надолу е спирачка. Shift пуска турбото, V сменя изгледа.':
     'Arrows steer, up is gas, down is brake. Shift fires the Turbo, V changes the view.',
-  'Триъгълникът е над колата, която е на пътя ти: заобиколи я или ѝ присветни, за да се дръпне. Колкото по-близо минеш, толкова повече точки. Тежък удар е край.':
-    'The triangle marks the car in your way: go around it or flash your lights and it moves over. The closer you pass, the more points. A hard crash ends the run.',
   Лунапаркът: 'The Funfair',
   'Широки завои и светлини по здрач.': 'Wide bends and lights at dusk.',
   'Колко време': 'How long',

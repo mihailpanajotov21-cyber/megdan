@@ -482,7 +482,6 @@ export const ES = {
   'Натисни газта точно на „Давай!“ и тръгваш първи.': 'Pisa el gas justo en “¡Ya!” y sales primero.',
   'Залепи се зад друга кола: въздушната струя те дърпа и пълни турбото.': 'Pégate detrás de otro coche: el rebufo tira de ti y llena tu Turbo.',
   'Стрелките завиват, нагоре е газ, надолу е спирачка. Shift пуска турбото, V сменя изгледа.': 'Las flechas giran, arriba es gas, abajo es freno. Shift lanza el Turbo, V cambia la vista.',
-  'Триъгълникът е над колата, която е на пътя ти: заобиколи я или ѝ присветни, за да се дръпне. Колкото по-близо минеш, толкова повече точки. Тежък удар е край.': 'El triángulo marca el coche que te estorba: esquívalo o hazle luces y se aparta. Cuanto más cerca pases, más puntos. Un choque fuerte termina la partida.',
   Лунапаркът: 'La Feria',
   'Широки завои и светлини по здрач.': 'Curvas anchas y luces al atardecer.',
   'Колко време': 'Cuánto tiempo',
