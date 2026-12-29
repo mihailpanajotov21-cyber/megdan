@@ -16,7 +16,7 @@ async function base() {
   if (!url) throw new Error('OFF');
   return url + '/times';
 }
-async function ask(q, body) {
+export async function ask(q, body) {
   const r = await fetch((await base()) + q, { method: body ? 'POST' : 'GET', body, signal: AbortSignal.timeout?.(80000) }), // безплатният сървър понякога се буди до минута
     j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.why || String(r.status));

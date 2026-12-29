@@ -7,6 +7,7 @@ import { BIG, bigDone, bigNext, short, dayNo, nextDay } from './goals.js';
 import { clock } from './hud.js';
 import { carOf } from './cars.js';
 import { MILE, miles, pace } from './units.js';
+import { weekNo, weekEnd } from '../server/week.js';
 
 // Изгледите в Traffic: всеки има свой медал за изминатия път
 export const LOOKS = { zalez: 'Залез', planina: 'Планина', pustinya: 'Пустиня', more: 'Море', grad: 'Нощен град', gora: 'Гора' };
@@ -158,6 +159,9 @@ const WRITE = {
     arc(c, 0, -r, r, s, up(m.name), '#fff', true, w / r, 0.2);
     c.restore();
   },
+  week(c, m, k) {
+    WRITE.top(c, m, k);
+  },
   days(c, m, k) {
     const year = m.v >= 730 && !m.card,
       full = year ? Math.floor(m.v / 365) : m.v,
@@ -205,9 +209,16 @@ export const medals = {
       const q = save.tops?.[s.id];
       return { kind: 'top', id: s.id, base: 't' + (q ? tierOf(q.n) : 3), name: t(s.name), v: q?.n || 0, time: q?.time };
     }),
+  week: () =>
+    save.won7?.length
+      ? save.won7.map(q => ({ kind: 'week', id: 'w' + q.n, base: 't' + tierOf(q.p), name: weekName(q.n), v: q.p, time: q.t }))
+      : [{ kind: 'week', id: 'w' + weekNo(), base: 't3', name: t('Седмичен турнир'), v: 0 }],
   days: () =>
     [...DAYS, Math.max(730, bd().day.best >= 730 ? Math.floor(bd().day.best / 365) * 365 : 0)].map(d => ({ kind: 'days', id: 'd' + d, base: 'd' + (d > 730 ? 730 : d), name: dayName(d), v: bd().day.best >= d ? d : 0, goal: d })),
 };
+// седмицата се казва с датата, на която свършва
+export const weekName = n => t('Турнир {0}', new Date(weekEnd(n) - 864e5).toLocaleDateString(lang(), { day: 'numeric', month: 'short', timeZone: 'UTC' }));
+export const weekMedal = q => ({ kind: 'week', id: 'w' + q.n, base: 't' + tierOf(q.p), name: weekName(q.n), v: q.p, time: q.t, say: t('Място {0} в турнира', q.p) });
 const dayName = d => (d >= 730 ? t('{0} години подред', d / 365) : d === 1 ? t('1 ден') : t('{0} дни подред', d));
 export const count = () => {
   const all = Object.values(medals).flatMap(f => f());
@@ -278,6 +289,7 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
     ['road', 'Между колите'],
     ['dist', 'Изминат път'],
     ['top', 'Рекорди'],
+    ['week', 'Турнир'],
     ['speed', 'Скорост'],
     ['days', 'Поредица'],
   ];
@@ -292,6 +304,10 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
           ? m.v
             ? t('Топ 100: #{0}', m.v)
             : t('Виж Топ 100')
+          : m.kind === 'week'
+            ? m.v
+              ? t('Място {0} в турнира', m.v)
+              : t('Влез в първите 100')
           : m.kind === 'speed'
             ? t('{0} км/ч', m.v || m.now)
             : m.v
@@ -304,6 +320,7 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
     paint(c, m, 1, 320).catch(() => {});
     b.onclick = () => {
       if (m.kind === 'top') return snd.tick(), list(m);
+      if (m.kind === 'week' && !m.v) return snd.tick(), list(m);
       if (!m.v) return snd.no();
       snd.tick();
       show([{ ...m, say: goal(m), again: true }]);
@@ -364,6 +381,8 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
       $('md-foot').textContent =
         tab === 'top'
           ? t('Злато: 1. до 10. място. Сребро: 11. до 50. Бронз: 51. до 100. Времената се карат в „Рекорди“, с Ghost не се броят.')
+          : tab === 'week'
+            ? t('Всяка седмица една писта и една кола за всички. Първите 100 взимат бадж и монети. Влиза се от „Трофеи“.')
           : tab === 'dist'
             ? t('По един бадж за всеки изглед в Traffic. Километрите се събират от всички карания.')
             : '';
@@ -380,7 +399,7 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
       b = tile(m);
     b.onclick = () => {
       snd.tick();
-      open('top');
+      open(m.kind === 'week' ? 'week' : 'top');
     };
     const h = el('h3', '', t('Топ 100: {0}', m.name));
     p.append(h, wait, ol);
@@ -397,7 +416,7 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
     try {
       const L = await board(m.id);
       if (!p.isConnected) return;
-      wait.textContent = L.length ? '' : t('Още няма времена. Карай го в „Рекорди“ и си първи.');
+      wait.textContent = L.length ? '' : m.kind === 'week' ? t('Още няма времена. Бъди първи.') : t('Още няма времена. Карай го в „Рекорди“ и си първи.');
       wait.hidden = !!L.length;
       ol.append(
         ...L.map((q, i) => {
@@ -467,7 +486,7 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
         const k = Math.min(1, Math.max(0, (s - hit - 120) / long)),
           e = 1 - (1 - k) ** 3,
           a = m.was ? m.was / m.v : 0;
-        draw(m.kind === 'top' ? e : a + (1 - a) * e);
+        draw(/^(top|week)$/.test(m.kind) ? e : a + (1 - a) * e);
         if (k === 1) fin = true;
       }
       const busy = paper?.step(now);
@@ -573,7 +592,12 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
     after = null;
     if (!box.hidden) end();
   }
-  return { open, show, close, get on() {
+  // класацията на турнира, направо от „Трофеи“
+  const race7 = m => {
+    open('week');
+    list(m);
+  };
+  return { open, show, close, race7, get on() {
     return !box.hidden;
   }, skip: () => (step ? step() : next()) };
 }

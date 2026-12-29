@@ -7,6 +7,7 @@ import { viewRow } from './views.js';
 import { lite } from './lite.js';
 import { Play, VIEWS, PER_RIVAL, soloPay, jetPay, PRIZE } from './play.js';
 import { readGhost, keepGhost } from './spirit.js';
+import { state as wkState, beat as wkBeat, ghost as wkGhost, send as wkSend, over as wkOver, WEEK_PAY, now as wkNow } from './tourney.js';
 import { pack, link, asked, fetchDuel, restore, lapOf, DARES, today as dayOf } from './duel.js';
 import { RECS, HOUSE, top as fastest, beat, house } from './records.js';
 import { Hud, clock, mmss, outline } from './hud.js';
@@ -49,7 +50,7 @@ import { rankScreen } from './rise.js';
 import { keyTip, keyTable, legend } from './keys.js';
 import { rulesScreen } from './rules.js';
 import { extras } from './book.js';
-import { medalScreen, won, visit, count } from './medals.js';
+import { medalScreen, won, visit, count, weekMedal } from './medals.js';
 import { note, sync, board } from './times.js';
 import { RANKS } from '../server/rank.js';
 import { tidy, tidyMail } from './tidy.js';
@@ -346,6 +347,7 @@ function home() {
       if (q) note(s.id, q.time, q.car);
     }
     sync().then(fresh100);
+    weekOver();
   }
   plaza.show(save.car, tuneOf(save.car));
   plaza.face(-0.75);
@@ -747,6 +749,84 @@ function squeeze(box) {
 }
 // Купа: четирите трасета, наградата и докъде си стигнал
 // Най-много, което още може да донесе избраният трофей: наградата и по 500 за всяко оставащо състезание
+// Картата на седмичния турнир: пистата, колата, моето време и колко остава
+function weekCard() {
+  const w = wkNow(),
+    q = wkState(),
+    s = stageOf(w.st),
+    b = el('button', 'trk week'),
+    m = el('div', 'wk-m'),
+    tx = el('div'),
+    left = Math.max(0, w.end - Date.now()),
+    d = Math.floor(left / 864e5);
+  m.append(trackLine((paths[s.id] ||= makePath(s)), 150, 100));
+  tx.append(
+    el('b', '', t('Седмичен турнир')),
+    el('span', '', t('{0} с {1}. Една кола за всички.', t(s.name), t(carOf(w.car).name))),
+    el('em', 'st', t('Първите 100: бадж и до {0} монети', money(WEEK_PAY(1)))),
+    el('em', 'st', q.t ? (q.p ? t('Твоето: {0}, място {1}', clock(q.t, 2), q.p) : t('Твоето: {0}', clock(q.t, 2))) : t('Още не си карал')),
+    el('em', 'st', d > 0 ? t('Остават {0} дни', d + 1) : t('Свършва след {0} ч', Math.max(1, Math.ceil(left / 36e5)))),
+  );
+  b.append(m, tx);
+  b.setAttribute('aria-pressed', !!save.opt.wk);
+  b.onclick = () => {
+    save.opt.wk = 1;
+    store();
+    snd.tick();
+    solo(true);
+  };
+  return b;
+}
+async function weekly() {
+  const w = wkNow(),
+    st = stageOf(w.st),
+    tune = save.cars.includes(w.car) ? tuneOf(w.car) : {};
+  cup = null;
+  if (
+    !(await prepare(
+      st,
+      S => {
+        const g = wkGhost(S.P.n);
+        return new Play(ctx(), S, {
+          car: w.car,
+          tune,
+          up: w.up,
+          rivals: 0,
+          lvl: save.opt.lvl,
+          view: save.opt.view,
+          line: save.opt.line,
+          still: save.opt.ghost === false,
+          wk: w,
+          trial: g ? { ...g, car: w.car, tune } : house(S, id => fleet.by[id].dim),
+          best: (time, tape) => (wkBeat(S.P.n, time, tape), 0),
+        });
+      },
+      t('Седмичен турнир: {0}', t(carOf(w.car).name)),
+      [w.car, tune.rim],
+    ))
+  )
+    return;
+  input.clear();
+  hud.open(play, wkState().t ? '' : t(LINETIP));
+  $('r-keys').replaceChildren(...(!touched && save.races <= 10 ? [legend(save.opt, el, false)] : []));
+  go('race');
+  last = performance.now();
+}
+const weekBoard = () => {
+  const w = wkNow();
+  medalUi.race7({ kind: 'week', id: w.id, base: 't3', name: t('Седмичен турнир'), v: wkState().p || 0, time: wkState().t });
+};
+// Мястото от миналата седмица: бадж и монети, веднъж
+async function weekOver() {
+  try {
+    const q = await wkOver();
+    if (!q) return;
+    purses();
+    if (mode === 'home') medalUi.show([{ ...weekMedal(q), say: t('Място {0} в турнира: {1} монети', q.p, money(WEEK_PAY(q.p))) }]);
+  } catch {
+    /* без връзка: следващия път */
+  }
+}
 const cupMost = () => {
   const c = cupOf(save.opt.stage.cup);
   return cupPrize(c, 1) + PRIZE[0] * (c.st.length - (cupRun(c.id)?.i || 0));
@@ -797,9 +877,10 @@ function cupCard(c) {
     ),
   );
   b.append(m, tx);
-  b.setAttribute('aria-pressed', save.opt.stage.cup === c.id);
+  b.setAttribute('aria-pressed', !save.opt.wk && save.opt.stage.cup === c.id);
   b.onclick = () => {
     save.opt.stage.cup = c.id;
+    save.opt.wk = 0;
     store();
     snd.tick();
     solo(true);
@@ -840,7 +921,7 @@ function solo(keep) {
   both.append(a, b, tip);
   box.replaceChildren(
     ...(o.mode === 'cup'
-      ? CUPS.map(cupCard)
+      ? [weekCard(), ...CUPS.map(cupCard)]
       : o.mode === 'top'
         ? RECS.map(s => card(s, false, champ(s.id)))
         : STAGES.filter(s => s.mode === o.mode).map(s => card(s))),
@@ -849,7 +930,7 @@ function solo(keep) {
   if (o.mode === 'traffic') box.append(jobList());
   if (o.mode === 'drift') box.append(slideInfo());
   const race = o.mode === 'laps' || o.mode === 'race',
-    going = o.mode === 'cup' && !!cupRun(o.stage.cup);
+    going = o.mode === 'cup' && !o.wk && !!cupRun(o.stage.cup);
   $('s-new').hidden = !going;
   const buy = o.mode !== 'cup' && !opened(o.stage[o.mode]) && TRACKS[o.stage[o.mode]];
   $('s-go').firstChild.textContent = buy
@@ -869,6 +950,7 @@ function solo(keep) {
   $('s-time').hidden = o.mode !== 'drift';
   $('s-riv').hidden ||= jet;
   $('s-rules').hidden = o.mode !== 'traffic';
+  $('s-car').hidden = o.mode === 'cup' && !!o.wk; // в турнира колата е една за всички
   $('s-time')
     .querySelector('.seg')
     .replaceChildren(
@@ -886,7 +968,7 @@ function solo(keep) {
   $('s-riv').querySelector('b').textContent = o.riv;
   // Какво се печели: на бутона за тръгване, под всяка трудност и за всеки съперник
   $('s-riv').querySelector('em').replaceChildren(el('i', 'coin'), t('+{0} за всеки', PER_RIVAL[o.lvl]));
-  const most = buy ? 0 : jet ? jetPay(o.lvl) : race ? soloPay(o.lvl, riv) : o.mode === 'drift' ? SLIDE_CAP - slideDay() : o.mode === 'cup' ? cupMost() : 0;
+  const most = buy ? 0 : jet ? jetPay(o.lvl) : race ? soloPay(o.lvl, riv) : o.mode === 'drift' ? SLIDE_CAP - slideDay() : o.mode === 'cup' && !o.wk ? cupMost() : 0;
   $('s-go').lastChild.replaceChildren(...(most > 0 ? [el('i', 'coin'), race && !riv ? money(most) : t('до {0}', money(most))] : []));
   $('s-lvl')
     .querySelector('.seg')
@@ -1706,8 +1788,9 @@ function topped(id, road, time, tape) {
 // Призракът се вижда, когато караш сам за време, не в купите
 const ghost = (st, c) =>
   c || save.opt.ghost === false || (st.mode !== 'laps' && st.mode !== 'race') ? null : readGhost(st.id, (paths[st.id] ||= makePath(st)).n);
-const redo = () => (play?.o.vs ? takeDare(play.o.vs) : start());
+const redo = () => (play?.o.vs ? takeDare(play.o.vs) : play?.o.wk ? weekly() : start());
 async function start() {
+  if (save.opt.mode === 'cup' && save.opt.wk) return weekly();
   const o = save.opt,
     c = o.mode === 'cup' ? cupOf(o.stage.cup) : null,
     q = c && cupRun(c.id, true),
@@ -1805,7 +1888,7 @@ async function sendDare(g, b) {
 // Най-бързото от това каране, готово за линк; null, ако няма какво да се прати
 function dareOf(r) {
   const id = play.S.id;
-  if (cup || play.o.duel || play.o.rank || r.net || !r.time && !r.runs?.length || !DARES.some(s => s.id === id)) return null;
+  if (cup || play.o.wk || play.o.duel || play.o.rank || r.net || !r.time && !r.runs?.length || !DARES.some(s => s.id === id)) return null;
   const me = play.o.vs ? { car: play.o.car, tune: play.o.tune, up: play.o.up } : { car: save.car, tune: tuneOf(save.car), up: upOf(save.car) },
     g = { st: id, ...me, name: save.opt.name || '' };
   if (r.runs?.length) return { ...g, time: r.best.time, d: r.best.tape.d };
@@ -2150,6 +2233,24 @@ function result() {
     box.append(f);
     r.coins = 60 + (r.bonus || 0);
     rec = r.bonus ? t('Първа победа за деня') : t('Най-много {0} км/ч', r.top);
+  } else if (r.trial && play.o.wk) {
+    const q = r.best,
+      s = wkState(),
+      first = Math.abs(s.t - q.time) < 0.002, // това е най-доброто ми за седмицата
+      f = el('div', 'facts'),
+      place = el('span', '', acc.uid ? '…' : t('само с акаунт'));
+    box.append(el('h2', '', first ? t('Най-доброто ти') : clock(q.time, 2)));
+    box.classList.toggle('win', first);
+    box.append(el('p', 'sub', t('Седмичен турнир: {0}', t(stageOf(id).name))));
+    f.append(row2(t('Това каране'), clock(q.time, 2)), row2(t('Най-добро за седмицата'), clock(s.t, 2)), row2(t('Място'), place));
+    box.append(f);
+    if (acc.uid)
+      (s.sent && s.p && !first ? Promise.resolve(s.p) : wkSend()).then(
+        p => (place.textContent = p ? String(p) : t('още не се вижда')),
+        () => (place.textContent = t('Няма връзка')),
+      );
+    r.coins = 60;
+    rec = t('Най-много {0} км/ч', r.top);
   } else if (r.trial) {
     const q = r.best,
       g = play.o.trial,
@@ -2374,6 +2475,12 @@ function result() {
     );
   } else if (r.net || play.o.duel) {
     p.append(...friends.buttons());
+  } else if (play.o.wk) {
+    p.append(
+      btn('go white', t('Още веднъж'), () => weekly()),
+      btn('bt', t('Класация'), () => (solo(), weekBoard())),
+      btn('bt', t('Трофеи'), () => solo()),
+    );
   } else if (play.o.vs) {
     const g = play.o.vs;
     p.append(

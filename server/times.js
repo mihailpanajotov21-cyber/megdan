@@ -5,6 +5,7 @@
 import * as base from './base.js';
 import { clamp } from './rank.js';
 import { nick } from './words.js';
+import { week, weekNo, isWeek } from './week.js';
 
 // Под това време минаването е измислено: 80% от това на идеален компютър с най-бързата кола, която се купува. Обиколка или цялото трасе
 export const LEAST = { yazovira: 22.5, letishte: 25.6, karierata: 21.7, solnitsite: 24, dyunite: 25.1, gradat: 22.3, kanyona: 27, predela: 36.3, koncheto: 32.1, kaliakra: 29.5, defileto: 46.8, okolovrastno: 33.3 };
@@ -55,12 +56,17 @@ async function save(m) {
       car = String(r?.[1] || '');
     if (r && CARS.has(car) && time >= LEAST[st] * 1000 && time < 6e5 && !(old?.[st]?.[0] <= time)) set[st] = [time, car];
   }
+  // седмичният турнир: само тази седмица и само с нейната кола
+  const w = week(),
+    k = m.runs?.[w.id],
+    ms = Math.round(+k?.[0] * 1000);
+  if (k && k[1] === w.car && ms >= LEAST[w.st] * 1000 && ms < 6e5 && !(old?.[w.id]?.[0] <= ms)) set[w.id] = [ms, w.car];
   const all = { ...old, ...set };
   if (Object.keys(set).length) {
     await base.putTimes(uid, nick(m.name, clamp(+m.no || 0, 0, 1e9)), set);
     for (const st in set) lists.delete(st);
   }
-  for (const st in all) if (m.runs?.[st] || m.all) places[st] = { n: await base.faster(st, all[st][0]).then(n => n + 1), time: all[st][0] / 1000 };
+  for (const st in all) if (m.runs?.[st] || m.ask === st || (m.all && !isWeek(st))) places[st] = { n: await base.faster(st, all[st][0]).then(n => n + 1), time: all[st][0] / 1000 };
   return { places };
 }
 
@@ -84,7 +90,7 @@ export function times(q, r, ip) {
   (async () => {
     if (q.method === 'POST') return save(await body(q));
     const st = u.searchParams.get('stage');
-    if (!Object.hasOwn(LEAST, st)) return { why: 'STAGE' };
+    if (!Object.hasOwn(LEAST, st) && !(isWeek(st) && [0, 1].includes(weekNo() - +st.slice(1)))) return { why: 'STAGE' };
     return { list: (await list(st)).map(({ name, time, car }) => ({ n: nick(name), t: time / 1000, c: car })) };
   })().then(
     o => out(o, o.why ? 400 : 200),
