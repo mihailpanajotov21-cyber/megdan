@@ -1176,7 +1176,7 @@ function rankRim(base, k) {
           bevelThickness: bev,
           bevelSegments: 1,
           curveSegments: 8,
-        }).toNonIndexed(),
+        }),
         q = g.attributes.position;
       for (let i = 0; i < q.count; i++) {
         const u = q.getX(i),

@@ -676,8 +676,14 @@ export class Traffic {
     if (this.halo)
       for (const m of [this.halo, this.pool, this.lamp]) {
         m.geometry.dispose();
+        m.material.map?.dispose();
         m.material.dispose();
         m.dispose();
+      }
+    for (const m of [this.shadow, this.mark])
+      if (m) {
+        m.material.map?.dispose();
+        m.material.alphaMap?.dispose();
       }
   }
 }
