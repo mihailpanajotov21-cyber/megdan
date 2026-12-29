@@ -739,4 +739,7 @@ export const FR = {
   'Максимална скорост': 'Vitesse maxi',
   безплатна: 'gratuite',
   'Безплатна кола': 'Voiture gratuite',
+  'Изглед в Traffic': 'Vue en Trafic',
+  'Спечелени трофеи': 'Trophées gagnés',
+  'На първо място: бронзов, сребърен и златен.': 'Premières places : bronze, argent et or.',
 };

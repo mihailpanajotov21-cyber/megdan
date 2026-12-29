@@ -727,7 +727,7 @@ function commons(P) {
   P.on(taxi, '#ffc414', [0, 0.5, 0]);
   P.rect(0, 0, 0.62, 0.028, '#111216', FLAT);
   P.rect(0, 0.172, 0.62, 0.028, '#111216', FLAT);
-  P.text('ТАКСИ', 0.31, 0.1, 0.15, '#111216', null, 0.56, '900');
+  P.text('TAXI', 0.31, 0.1, 0.15, '#111216', null, 0.56, '900');
   C.taxi = taxi;
   C.rims = wheels(P);
   return C;

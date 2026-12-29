@@ -738,4 +738,7 @@ export const TR = {
   'Максимална скорост': 'Azami hız',
   'безплатна': 'ücretsiz',
   'Безплатна кола': 'Ücretsiz araba',
+  'Изглед в Traffic': 'Trafikte kamera',
+  'Спечелени трофеи': 'Kazanılan kupalar',
+  'На първо място: бронзов, сребърен и златен.': 'Birincilik: bronz, gümüş ve altın.',
 };

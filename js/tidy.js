@@ -102,12 +102,15 @@ export function tidy() {
   for (const k of ['tune', 'own', 'up', 'rec', 'cup', 'cups']) if (!obj(save[k])) save[k] = {};
   if (!obj(save.jobs)) save.jobs = { n: 0, last: '', list: [], top: {} };
   if (!obj(save.jobs.top)) save.jobs.top = {};
+  const had = obj(save.won) ? save.won : {},
+    won = (save.won = {});
   for (const c of CUPS) {
     // най-доброто място и започнатата купа
     const p = save.cups[c.id],
       q = save.cup[c.id],
       all = (v, f) => Array.isArray(v) && v.every(f);
     if (!(Number.isInteger(p) && p >= 1 && p <= 8)) delete save.cups[c.id];
+    won[c.id] = int(had[c.id], 0, 1e6, save.cups[c.id] === 1 ? 1 : 0); // спечелените преди да се броят: поне един
     if (
       q &&
       !(
@@ -171,7 +174,14 @@ export function tidy() {
   o.mode = one(o.mode, ['laps', 'race', 'top', 'traffic', 'drift', 'cup'], 'laps');
   o.time = o.time === 120 ? 0 : one(o.time, TIMES, TIMES[0]); // двете минути станаха безкрайно
   o.lvl = one(o.lvl, [0, 1, 2], 0);
-  o.view = one(o.view, [0, 1, 2, 3, 4], 0);
+  if (!o.cam) {
+    // от 29 декември камерата по подразбиране е по-далече, а в Traffic от небето; друг избран изглед си остава
+    if (!o.view) o.view = 1;
+    o.viewT = 4;
+    o.cam = 1;
+  }
+  o.view = one(o.view, [0, 1, 2, 3, 4], 1);
+  o.viewT = one(o.viewT, [0, 1, 2, 3, 4], 4);
   o.rule = one(o.rule, ['eq', 'real'], 'eq');
   o.bots = one(o.bots, [0, 1, 2, 3], 0);
   o.name = tidyName(o.name);
