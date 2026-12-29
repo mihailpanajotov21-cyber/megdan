@@ -467,7 +467,7 @@ export class Traffic {
           if (soft) this.gone(c);
           c.hit = 0.5;
         } else if (!c.bye && Math.abs(close) > SOFT && !(soft && c.d > 0 && c.dir > 0)) {
-          ev.push({ k: 'crash', p: 1, c });
+          ev.push({ k: 'crash', p: 1, sg: -sg, c });
           if (close > 0) c.v = Math.max(-14, c.v + close * 0.35 * c.dir);
           c.v0 = c.push = 0;
           c.hit = 9;
