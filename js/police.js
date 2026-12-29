@@ -522,10 +522,17 @@ export class Police {
         q.c.root.visible = false;
       } else {
         const D = put(q, c.d, c.l, c.yaw + clamp(c.lv * 0.05, -0.3, 0.3) * (c.st === 'out' ? 0 : 1));
+        // мине ли през камерата зад теб, прозира и не заслепява
+        const back = c.d < -2.5 && c.d > -15,
+          clear = back ? clamp((Math.abs(c.l - me.l) - 1.5) / 1.2, 0, 1) : 1,
+          soft = back ? clamp((D - 2.5) / 5, 0, 1) : 1;
+        c.fade = (c.fade ?? 1) + (0.12 + 0.88 * clear - (c.fade ?? 1)) * Math.min(1, dt * 12);
+        q.c.fade(c.fade > 0.985 ? 1 : c.fade);
+        for (const x of [q.r, q.b]) x.scale.multiplyScalar(soft * clear);
+        for (const x of q.lamps) x.visible = clear > 0.5 && soft > 0.6;
         q.c.body.rotation.z = clamp(-c.lv * 0.012, -0.06, 0.06);
         q.c.spin(c.st === 'out' ? 0 : c.v * dt);
         q.c.setSteer(clamp(c.lv * 0.07, -0.4, 0.4));
-        void D;
       }
       if (c.st !== 'out' && Math.abs(c.d) < nd) {
         nd = Math.abs(c.d);
@@ -536,7 +543,10 @@ export class Police {
       this.block.cars.forEach((q, i) => {
         const n = 3 + i;
         used.add(n);
-        if (this.block.d > -60) put(this.pool[n], this.block.d, q.l, q.yaw);
+        if (this.block.d > -60) {
+          this.pool[n].c.fade(1);
+          put(this.pool[n], this.block.d, q.l, q.yaw);
+        }
         else this.pool[n].c.root.visible = false;
       });
     this.pool.forEach((q, i) => {

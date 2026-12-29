@@ -14,7 +14,7 @@ const KM = [10, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000
 const FAST = [200, 250, 300, 350, 400, 450, 500]; // при тези скорости излиза медалът за скорост
 const DAYS = [1, 7, 30, 120, 365]; // после на всяка година
 const PAY = n => 100 * Math.min(5, n); // монети за деня: 100, 200, 300, 400 и нататък по 500
-const ROADS = { magistralata: 'r1', nasreshto: 'r2' };
+const ROADS = { magistralata: 'r1', nasreshto: 'r2', potera: 'r3' };
 const RUNS = STAGES.filter(s => (s.mode === 'laps' || s.mode === 'race') && !s.jet);
 
 export const lastDay = n => (n >= 365 ? Math.floor(n / 365) * 365 : DAYS.filter(d => d <= n).pop() || 0); // последният спечелен бадж от поредицата
