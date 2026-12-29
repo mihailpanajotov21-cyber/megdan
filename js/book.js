@@ -117,7 +117,7 @@ const R0 = [-13, 9, -6, 15],
   INK = ['#1f4fb0', '#1c7a4a', '#a3262f', '#5a2a8f'];
 const when = no => {
   try {
-    return new Intl.DateTimeFormat({ bg: 'bg-BG', en: 'en-GB' }[lang()] || lang(), { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'Europe/Sofia' }).format(new Date(no * 864e5 + 432e5)).replace(/\s?г\./, '');
+    return new Intl.DateTimeFormat({ bg: 'bg-BG', en: /^en-/.test(navigator.language) ? navigator.language : 'en-GB' }[lang()] || lang(), { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'Europe/Sofia' }).format(new Date(no * 864e5 + 432e5)).replace(/\s?г\./, '');
   } catch {
     return '';
   }
