@@ -393,7 +393,10 @@ export class Hud {
     if (p.traffic) {
       e.flash.classList.toggle('rdy', !m.done && !!p.traffic.aim(m)); // свети, когато колата отпред ще го види
       this.set('pos', money(p.traffic.score));
-      this.set('of', p.traffic.k > 1 && !m.done ? '×' + p.traffic.k : ''); // над 200 км/ч и насрещно
+      // над 200 км/ч и насрещно; до знака пише и защо е двойно
+      this.set('of', p.traffic.k > 1 && !m.done ? '×' + p.traffic.k : '');
+      const why = p.traffic.k > 1 ? tr(p.traffic.wrong ? (p.traffic.k > 2 ? 'над 200 км/ч и насрещно' : 'насрещно') : 'над 200 км/ч') : '';
+      if (e.of.dataset.why !== why) e.of.dataset.why = why;
       const left = p.traffic.left;
       e.cb.classList.toggle('on', left > 0);
       if (left > 0) {
