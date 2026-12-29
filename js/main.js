@@ -708,8 +708,16 @@ function jobList(live) {
 // Дългите мисии (на немски и руски) стават с по-дребни букви, за да остане всяка на един ред
 function squeeze(box) {
   for (const q of box.querySelectorAll('.jobs:has(.bigs) .job > span')) {
-    q.style.fontSize = '';
-    for (let f = 1; q.scrollWidth > q.clientWidth && f > 0.68; ) q.style.fontSize = (f -= 0.04).toFixed(2) + 'rem';
+    const n = q.parentElement.querySelector('em small');
+    const fit = to => {
+      q.style.fontSize = '';
+      for (let f = 1; q.scrollWidth > q.clientWidth && f > to; ) q.style.fontSize = (f -= 0.04).toFixed(2) + 'rem';
+    };
+    if (n) n.textContent = n.dataset.all ||= n.textContent;
+    fit(0.82);
+    // „5 от 9“ става „5/9“, преди буквите да станат твърде дребни
+    if (n && q.scrollWidth > q.clientWidth) n.textContent = n.dataset.all.replace(/^([\d.,\s]*\d)\D+?(\d[\d.,\s]*).*$/, (_, x, y) => x + '/' + y.trim());
+    fit(0.68);
   }
 }
 // Купа: четирите трасета, наградата и докъде си стигнал
