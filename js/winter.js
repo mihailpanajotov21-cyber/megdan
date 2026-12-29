@@ -181,6 +181,7 @@ export function winter({ S, scene, inst, spot, yaw, R, q, wl, h, L, P, put, soli
     gab.computeVertexNormals();
     const body = merge([
       [box(W + 0.3, 7, D + 0.3), '#8d8a88', [0, -2.5, 0]],
+      [new THREE.SphereGeometry(1, 14, 5, 0, TAU, 0, Math.PI / 2).scale(W * 0.98, 3.4, D * 0.94), '#eef3ff', [0, -2.5, 0]], // навятият сняг около нея
       [box(W, H - 1, D), c1, [0, 1 + (H - 1) / 2, 0]],
       [gab, c2],
       ...[0, 1, 2, 3, 4, 5].map(i => [box(W + 0.12, 0.05, D + 0.12), '#3a2415', [0, 1.1 + (i * (H - 1.1)) / 5.4, 0]]),
