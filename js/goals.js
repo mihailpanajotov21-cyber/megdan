@@ -343,6 +343,7 @@ export function cupScore(id, q, order) {
   if (end) {
     delete save.cup[id];
     save.cups[id] = Math.min(save.cups[id] || 9, place);
+    if (place === 1) save.won[id] = (save.won[id] || 0) + 1;
   } else save.cup[id] = q;
   return { c, table, place, end, now: last + 1, coins: end ? cupPrize(c, place) : 0 };
 }

@@ -241,6 +241,9 @@ const EN = {
   'Максимална скорост': 'Top speed',
   'безплатна': 'free',
   'Безплатна кола': 'Free car',
+  'Изглед в Traffic': 'View in Traffic',
+  'Спечелени трофеи': 'Trophies won',
+  'На първо място: бронзов, сребърен и златен.': 'First place: bronze, silver and gold.',
   // мисии, задача за деня, трофеи
   Мисии: 'Missions',
   '{0} от {1}': '{0} of {1}',
