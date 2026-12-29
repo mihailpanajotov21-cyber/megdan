@@ -20,6 +20,7 @@ const fresh = () => ({
   big: [], // взетите големи награди в Traffic: точките им
   cup: {},
   cups: {},
+  won: {}, // колко пъти съм бил първи във всеки трофей
   adm: [],
   learn: 0,
   bd: { km: {}, top: 0, day: { no: 0, n: 0, best: 0 } }, // баджове: метри по изгледи в Traffic, най-високата скорост, поредицата от влизания
@@ -36,7 +37,9 @@ const fresh = () => ({
     stage: { laps: 'yazovira', race: 'predela', traffic: 'magistralata', drift: 'lunapark', cup: 'bronze', top: 'yazovira' },
     riv: 5,
     lvl: 0,
-    view: 0,
+    view: 1, // изгледи: отзад отдалече, а в Traffic от небето
+    viewT: 4,
+    cam: 0, // 1: старият избор на изглед вече е минал на новите (tidy.js)
     rule: 'eq',
     time: 60,
     bots: 0,

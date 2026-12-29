@@ -845,7 +845,7 @@ export class Play {
       me.beam.scale.set(1 + k * 0.25, 1, 1 + k * 0.75);
       me.c.lamps(1 + k * 2);
       this.glow.set(this.view === 2 || this.view === 3 ? k * 0.35 : k);
-      this.traffic.draw(me.r, this.t + 10, 1 + k * 5, this.camera.position, !me.r.done && this.view !== 4);
+      this.traffic.draw(me.r, this.t + 10, 1 + k * 5, this.camera.position, !me.r.done);
     }
 
     const m = me.r;

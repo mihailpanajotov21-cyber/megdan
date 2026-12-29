@@ -695,6 +695,13 @@ function jobList(live) {
   box.append(h, w);
   return box;
 }
+// Дългите мисии (на немски и руски) стават с по-дребни букви, за да остане всяка на един ред
+function squeeze(box) {
+  for (const q of box.querySelectorAll('.jobs:has(.bigs) .job > span')) {
+    q.style.fontSize = '';
+    for (let f = 1; q.scrollWidth > q.clientWidth && f > 0.68; ) q.style.fontSize = (f -= 0.04).toFixed(2) + 'rem';
+  }
+}
 // Купа: четирите трасета, наградата и докъде си стигнал
 // Най-много, което още може да донесе избраният трофей: наградата и по 500 за всяко оставащо състезание
 const cupMost = () => {
@@ -854,6 +861,7 @@ function solo(keep) {
   $('s-car').querySelector('.bt span').textContent = t(carOf(save.car).name);
   go('solo');
   if (keep) box.scrollLeft = at;
+  squeeze(box);
   const on = box.querySelector('.trk[aria-pressed=true]'),
     L = on && on.offsetLeft - box.offsetLeft - 12; // избраното трасе да се вижда
   if (on && (L < box.scrollLeft || L + on.offsetWidth > box.scrollLeft + box.clientWidth)) box.scrollLeft = L;
@@ -1070,30 +1078,35 @@ function settings() {
       ),
     ),
   ];
-  rows.push(
-    row(
-      t('Изглед'),
-      t('По време на каране се сменя и с бутона до паузата.'),
-      seg(
-        [
-          [0, t('Близо')],
-          [1, t('Далече')],
-          [2, t('От капака')],
-          [3, t('От мястото')],
-          [4, t('От небето')],
-        ],
-        o.view || 0,
-        v => {
-          o.view = v;
-          if (live) {
-            play.setView(v);
-            draw(0, performance.now());
-          }
-          put('view', v);
-        },
+  // изгледът се помни отделно за Traffic, където се вижда най-много от небето
+  for (const [k, name, sub] of [
+    ['view', t('Изглед'), t('По време на каране се сменя и с бутона до паузата.')],
+    ['viewT', t('Изглед в Traffic'), ''],
+  ])
+    rows.push(
+      row(
+        name,
+        sub,
+        seg(
+          [
+            [0, t('Близо')],
+            [1, t('Далече')],
+            [2, t('От капака')],
+            [3, t('От мястото')],
+            [4, t('От небето')],
+          ],
+          o[k],
+          v => {
+            o[k] = v;
+            if (live && k === seen()) {
+              play.setView(v);
+              draw(0, performance.now());
+            }
+            put(k, v);
+          },
+        ),
       ),
-    ),
-  );
+    );
   if (coarse || touched)
     rows.push(
       row(
@@ -1324,6 +1337,20 @@ const openProfile = profile({
         medalUi.open();
       });
     return row(t('Баджове'), t('{0} от {1}', a, b), q);
+  },
+  cups: () => {
+    // спечелените трофеи: колко пъти на първо място във всеки
+    const w = el('div', 'won');
+    for (const c of CUPS) {
+      const n = save.won[c.id] || 0,
+        q = el('span', c.id + (n ? '' : ' none'));
+      q.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 9H4.5v4.5c0 4.6 2.9 7.6 7 8M30 9h5.5v4.5c0 4.6-2.9 7.6-7 8" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M9.5 5h21v11.5c0 6.2-4.4 10.6-10.5 10.6S9.5 22.7 9.5 16.500zM17.700 26h4.600v5.500h-4.600zM11.500 31h17v4.500h-17z" fill="currentColor"/></svg>';
+      q.append(el('b', '', n));
+      q.setAttribute('role', 'img');
+      q.setAttribute('aria-label', t(c.name) + ': ' + n);
+      w.append(q);
+    }
+    return row(t('Спечелени трофеи'), t('На първо място: бронзов, сребърен и златен.'), w);
   },
 });
 $('h-me').onclick = () => {
@@ -1623,7 +1650,7 @@ async function start() {
           up: upOf(save.car),
           rivals: c ? 7 : chase ? 0 : o.riv,
           lvl: c ? c.lvl : o.lvl,
-          view: o.view,
+          view: o.mode === 'traffic' ? o.viewT : o.view,
           who: q?.who,
           pace: q?.pace,
           cars: c?.cars,
@@ -1750,10 +1777,12 @@ function resume() {
   go('race');
   last = performance.now();
 }
+const seen = () => (play?.traffic ? 'viewT' : 'view'); // кой от двата изгледа важи за това каране
 function nextView() {
   if (mode !== 'race' || !play) return;
-  play.setView((save.opt.view = ((save.opt.view || 0) + 1) % VIEWS.length));
-  hud.say(t(VIEWS[save.opt.view]), 1.3);
+  const k = seen();
+  play.setView((save.opt[k] = (save.opt[k] + 1) % VIEWS.length));
+  hud.say(t(VIEWS[save.opt[k]]), 1.3);
   snd.tick();
   store();
 }
