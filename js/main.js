@@ -1984,7 +1984,7 @@ function result() {
       save.rec[id] = { ...old, time: q.time };
       keepGhost(id, play.P.n, q.time, save.car, tuneOf(save.car), q.tape);
     }
-    if (note(id, q.time, save.car)) sync([id]).then(fresh100); // място в Топ 100 на трасето
+    if (!stageOf(id)?.jet && note(id, q.time, save.car)) sync([id]).then(fresh100); // място в Топ 100 на трасето
     box.append(el('h2', '', first ? t('Нов рекорд') : clock(q.time, 2)));
     box.classList.toggle('win', first);
     box.append(
