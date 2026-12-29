@@ -372,9 +372,9 @@ export function extras(ctx) {
   };
   prev.onclick = () => turn(-1);
   next.onclick = () => turn(1);
-  S.addEventListener('keydown', e => {
-    if (e.key === 'ArrowRight') turn(1);
-    else if (e.key === 'ArrowLeft') turn(-1);
+  addEventListener('keydown', e => {
+    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (d && document.body.dataset.mode === 'book') turn(d);
   });
   {
     // пръстът води листа
