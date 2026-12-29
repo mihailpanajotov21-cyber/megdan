@@ -1,13 +1,14 @@
 // Sixth Gear: екрани, меню, цикъл на играта
 import * as THREE from 'three';
-import { CLOCK as PAINTCLOCK, loadFleet, CARS, carOf, rimOf, kmh, dropGeo } from './cars.js';
+import { CLOCK as PAINTCLOCK, loadFleet, CARS, carOf, rimOf, kmh, dropGeo, RIDESTK, drawSticker } from './cars.js';
 import { STAGES, makePath } from './track.js';
 import { buildStage } from './stage.js';
 import { viewRow } from './views.js';
 import { lite } from './lite.js';
 import { Play, VIEWS, PER_RIVAL, soloPay, jetPay, PRIZE } from './play.js';
 import { readGhost, keepGhost } from './spirit.js';
-import { state as wkState, beat as wkBeat, ghost as wkGhost, send as wkSend, over as wkOver, WEEK_PAY, now as wkNow } from './tourney.js';
+import { state as wkState, beat as wkBeat, ghost as wkGhost, send as wkSend, over as wkOver, WEEK_PAY, now as wkNow, rideNow, rideWon, rideWin, RIDE_COINS } from './tourney.js';
+import { rideOf } from './rides.js';
 import { pack, link, asked, fetchDuel, restore, lapOf, DARES, today as dayOf } from './duel.js';
 import { RECS, HOUSE, top as fastest, beat, house } from './records.js';
 import { Hud, clock, mmss, outline } from './hud.js';
@@ -768,7 +769,7 @@ function weekCard() {
     el('em', 'st', d > 0 ? t('Остават {0} дни', d + 1) : t('Свършва след {0} ч', Math.max(1, Math.ceil(left / 36e5)))),
   );
   b.append(m, tx);
-  b.setAttribute('aria-pressed', !!save.opt.wk);
+  b.setAttribute('aria-pressed', save.opt.wk === 1);
   b.onclick = () => {
     save.opt.wk = 1;
     store();
@@ -776,6 +777,64 @@ function weekCard() {
     solo(true);
   };
   return b;
+}
+// Картата на „Возилото на седмицата“: с какво идва Grandpa Pencho, къде и какво се печели
+function rideCard() {
+  const w = rideNow(),
+    b = el('button', 'trk week ride'),
+    m = el('div', 'wk-m'),
+    im = el('img'),
+    tx = el('div'),
+    left = Math.max(0, w.end - Date.now()),
+    d = Math.floor(left / 864e5);
+  im.src = `icons/ride/${w.ride}.webp`;
+  im.alt = t(rideOf(w.ride).name);
+  m.append(im);
+  tx.append(
+    el('b', '', t('Возилото на седмицата')),
+    el('span', '', t('Grandpa Pencho те чака на {0}.', t(stageOf(w.st).name))),
+    el('em', 'st', rideWon() ? t('Победи го: стикерът е твой') : t('Стикер и {0} монети', money(RIDE_COINS))),
+    el('em', 'st', d > 0 ? t('Остават {0} дни', d + 1) : t('Свършва след {0} ч', Math.max(1, Math.ceil(left / 36e5)))),
+  );
+  b.append(m, tx);
+  b.setAttribute('aria-pressed', save.opt.wk === 2);
+  b.onclick = () => {
+    save.opt.wk = 2;
+    store();
+    snd.tick();
+    solo(true);
+  };
+  return b;
+}
+async function riding() {
+  const w = rideNow(),
+    st = stageOf(w.st);
+  cup = null;
+  if (
+    !(await prepare(
+      st,
+      S =>
+        new Play(ctx(), S, {
+          car: save.car,
+          tune: tuneOf(save.car),
+          up: upOf(save.car),
+          rivals: 1,
+          who: [0],
+          cars: [save.car],
+          ride: w.ride,
+          lvl: save.opt.lvl,
+          view: save.opt.view,
+          line: save.opt.line,
+        }),
+      t('Срещу Grandpa Pencho: {0}', t(rideOf(w.ride).name)),
+    ))
+  )
+    return;
+  input.clear();
+  hud.open(play, (touched ? TIPS : KEYTIPS())[save.races - 1] || '');
+  $('r-keys').replaceChildren(...(!touched && save.races <= 10 ? [legend(save.opt, el, false)] : []));
+  go('race');
+  last = performance.now();
 }
 async function weekly() {
   const w = wkNow(),
@@ -921,7 +980,7 @@ function solo(keep) {
   both.append(a, b, tip);
   box.replaceChildren(
     ...(o.mode === 'cup'
-      ? [weekCard(), ...CUPS.map(cupCard)]
+      ? [rideCard(), weekCard(), ...CUPS.map(cupCard)]
       : o.mode === 'top'
         ? RECS.map(s => card(s, false, champ(s.id)))
         : STAGES.filter(s => s.mode === o.mode).map(s => card(s))),
@@ -945,12 +1004,14 @@ function solo(keep) {
   $('s-go').disabled = !!buy && !can(buy);
   solo.buy = !!buy;
   const jet = race && !!stageOf(o.stage[o.mode])?.jet, // срещу изтребителя съперникът е един
-    riv = jet ? 1 : o.riv;
-  $('s-riv').hidden = $('s-lvl').hidden = !race || !!buy; // заключено трасе: на реда остава място за цената
+    riv = jet || (o.mode === 'cup' && o.wk === 2) ? 1 : o.riv;
+  const ride = o.mode === 'cup' && o.wk === 2;
+  $('s-riv').hidden = !race || !!buy;
+  $('s-lvl').hidden = (!race && !ride) || !!buy; // заключено трасе: на реда остава място за цената
   $('s-time').hidden = o.mode !== 'drift';
   $('s-riv').hidden ||= jet;
   $('s-rules').hidden = o.mode !== 'traffic';
-  $('s-car').hidden = o.mode === 'cup' && !!o.wk; // в турнира колата е една за всички
+  $('s-car').hidden = o.mode === 'cup' && o.wk === 1; // в турнира колата е една за всички
   $('s-time')
     .querySelector('.seg')
     .replaceChildren(
@@ -968,7 +1029,7 @@ function solo(keep) {
   $('s-riv').querySelector('b').textContent = o.riv;
   // Какво се печели: на бутона за тръгване, под всяка трудност и за всеки съперник
   $('s-riv').querySelector('em').replaceChildren(el('i', 'coin'), t('+{0} за всеки', PER_RIVAL[o.lvl]));
-  const most = buy ? 0 : jet ? jetPay(o.lvl) : race ? soloPay(o.lvl, riv) : o.mode === 'drift' ? SLIDE_CAP - slideDay() : o.mode === 'cup' && !o.wk ? cupMost() : 0;
+  const most = buy ? 0 : jet ? jetPay(o.lvl) : race ? soloPay(o.lvl, riv) : o.mode === 'drift' ? SLIDE_CAP - slideDay() : ride ? soloPay(o.lvl, 1) + (rideWon() ? 0 : RIDE_COINS) : o.mode === 'cup' && !o.wk ? cupMost() : 0;
   $('s-go').lastChild.replaceChildren(...(most > 0 ? [el('i', 'coin'), race && !riv ? money(most) : t('до {0}', money(most))] : []));
   $('s-lvl')
     .querySelector('.seg')
@@ -1788,9 +1849,9 @@ function topped(id, road, time, tape) {
 // Призракът се вижда, когато караш сам за време, не в купите
 const ghost = (st, c) =>
   c || save.opt.ghost === false || (st.mode !== 'laps' && st.mode !== 'race') ? null : readGhost(st.id, (paths[st.id] ||= makePath(st)).n);
-const redo = () => (play?.o.vs ? takeDare(play.o.vs) : play?.o.wk ? weekly() : start());
+const redo = () => (play?.o.vs ? takeDare(play.o.vs) : play?.o.wk ? weekly() : play?.o.ride ? riding() : start());
 async function start() {
-  if (save.opt.mode === 'cup' && save.opt.wk) return weekly();
+  if (save.opt.mode === 'cup' && save.opt.wk) return save.opt.wk === 2 ? riding() : weekly();
   const o = save.opt,
     c = o.mode === 'cup' ? cupOf(o.stage.cup) : null,
     q = c && cupRun(c.id, true),
@@ -2425,6 +2486,7 @@ function result() {
       box.append(el('h2', '', alone ? t('Готово') : t(PLACES[r.place - 1])));
       box.classList.toggle('win', r.place === 1 && !alone);
     }
+    if (play.o.ride && r.place === 1 && r.time && had === undefined) r.coins += r.prize = rideWin(play.o.ride);
     if (!C)
       r.rows.forEach((q, i) => {
         const n = el('li', q.me ? 'me' : ''),
@@ -2434,6 +2496,17 @@ function result() {
         l.append(n);
       });
     box.append(l);
+    if (r.prize) {
+      // новият стикер, голям, както ще стои на вратата
+      const w = el('div', 'newstk'),
+        c = el('canvas'),
+        s = RIDESTK.find(q => q.ride === play.o.ride);
+      c.width = c.height = 220;
+      const f = () => drawSticker(c.getContext('2d'), s.id, 220, undefined, undefined, undefined, f);
+      f();
+      w.append(c, el('p', '', t('Нов стикер: {0}. Сложи го на колата от „Стикери“ в гаража.', t(s.name))));
+      box.append(w);
+    }
     rec = [rec, r.lap ? t('Най-бърза обиколка {0}', clock(r.lap, 2)) : t('Най-много {0} км/ч', r.top)].filter(Boolean).join('. ');
   }
   const duo = play.o.rank || play.o.duel;
@@ -2479,6 +2552,12 @@ function result() {
     p.append(
       btn('go white', t('Още веднъж'), () => weekly()),
       btn('bt', t('Класация'), () => (solo(), weekBoard())),
+      btn('bt', t('Трофеи'), () => solo()),
+    );
+  } else if (play.o.ride) {
+    p.append(
+      btn('go white', t('Още веднъж'), () => riding()),
+      btn('bt', t('Гараж'), () => garage('solo')),
       btn('bt', t('Трофеи'), () => solo()),
     );
   } else if (play.o.vs) {

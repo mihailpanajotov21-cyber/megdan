@@ -2,7 +2,7 @@
 import { pace, miles } from './units.js';
 import * as THREE from 'three';
 import { makeWorld } from './world.js';
-import { CARS, carOf, rimOf, kmh, makeCar, dropGeo, FINS, RKFIN, RKRIM, STFIN, STRIM, STRIPES, STICKERS, drawSticker } from './cars.js';
+import { CARS, carOf, rimOf, kmh, makeCar, dropGeo, FINS, RKFIN, RKRIM, STFIN, STRIM, STRIPES, STICKERS, RIDESTK, drawSticker } from './cars.js';
 import { shade } from './fx.js';
 import { clamp, stopFrom } from './race.js';
 import { unlocked, ranks } from './ranked.js';
@@ -353,8 +353,8 @@ export class GarageUI {
     if (d.str && d.strC && d.strC !== b.strC) add(t('Цвят на лентите'), PRICE.strC);
     if ((d.num ?? -1) >= 0 && !owns(id, 'num')) add(t('Номер'), PRICE.num, 'num');
     if ((d.num ?? -1) >= 0 && d.numC && d.numC !== b.numC) add(t('Цвят на номера'), PRICE.numC);
-    if (d.stk && d.stkC && d.stkC !== b.stkC) add(t('Цвят на стикера'), PRICE.stkC);
-    if (d.stk && d.stk !== b.stk && !owns(id, 'stk' + d.stk)) {
+    if (d.stk && d.stk < 11 && d.stkC && d.stkC !== b.stkC) add(t('Цвят на стикера'), PRICE.stkC);
+    if (d.stk && d.stk < 11 && d.stk !== b.stk && !owns(id, 'stk' + d.stk)) {
       const f = STICKERS.find(f => f.id === d.stk);
       add(t('Стикер {0}', t(f.name)), f.price, 'stk' + d.stk);
     }
@@ -565,6 +565,7 @@ export class GarageUI {
       b.append(o.name);
       if (o.sub) b.append(el('small', '', o.sub));
       b.setAttribute('aria-pressed', o.id === cur);
+      b.disabled = !!o.off;
       b.onclick = () => fn(o.id);
       w.append(b);
     }
@@ -865,7 +866,23 @@ export class GarageUI {
           v => this.set('stk', v),
         ),
       );
-      if (d.stk)
+      // лепенките от возилата на Grandpa Pencho: заключени, докато не го биеш в неговата седмица
+      L.push(
+        el('p', 'lbl', t('От Grandpa Pencho: победи го във „Возилото на седмицата“')),
+        this.opts(
+          RIDESTK.map(s => {
+            const pic = el('canvas'),
+              has = admin.on || save.rides?.includes(s.ride);
+            pic.width = pic.height = 112;
+            const f = () => drawSticker(pic.getContext('2d'), s.id, 112, undefined, undefined, undefined, f);
+            f();
+            return { id: s.id, name: t(s.name), sub: has ? t('имаш') : t('заключен|стикер'), pic, off: !has };
+          }),
+          d.stk,
+          v => this.set('stk', v),
+        ),
+      );
+      if (d.stk && d.stk < 11)
         L.push(
           el('p', 'lbl', t('Цвят на стикера')),
           this.swatches(PAINTS, d.stkC, v => this.set('stkC', v), '#fbf5f1'),

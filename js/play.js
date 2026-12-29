@@ -15,6 +15,7 @@ import { eyeOf, hoodOf } from './cabin.js';
 import { Watch } from './goals.js';
 import { Slide, TIMES } from './slide.js';
 import { makeJet } from './jet.js';
+import { makeRide, rideOf } from './rides.js';
 import { Lesson } from './lesson.js';
 import { t as tr } from './lang.js';
 import { clock } from './hud.js';
@@ -121,7 +122,7 @@ export class Play {
     const n = this.traffic || this.slide || S.cfg.jet ? 0 : o.rivals,
       who = o.who || crew(n);
     (o.cars ? o.cars.map((id, i) => (who[i] ? carOf(id) : bossCar(o.cars.map(carOf)))) : rivalsFor(o.car, n, c => G.fleet.by[c.id])).forEach((c, i) => {
-      this.add(c.id, i, { name: NAMES[who[i] % NAMES.length], suit: SUITS[i % SUITS.length], lod: true, cls: c.cls }).r.boss = !who[i];
+      this.add(c.id, i, { name: NAMES[who[i] % NAMES.length], suit: SUITS[i % SUITS.length], lod: true, cls: c.cls, ride: o.ride }).r.boss = !who[i];
     });
     if (o.pace)
       this.cars.forEach((k, i) => {
@@ -177,10 +178,14 @@ export class Play {
     const { fleet, snd } = this.G,
       S = this.S,
       dark = S.L.rain || S.L.night;
-    const c = makeCar(fleet, id, { suit: o.suit, helmet: o.suit, tune: o.tune, lod: o.lod, cabin: o.me, light: this.G.low }),
-      r = new Racer(tame(carOf(id), o.cls ?? carOf(id).cls), fleet.by[id].dim, S, slot, o.up);
+    // ride: „Возилото на седмицата“, под него е пак Tin Can
+    const D = fleet.by[id].dim,
+      c = o.ride ? makeRide(o.ride, D, { light: this.G.low }) : makeCar(fleet, id, { suit: o.suit, helmet: o.suit, tune: o.tune, lod: o.lod, cabin: o.me, light: this.G.low }),
+      q = tame(carOf(id), o.cls ?? carOf(id).cls),
+      r = new Racer(o.ride ? { ...q, name: rideOf(o.ride).name } : q, c.dim || D, S, slot, o.up);
     c.root.rotation.order = 'YXZ';
-    shade(fleet, c, id, dark ? 0.25 : 0.5);
+    const sh = shade(fleet, c, id, dark ? 0.25 : 0.5);
+    if (o.ride) for (const m of sh.children) m.scale.set((m.scale.x * c.dim.W) / 1.95 / c.root.scale.x, 1, (m.scale.z * c.dim.L) / 4.1 / c.root.scale.x);
     c.lamps(dark ? 1 : 0.15);
     const light = dark ? beam() : null;
     if (light) c.root.add(light);
@@ -1123,7 +1128,7 @@ export class Play {
   prize(place) {
     if (this.o.pay) return this.o.pay[Math.min(place, 2) - 1]; // Ranked: според ранга
     if (this.jet) return jetPay(this.o.lvl, place);
-    return this.net || this.o.cars ? PRIZE[place - 1] || 0 : soloPay(this.o.lvl, this.racers.length - 1, place);
+    return this.net || (this.o.cars && !this.o.ride) ? PRIZE[place - 1] || 0 : soloPay(this.o.lvl, this.racers.length - 1, place);
   }
   // Колко монети ще се загубят, ако карането се започне отначало
   earned() {

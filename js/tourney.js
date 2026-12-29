@@ -5,7 +5,7 @@ import { acc } from './account.js';
 import { open64, pack64 } from './spirit.js';
 import { ask } from './times.js';
 import { pass } from './account.js';
-import { week, weekNo } from '../server/week.js';
+import { week, weekNo, weekEnd } from '../server/week.js';
 
 const KEY = 'megdan2.week';
 export const WEEK_PAY = p => (p <= 10 ? 5000 : p <= 50 ? 2500 : 1000); // монети за мястото, когато седмицата свърши
@@ -20,6 +20,21 @@ const mine = () => {
   return save.wk;
 };
 export const state = mine;
+
+// „Возилото на седмицата“: с какво идва Grandpa Pencho и на коя писта. Който го бие, взима лепенката му (cars.js, STICKERS)
+const RIDES = ['sofa', 'tub', 'tractor', 'cart', 'mower'],
+  ON = ['letishte', 'solnitsite', 'predela', 'yazovira', 'gradat', 'kaliakra', 'dyunite', 'okolovrastno', 'kanyona', 'koncheto'];
+export const RIDE_COINS = 1000; // за първата победа тази седмица
+export const rideNow = (n = weekNo()) => ({ n, ride: RIDES[(n + 2) % RIDES.length], st: ON[(n + 7) % ON.length], end: weekEnd(n) });
+export const rideWon = () => save.rw === weekNo();
+// Първата победа за седмицата: лепенката остава завинаги, за всички коли
+export function rideWin(ride) {
+  if (rideWon()) return 0;
+  save.rw = weekNo();
+  save.rides = [...new Set([...(save.rides || []), ride])];
+  store();
+  return RIDE_COINS;
+}
 
 // Записът на най-доброто ми каране тази седмица, за да го гоня
 export function ghost(road) {

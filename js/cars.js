@@ -771,10 +771,37 @@ export const STICKERS = [
   { id: 5, name: 'Звезда', price: 150 },
   { id: 6, name: 'Sixth Gear', price: 250 },
 ];
+// Лепенките от Grandpa Pencho: не се купуват, взимат се с победа над возилото на седмицата (tourney.js) и важат за всички коли
+export const RIDESTK = [
+  { id: 11, name: 'Диванът', ride: 'sofa' },
+  { id: 12, name: 'Ваната', ride: 'tub' },
+  { id: 13, name: 'Тракторът', ride: 'tractor' },
+  { id: 14, name: 'Количката', ride: 'cart' },
+  { id: 15, name: 'Косачката', ride: 'mower' },
+];
+// Картинките им идват от мрежата чак когато потрябват: ready се вика, щом картинката е тук
+const art = {};
+function rideArt(id, ready) {
+  const q = (art[id] ||= (() => {
+    const im = new Image(),
+      o = { im, wait: [] };
+    im.onload = () => {
+      o.ok = true;
+      for (const f of o.wait.splice(0)) f();
+    };
+    im.onerror = () => delete art[id]; // следващия път пак
+    im.src = `icons/ride/${RIDESTK.find(k => k.id === id).ride}-s.webp`;
+    return o;
+  })());
+  if (q.ok) return q.im;
+  if (ready) q.wait.push(ready);
+  return null;
+}
 
 const FONT = 'SofiaX,"Arial Narrow",sans-serif';
 // own: свой цвят от гаража вместо фабричните на стикера
-export function drawSticker(x, id, s, c1 = '#fff', c2 = '#d3261c', own) {
+// ready: за лепенките с картинка, вика се, ако още не е дошла и трябва да се нарисува наново
+export function drawSticker(x, id, s, c1 = '#fff', c2 = '#d3261c', own, ready) {
   if (own) c1 = own;
   // рисува в квадрат s на s
   x.save();
@@ -858,6 +885,9 @@ export function drawSticker(x, id, s, c1 = '#fff', c2 = '#d3261c', own) {
       x[i ? 'lineTo' : 'moveTo'](50 + Math.cos(a) * r, 53 + Math.sin(a) * r);
     }
     x.fill();
+  } else if (id > 10) {
+    const im = rideArt(id, ready);
+    if (im) x.drawImage(im, 0, 0, 100, 100);
   } else if (id === 6) {
     x.fillStyle = c1;
     x.textAlign = 'center';
@@ -894,12 +924,16 @@ function decalTexture(t) {
     } // без кръг: с тъмен кант, за да личи и на бяла кола
     x.fillText(String(t.num), 120, String(t.num).length > 1 ? 190 : 202);
   }
-  if (t.stk) {
+  const stick = () => {
     x.save();
     x.translate(256 + 6, 6);
-    drawSticker(x, t.stk, 244, undefined, undefined, t.stkC);
+    drawSticker(x, t.stk, 244, undefined, undefined, t.stkC, () => {
+      stick();
+      q.needsUpdate = true;
+    });
     x.restore();
-  }
+  };
+  if (t.stk) stick();
   const q = new THREE.CanvasTexture(c);
   q.colorSpace = THREE.SRGBColorSpace;
   q.anisotropy = 8;

@@ -1,5 +1,5 @@
 // Преглежда запазеното и това, което праща другият телефон: повредено или непознато (от по-нова версия) става нормално, вместо да спре играта
-import { CARS, carOf, FINS, RKFIN, RKRIM, STFIN, STRIM, STRIPES, STICKERS } from './cars.js';
+import { CARS, carOf, FINS, RKFIN, RKRIM, STFIN, STRIM, STRIPES, STICKERS, RIDESTK } from './cars.js';
 import { STAGES } from './track.js';
 import { CUPS, BIG, dayNo } from './goals.js';
 import { tidyKeys } from './keys.js';
@@ -68,7 +68,7 @@ export function tidyTune(t) {
   if ([...RKRIM, STRIM].some(q => q.id === t.rimF)) o.rimF = t.rimF;
   for (const k of ['rimC', 'cal', 'strC', 'numC', 'stkC', 'secC']) if (hex(t[k])) o[k] = (k === 'strC' && VIVID[t[k]]) || t[k];
   if (STRIPES.some(s => s.id === t.str)) o.str = t.str;
-  if (STICKERS.some(s => s.id === t.stk)) o.stk = t.stk;
+  if ([...STICKERS, ...RIDESTK].some(s => s.id === t.stk)) o.stk = t.stk;
   if (t.smk !== undefined) o.smk = int(t.smk, 0, 8, undefined); // цвят на пушека: осем цвята и дъга
   if (o.smk === undefined) delete o.smk;
   if (t.num !== undefined) o.num = int(t.num, -1, 99, -1);
@@ -143,6 +143,14 @@ export function tidy() {
   }
   save.tt = Object.fromEntries(Object.entries(obj(save.tt) ? save.tt : {}).filter(([k, q]) => STAGES.some(s => s.id === k) && Array.isArray(q) && q[0] > 0 && q[0] < 600 && carOf(q[1]) && !carOf(q[1]).secret));
   save.tops = Object.fromEntries(Object.entries(obj(save.tops) ? save.tops : {}).filter(([k, q]) => STAGES.some(s => s.id === k) && Number.isInteger(q?.n) && q.n >= 1 && q.n <= 100 && q.time > 0));
+  // седмичните неща: турнирът, местата в него и возилата на Grandpa Pencho
+  const wk = save.wk;
+  if (!(obj(wk) && Number.isInteger(wk.n) && wk.t >= 0 && wk.t < 600)) delete save.wk;
+  if (!(obj(save.wkOld) && Number.isInteger(save.wkOld.n) && save.wkOld.t > 0)) delete save.wkOld;
+  if (save.won7) save.won7 = (Array.isArray(save.won7) ? save.won7 : []).filter(q => obj(q) && Number.isInteger(q.n) && q.p >= 1 && q.p <= 100 && q.t > 0).slice(0, 60);
+  if (save.rides) save.rides = RIDESTK.map(q => q.ride).filter(k => Array.isArray(save.rides) && save.rides.includes(k));
+  if (save.rw !== undefined && !Number.isInteger(save.rw)) delete save.rw;
+  o.wk = one(o.wk, [0, 1, 2], 0);
   save.rk = tidyRank(save.rk);
   // купените трасета; където вече има рекорд, остава отворено
   if (Array.isArray(save.tracks)) save.tracks = [...new Set(save.tracks)].filter(id => STAGES.some(s => s.id === id));
