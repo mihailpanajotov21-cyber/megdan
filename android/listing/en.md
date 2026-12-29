@@ -24,13 +24,13 @@ MODES
 • With friends: up to five people in one room, with a code or a link
 
 15 CARS
-From 299 to 380 km/h. Three are yours from the start, the others you buy with the coins you win. Change the paint, rims, brake colour, stripes, number and stickers, then upgrade the engine, tyres and brakes.
+From 299 to 380 km/h. You start with Grizzly, Tin Can is free, the others you buy with the coins you win. Change the paint, rims, brake colour, stripes, number and stickers, then upgrade the engine, tyres and brakes.
 
 DRIVE YOUR WAY
 Steer with arrows, with a wheel or by tilting the phone. Choose one of 5 views, from the driver's seat to a camera in the sky. Make the buttons bigger or smaller until they fit your thumbs.
 
 A REASON TO COME BACK
-There is a new task every day, missions in Traffic and three difficulty levels with up to 7 computer rivals.
+There is a new task every day, missions in Traffic and three difficulty levels with up to 7 computer rivals. Collect badges for distance, top speed and days in a row, and with an account get into the Top 100 of any track.
 
 GOOD TO KNOW
 • The solo modes also work without internet once the game has loaded

@@ -24,13 +24,13 @@ MODLAR
 • Arkadaşlarla: Kod veya bağlantıyla bir odada en fazla beş kişi
 
 15 ARABA
-299'dan 380 km/sa hıza kadar. Üçü baştan senin, diğerlerini kazandığın jetonlarla alırsın. Boyayı, jantları, fren rengini, şeritleri, numarayı ve çıkartmaları değiştir, sonra motoru, lastikleri ve frenleri geliştir.
+299'dan 380 km/sa hıza kadar. Grizzly ile başlarsın, Tin Can ücretsiz, diğerlerini kazandığın jetonlarla alırsın. Boyayı, jantları, fren rengini, şeritleri, numarayı ve çıkartmaları değiştir, sonra motoru, lastikleri ve frenleri geliştir.
 
 NASIL İSTERSEN ÖYLE SÜR
 Oklarla, direksiyonla ya da telefonu eğerek dön. Sürücü koltuğundan gökyüzündeki kameraya kadar 5 görünümden birini seç. Düğmeleri başparmaklarına uyana kadar büyüt veya küçült.
 
 HER GÜN YENİ BİR ŞEY
-Her gün yeni bir görev, trafikte görevler ve en fazla 7 bilgisayar rakibiyle üç zorluk seviyesi var.
+Her gün yeni bir görev, trafikte görevler ve en fazla 7 bilgisayar rakibiyle üç zorluk seviyesi var. Kilometre, en yüksek hız ve art arda gün rozetleri topla, hesabınla her pistin İlk 100 listesine gir.
 
 BİLMEN İYİ OLUR
 • Tek kişilik modlar, oyun bir kez yüklendikten sonra internetsiz de çalışır

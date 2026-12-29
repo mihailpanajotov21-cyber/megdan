@@ -24,13 +24,13 @@ SPIELMODI
 • Mit Freunden: bis zu fünf Leute in einem Raum, mit Code oder Link
 
 15 AUTOS
-Von 299 bis 380 km/h. Drei gehören dir von Anfang an, die anderen kaufst du mit den Münzen, die du gewinnst. Ändere Lack, Felgen, Bremsenfarbe, Streifen, Nummer und Sticker und verbessere dann Motor, Reifen und Bremsen.
+Von 299 bis 380 km/h. Du startest mit Grizzly, Tin Can ist gratis, die anderen kaufst du mit den Münzen, die du gewinnst. Ändere Lack, Felgen, Bremsenfarbe, Streifen, Nummer und Sticker und verbessere dann Motor, Reifen und Bremsen.
 
 FAHR, WIE DU WILLST
 Lenke mit Pfeilen, mit dem Lenkrad oder durch Neigen des Handys. Wähle eine von 5 Ansichten, vom Fahrersitz bis zur Kamera aus der Luft. Mach die Tasten größer oder kleiner, bis sie unter deine Daumen passen.
 
 JEDEN TAG ETWAS NEUES
-Es gibt täglich eine neue Aufgabe, Missionen im Verkehr und drei Schwierigkeiten mit bis zu 7 Computergegnern.
+Es gibt täglich eine neue Aufgabe, Missionen im Verkehr und drei Schwierigkeiten mit bis zu 7 Computergegnern. Sammle Abzeichen für Kilometer, Höchsttempo und Tage in Folge und komm mit einem Konto in die Top 100 jeder Strecke.
 
 GUT ZU WISSEN
 • Die Solo-Modi laufen auch ohne Internet, sobald das Spiel einmal geladen ist

@@ -24,13 +24,13 @@ MODOS
 • Con amigos: hasta cinco personas en una sala, con código o enlace
 
 15 COCHES
-De 299 a 380 km/h. Tres son tuyos desde el principio, los demás los compras con las monedas que ganas. Cambia la pintura, las llantas, el color de los frenos, las franjas, el número y los stickers, y después mejora el motor, los neumáticos y los frenos.
+De 299 a 380 km/h. Empiezas con Grizzly, Tin Can es gratis, los demás los compras con las monedas que ganas. Cambia la pintura, las llantas, el color de los frenos, las franjas, el número y los stickers, y después mejora el motor, los neumáticos y los frenos.
 
 CONDUCE A TU MANERA
 Gira con flechas, con un volante o inclinando el teléfono. Elige una de las 5 vistas, desde el asiento del piloto hasta una cámara en el cielo. Haz los botones más grandes o más pequeños hasta que queden bajo tus pulgares.
 
 ALGO NUEVO CADA DÍA
-Hay un reto diario, misiones en el tráfico y tres niveles de dificultad con hasta 7 rivales de la máquina.
+Hay un reto diario, misiones en el tráfico y tres niveles de dificultad con hasta 7 rivales de la máquina. Consigue insignias por distancia, velocidad máxima y días seguidos, y con una cuenta entra en el Top 100 de cualquier pista.
 
 BUENO SABERLO
 • Los modos para uno también funcionan sin internet cuando el juego ya se ha cargado una vez

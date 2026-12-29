@@ -24,13 +24,13 @@ LES MODES
 • Entre amis : jusqu'à cinq dans un salon, avec un code ou un lien
 
 15 VOITURES
-De 299 à 380 km/h. Trois sont à toi dès le début, les autres s'achètent avec les pièces que tu gagnes. Change la peinture, les jantes, la couleur des freins, les bandes, le numéro et les stickers, puis améliore le moteur, les pneus et les freins.
+De 299 à 380 km/h. Tu commences avec Grizzly, Tin Can est gratuite, les autres s'achètent avec les pièces que tu gagnes. Change la peinture, les jantes, la couleur des freins, les bandes, le numéro et les stickers, puis améliore le moteur, les pneus et les freins.
 
 CONDUIS COMME TU VEUX
 Tourne avec des flèches, un volant ou en inclinant le téléphone. Choisis une des 5 vues, de la place du pilote à la caméra dans le ciel. Agrandis ou réduis les boutons pour qu'ils tombent sous tes pouces.
 
 DU NOUVEAU CHAQUE JOUR
-Un défi du jour, des missions dans le trafic et trois niveaux de difficulté avec jusqu'à 7 rivaux contrôlés par l'ordinateur.
+Un défi du jour, des missions dans le trafic et trois niveaux de difficulté avec jusqu'à 7 rivaux contrôlés par l'ordinateur. Gagne des badges pour la distance, la vitesse maxi et les jours d'affilée, et avec un compte entre dans le Top 100 de chaque circuit.
 
 BON À SAVOIR
 • Les modes solo marchent aussi sans Internet une fois le jeu chargé
