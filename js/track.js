@@ -450,6 +450,25 @@ export const STAGES = [
     loop: 2000,
     view: 2240,
   },
+  // cop: полиция зад теб
+  {
+    id: 'potera',
+    mode: 'traffic',
+    cop: 1,
+    look: 'magistralata',
+    sh: 0.55,
+    far: 150,
+    cell: 12.5,
+    name: 'Полицейско преследване',
+    sub: 'Полицията те гони по магистралата. Колко дълго ще издържиш?',
+    seed: 71,
+    w: 16,
+    grip: 1.03,
+    wet: 0.12,
+    laps: 0,
+    loop: 2000,
+    view: 2240,
+  },
 ];
 
 const lerp = (a, b, t) => a + (b - a) * t;

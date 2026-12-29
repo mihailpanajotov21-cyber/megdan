@@ -91,6 +91,7 @@ const FILES = {
   "js/hud.js": "0fb2f17a9a7f84fa981dc706465885275ed6e26d",
   "js/jet.js": "0f892f86257ddf3fd52feb24511c68dd14b35de6",
   "js/pencho.js": "b5fd393e106dd9e4ae11069c64db59255e8a67d5",
+  "js/police.js": "0000000000000000000000000000000000000000",
   "js/input.js": "c51f22e53c43ae7abd069a5d97de2b499225da17",
   "js/ru.js": "db5d2cf60e0ef3f96b4a78bd19533ba31a416f90",
   "js/tr.js": "028f722f59ca42d1cdc81955c1bb3428f31f8f79",

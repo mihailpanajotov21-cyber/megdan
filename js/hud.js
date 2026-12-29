@@ -10,6 +10,7 @@ export const clock = (t, d = 1) => {
   const q = Math.round(t * 10 ** d) / 10 ** d;
   return `${Math.floor(q / 60)}:${dec((q % 60).toFixed(d).padStart(3 + d, '0'))}`;
 }; // първо закръгля, за да няма 0:60,0
+export const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; // 1:07
 const pop = (e, c) => {
   e.classList.remove(c);
   void e.offsetWidth;
@@ -69,6 +70,7 @@ export class Hud {
         'fill',
         'map',
         'near',
+        'cop',
         'arr',
         'whl',
         'spoke',
@@ -217,6 +219,9 @@ export class Hud {
     this.e.race.classList.toggle('slip', !!play.slide || !!play.trial);
     this.e.race.classList.toggle('learn', !!play.learn);
     this.e.jobs.hidden = !play.traffic;
+    this.e.cop.hidden = !play.police;
+    this.e.race.classList.toggle('chase', !!play.police);
+    this.stars = -1;
     this.won = [];
     this.plate();
     this.job = null;
@@ -352,6 +357,41 @@ export class Hud {
     n.textContent = tr('Точки само над 200 км/ч');
     this.e.near.replaceChildren(n);
   }
+  // Полицията: точки за блъснат полицай или мината блокада
+  bonus(pts, text) {
+    const n = document.createElement('div');
+    n.className = 'gate';
+    n.innerHTML = '<b></b><span></span>';
+    n.firstChild.textContent = '+' + money(pts);
+    n.lastChild.textContent = text;
+    this.e.near.replaceChildren(n);
+    this.got();
+  }
+  star() {
+    pop(this.e.cop.querySelector('p'), 'cop-up');
+  }
+  cops(p, m) {
+    const Q = p.police,
+      e = this.e.cop,
+      [a, b, c, st, hold] = e.children;
+    if (this.stars !== Q.star) {
+      this.stars = Q.star;
+      st.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 1.800l3.100 6.500 7.100.9-5.200 4.900 1.300 7.100L12 17.800 5.700 21.200 7 14.100 1.800 9.200l7.100-.9z"/></svg>'.repeat(5);
+      [...st.children].forEach((x, i) => x.classList.toggle('on', i <= Q.star));
+    }
+    const on = Q.bust > 0.03 && !m.done;
+    hold.classList.toggle('on', on);
+    if (on) hold.lastChild.firstChild.style.transform = `scaleX(${Q.bust.toFixed(3)})`;
+    // светлината на колите зад теб, долу на екрана
+    [a, b, c].forEach((x, i) => {
+      const q = Q.list.find(o => o.n === i),
+        k = q && q.st !== 'out' && q.d < -3.5 && q.d > -75 && !m.done ? clamp(1.15 + q.d / 70, 0.12, 1) : 0;
+      x.style.opacity = (k * (0.35 + 0.65 * Math.max(Q.fr || 0, Q.fb || 0))).toFixed(2);
+      if (!k) return;
+      x.style.transform = `translateX(${(clamp((m.l - q.l) * 5.5, -42, 42)).toFixed(1)}vw) scale(${(0.6 + 0.6 * k).toFixed(2)})`;
+      x.classList.toggle('cop-r', (Q.fr || 0) > (Q.fb || 0));
+    });
+  }
   // Прибрана серия в нивото за плъзгане
   bank(pts, lost) {
     const n = document.createElement('div');
@@ -377,6 +417,7 @@ export class Hud {
     e.race.classList.toggle('cab', p.view === 3 && !m.done && !m.wreck); // отвътре скоростта е на таблото
     this.set('spd', String(pace(Math.abs(m.sp) * 3.6)));
     this.set('gear', tr(m.sp < -0.5 ? 'назад' : ['', '1-ва', '2-ра', '3-та', '4-та', '5-а', '6-а'][m.gear]));
+    if (p.police) this.cops(p, m);
     if (p.traffic) {
       e.flash.classList.toggle('rdy', !m.done && !!p.traffic.aim(m)); // свети, когато колата отпред ще го види
       this.set('pos', money(p.traffic.score));
@@ -390,7 +431,7 @@ export class Hud {
         this.set('cbn', '×' + p.traffic.combo);
         e.cbt.style.transform = `scaleX(${left.toFixed(3)})`;
       }
-      this.set('l1', tr('{0} км', dec((p.traffic.dist / 1000).toFixed(1))));
+      this.set('l1', p.police ? mmss(p.police.t) : tr('{0} км', dec((p.traffic.dist / 1000).toFixed(1))));
       this.set('l2', p.best ? tr('Рекорд {0}', money(p.best)) : '');
     } else if (p.slide) {
       const L = p.slide;

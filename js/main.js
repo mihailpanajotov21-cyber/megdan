@@ -8,7 +8,7 @@ import { lite } from './lite.js';
 import { Play, VIEWS, PER_RIVAL, soloPay, jetPay, PRIZE } from './play.js';
 import { readGhost, keepGhost } from './spirit.js';
 import { RECS, HOUSE, top as fastest, beat, house } from './records.js';
-import { Hud, clock, outline } from './hud.js';
+import { Hud, clock, mmss, outline } from './hud.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { online } from './online.js';
@@ -565,7 +565,7 @@ $('upd').onclick = reload;
 // --- сам ---
 const paths = {};
 // Рисунка на лентите: накъде върви всяка
-function lanes(two) {
+function lanes(two, cop) {
   const N = 'http://www.w3.org/2000/svg',
     g = document.createElementNS(N, 'svg'),
     p = (d, w, o) => {
@@ -582,7 +582,22 @@ function lanes(two) {
   [24, 48, 72, 96].forEach((y, i) => {
     const back = two && i < 2,
       x = [150, 92, 118, 60][i];
-    p(back ? `M${x + 34} ${y}H${x}m10 -7l-10 7l10 7` : `M${x} ${y}h34m-10 -7l10 7l-10 7`, 5);
+    if (cop && i !== 1) {
+      // две полицейски зад теб
+      if (i === 3) return;
+      const q = i ? 58 : 38;
+      p(`M${q} ${y}h34m-10 -7l10 7l-10 7`, 5);
+      ['#ff4b4b', '#4f86ff'].forEach((c, j) => {
+        const e = document.createElementNS(N, 'circle');
+        e.setAttribute('cx', q - 24 + j * 13);
+        e.setAttribute('cy', y);
+        e.setAttribute('r', 6);
+        e.style.cssText = `fill:${c};stroke:none`;
+        g.append(e);
+      });
+      return;
+    }
+    p(back ? `M${x + 34} ${y}H${x}m10 -7l-10 7l10 7` : `M${x + (cop ? 60 : 0)} ${y}h34m-10 -7l10 7l-10 7`, 5);
   });
   return g;
 }
@@ -626,7 +641,7 @@ function card(s, free, best) {
     j.classList.add('jet');
     g.replaceChildren(j);
   }
-  b.append(s.mode === 'traffic' ? lanes(s.two) : g, tx);
+  b.append(s.mode === 'traffic' ? lanes(s.two, s.cop) : g, tx);
   if (!free && !hasTrack(s.id)) {
     // още не е купено
     const em = tx.querySelector('em');
@@ -894,8 +909,8 @@ function solo(keep) {
   $('s-look')?.remove();
   if (o.mode === 'traffic' && !buy)
     $('s-car').after(
-      viewRow(t, o.look, id => {
-        o.look = id;
+      viewRow(t, lookOf(stageOf(o.stage.traffic)), id => {
+        o[stageOf(o.stage.traffic)?.cop ? 'lookC' : 'look'] = id;
         store();
         snd.tick();
         solo(true);
@@ -1635,6 +1650,7 @@ const ctx = () => ({
   },
 });
 
+const lookOf = st => (st?.cop ? save.opt.lookC || 'grad' : save.opt.look); // преследването е нощем в града, докато не избереш друго
 // Строи трасето и колите зад екрана за изчакване; make(S) връща състезанието
 // need: колите и джантите на другите, за да се чака вторият файл само когато трябва
 async function prepare(st, make, sub, need = []) {
@@ -1660,7 +1676,7 @@ async function prepare(st, make, sub, need = []) {
   if (stale()) return false;
   const S = await buildStage(R, st.id, QUAL[o.q][1], f => {
     if (!stale()) bar(f * 0.9);
-  }, o.look);
+  }, lookOf(st));
   if (stale()) {
     S.dispose();
     return false;
@@ -2033,11 +2049,18 @@ function result() {
     const best = r.score > (old.score || 0),
       km = m => dec((m / 1000).toFixed(1));
     if (best) save.rec[id] = { ...old, score: r.score };
-    box.append(el('h2', '', best ? t('Нов рекорд') : r.crash ? t('Удар!') : t('Край')));
+    box.append(el('h2', '', best ? t('Нов рекорд') : r.cop?.busted ? t('Арестуваха те!') : r.crash ? t('Удар!') : t('Край')));
     const f = el('div', 'facts pay'),
       q = r.pay; // последната колона: колко монети носи всяко нещо
     for (const [a, b, c] of [
       [t('Точки'), best ? money(r.score) : t('{0}, рекорд {1}', money(r.score), money(old.score))],
+      ...(r.cop
+        ? [
+            [t('Издържа'), mmss(r.cop.time)],
+            [t('Блъснати полицаи'), money(r.cop.smashed)],
+            [t('Минати блокади'), money(r.cop.passed)],
+          ]
+        : []),
       [t('Изминато'), r.two ? t('{0} км, насрещно {1}', km(r.dist), t('{0} км', km(r.anti))) : t('{0} км', km(r.dist)), q.run],
       [t('Подминати коли'), money(r.past), q.past],
       [t('На косъм|ред'), r.best > 1 ? t('{0}, до {1} поред', r.near, r.best) : r.near, q.close],

@@ -623,6 +623,47 @@ export class Sound {
       },
     };
   }
+  // Полицейска сирена: бавно виене отдалече, бързо отблизо
+  siren() {
+    if (!this.on) return null;
+    const c = this.ctx,
+      o = c.createOscillator(),
+      w = c.createOscillator(),
+      dep = c.createGain(),
+      f = c.createBiquadFilter(),
+      out = c.createGain(),
+      pan = c.createStereoPanner?.();
+    o.type = 'sawtooth';
+    o.frequency.value = 960;
+    w.type = 'triangle';
+    w.frequency.value = 0.28;
+    dep.gain.value = 340;
+    f.type = 'bandpass';
+    f.frequency.value = 1250;
+    f.Q.value = 0.9;
+    out.gain.value = 0;
+    w.connect(dep);
+    dep.connect(o.frequency);
+    o.connect(f);
+    f.connect(out);
+    if (pan) (out.connect(pan), pan.connect(this.car));
+    else out.connect(this.car);
+    o.start();
+    w.start();
+    return {
+      set(v, side, dop, yelp) {
+        const n = c.currentTime;
+        out.gain.setTargetAtTime(v * 0.34, n, 0.15);
+        pan?.pan.setTargetAtTime(side, n, 0.1);
+        o.detune.setTargetAtTime(dop * 1700, n, 0.15);
+        w.frequency.setTargetAtTime(yelp ? 3.1 : 0.28, n, 0.05);
+      },
+      stop() {
+        out.gain.setTargetAtTime(0, c.currentTime, 0.08);
+        setTimeout(() => (o.stop(), w.stop(), out.disconnect()), 500);
+      },
+    };
+  }
   hit(k = 1) {
     if (!this.on) return;
     const c = this.ctx,

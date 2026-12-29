@@ -9,6 +9,7 @@ import { shade, beam, glow, tag, goldTag, makeDust, makeSkid } from './fx.js';
 import { Spirit, Tape } from './spirit.js';
 import { Line } from './line.js';
 import { Traffic } from './traffic.js';
+import { Police } from './police.js';
 import { Ghost, pack } from './net.js';
 import { eyeOf, hoodOf } from './cabin.js';
 import { Watch } from './goals.js';
@@ -133,6 +134,7 @@ export class Play {
       this.me.r.put(222, -2, LEAST); // малко след портала на 200 м
       this.me.r.boost = 0.3;
       this.me.c.root.add((this.glow = glow()));
+      if (S.cfg.cop) this.police = new Police(S, G, this.me.r.c.v);
     }
     this.racers = this.cars.map(k => k.r);
     G.snd.revOff?.();
@@ -307,7 +309,11 @@ export class Play {
         hud.award(a);
         snd.coins();
       }
-    } else if (this.traffic) this.traffic.step(dt, me, true); // след удара другите карат нататък
+      if (this.police && !this.crash) for (const e of this.police.step(dt, me, this.traffic)) this.cop(e);
+    } else if (this.traffic) {
+      this.traffic.step(dt, me, true); // след удара другите карат нататък
+      this.police?.step(dt, me, this.traffic, true);
+    }
 
     if (this.watch && go && me.dr && me.sp > 11 && !me.done) this.watch.s.drift += dt;
 
@@ -351,6 +357,59 @@ export class Play {
       }
       if (!m.done && m.S >= this.goal && !k.ghost) this.finish(k, this.net ? this.t - this.acc : m.t);
     }
+  }
+
+  // Какво направи полицията
+  cop(e) {
+    const { snd, hud, buzz } = this.G,
+      m = this.me.r,
+      T = this.traffic,
+      gain = (n, text) => {
+        T.score += n;
+        T.close += n;
+        m.boost = Math.min(1, m.boost + 0.3);
+        hud.bonus(n, text);
+        snd.coins();
+      };
+    if (e.k === 'start') hud.say(tr('Полицията те гони!'), 2.2);
+    else if (e.k === 'star') {
+      hud.star();
+      snd.beep(660, 0.12, 0.12);
+    } else if (e.k === 'block') {
+      const l = e.l - m.l;
+      hud.say(tr(Math.abs(l) < 1.6 ? 'Блокада! Карай направо' : l > 0 ? 'Блокада! Мини вляво' : 'Блокада! Мини вдясно'), 3);
+      snd.beep(880, 0.18, 0.14, 'square');
+    } else if (e.k === 'pass') gain(e.pts, tr('Мина блокадата'));
+    else if (e.k === 'lost') gain(e.pts, tr('Избяга им'));
+    else if (e.k === 'smash') {
+      const d = Math.abs(e.d);
+      if (d < 60) snd.hit(clamp(1.1 - d / 60, 0.15, 0.9));
+      if (d < 25) this.cam.shake = Math.max(this.cam.shake, 0.35);
+      const p = this.at(e.d, e.l);
+      for (let i = 0; i < 22; i++) this.dust.add(p.x + (rnd() - 0.5) * 2, p.y + 0.5, p.z + (rnd() - 0.5) * 2, m.vx * 0.6 + (rnd() - 0.5) * 8, 1 + rnd() * 4, m.vz * 0.6 + (rnd() - 0.5) * 8, i % 3 ? 0 : 1, 0, 1.2);
+      gain(e.pts, tr('Полицай се блъсна'));
+    } else if (e.k === 'bump') {
+      this.spark(m.x + Math.cos(m.rh) * e.sg * 0.95, m.y + 0.5, m.z - Math.sin(m.rh) * e.sg * 0.95, m, 9);
+      this.cam.shake = Math.max(this.cam.shake, 0.3 + e.p * 0.5);
+      buzz(35);
+      snd.hit(e.p);
+    } else if (e.k === 'crash') this.road(e);
+    else if (e.k === 'bust') {
+      this.crash = this.busted = true;
+      this.flh = false;
+      m.done = m.t;
+      m.wreck = true;
+      m.sp *= 0.5;
+      this.over = 2.6;
+      hud.finish(0, tr('Арестуваха те!'));
+      buzz(120);
+    }
+  }
+  // място на пътя: d метра напред от мен, l наляво от средата
+  at(d, l) {
+    const f = (this.me.r.s + d) / STEP,
+      i = Math.floor(f);
+    return this.S.at(this.P.at(i), l, 0.02).lerp(this.S.at(this.P.at(i + 1), l, 0.02), f - i);
   }
 
   // Обучението: показва стъпката и чака да я направиш
@@ -869,6 +928,7 @@ export class Play {
       me.c.lamps(1 + k * 2);
       this.glow.set(this.view === 2 || this.view === 3 ? k * 0.35 : k);
       this.traffic.draw(me.r, this.t + 10, 1 + k * 5, this.camera.position, !me.r.done);
+      this.police?.draw(me.r, this.t + 10, dt, this.camera.position);
     }
 
     const m = me.r;
@@ -971,7 +1031,7 @@ export class Play {
       c = this.cam,
       cam = this.camera,
       calm = this.G.calm,
-      a = far ? 1 : 0,
+      a = far ? 1 : this.police ? 0.4 : 0, // при преследване се вижда и колата отстрани
       l = m.l * 0.9,
       sk = calm ? 0 : c.shake * 0.05, // трепва само при удар: всяко друго трептене дразни
       j = () => (rnd() - 0.5) * sk,
@@ -1101,6 +1161,7 @@ export class Play {
         anti: T.anti,
         two: T.two,
         crash: !!this.crash,
+        cop: this.police && { busted: !!this.busted, time: this.police.t, smashed: this.police.smashed, passed: this.police.passed, lost: this.police.lost, star: this.police.star + 1 },
         pay,
         coins: pay.all,
       };
@@ -1158,6 +1219,7 @@ export class Play {
 
   quiet() {
     this.still = true;
+    this.police?.hush();
     for (const k of this.cars) k.eng?.stop();
     this.jet?.c.hush();
     for (const v of this.voices) v.e.stop();
@@ -1168,6 +1230,7 @@ export class Play {
   dispose() {
     this.quiet();
     this.traffic?.dispose();
+    this.police?.dispose();
     this.glow?.dispose();
     this.spirit?.dispose();
     this.fresh?.dispose();
