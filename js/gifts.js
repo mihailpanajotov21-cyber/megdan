@@ -119,7 +119,7 @@ class Trunk {
         q.position.y = y;
         return q;
       };
-    gift.add(cube(S, S * 0.8, S, paper, S * 0.4), cube(S * 1.02, S * 0.8, S * 0.2, band, S * 0.4), cube(S * 0.2, S * 0.8, S * 1.02, band, S * 0.4));
+    gift.add(cube(S, S * 0.8, S, paper, S * 0.4), cube(S * 1.02, S * 0.8, S * 0.2, band, S * 0.4), cube(S * 0.2, S * 0.8, S * 1.02, band, S * 0.4), cube(S * 0.88, 0.004, S * 0.88, keep(new THREE.MeshBasicMaterial({ color: '#1a0509' })), S * 0.8 + 0.001));
     const top = (this.top = new THREE.Group());
     top.position.y = S * 0.8;
     top.add(cube(S * 1.12, S * 0.2, S * 1.12, paper, S * 0.1), cube(S * 1.14, S * 0.21, S * 0.2, band, S * 0.1), cube(S * 0.2, S * 0.21, S * 1.14, band, S * 0.1));
