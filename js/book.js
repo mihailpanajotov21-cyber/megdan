@@ -86,9 +86,9 @@ class Photos {
     c.lookAt(0, has ? 0.52 : 0.6, (D.nose + D.tail) / 2 || 0);
     c.updateProjectionMatrix();
     const was = P.car?.root.visible,
+      dark = has && shade(F, K, id, 0).children[0],
       S = has ? P.scene : this.white;
     if (has) {
-      shade(F, K, id, 0);
       if (P.car) P.car.root.visible = false;
       R.toneMappingExposure = 0.98;
     } else S.overrideMaterial = this.black;
@@ -104,6 +104,7 @@ class Photos {
     S.remove(K.root);
     if (P.car) P.car.root.visible = was;
     K.dispose();
+    dark && (dark.geometry.dispose(), dark.material.dispose());
     const now = [P.id, save.car];
     dropGeo(F, now.flatMap(q => (q ? [q, tuneOf(q).rim || rimOf(q)] : [])));
     this.got[id] = { key: this.key(id), cv };

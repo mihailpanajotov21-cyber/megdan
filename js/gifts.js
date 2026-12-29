@@ -73,7 +73,8 @@ class Trunk {
     this.root = new THREE.Group();
     this.root.rotation.y = 2.52; // задницата е към слънцето, планината е отзад
     this.root.add(K.root);
-    shade(fleet, K, 'tenekiata', 0);
+    const dark = shade(fleet, K, 'tenekiata', 0).children[0]; // сянката под колата
+    own.push(dark.geometry, dark.material);
     const [shell, ...rest] = K.body.children.filter(m => m.isMesh),
       red = rest.find(m => m.material.isMeshBasicMaterial && m.geometry.boundingSphere.center.z < -0.5), // стоповете
       lid = (this.lid = new THREE.Group()),
