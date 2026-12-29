@@ -5,7 +5,7 @@ import { Racer, DT, LEAST, clamp, wrapA, gapS, things, drafts } from './race.js'
 import { drive, rubber } from './ai.js';
 import { makeCar, carOf, CARS, rivalsFor, bossCar, tame } from './cars.js';
 import { STEP } from './track.js';
-import { shade, beam, glow, tag, makeDust, makeSkid } from './fx.js';
+import { shade, beam, glow, tag, goldTag, makeDust, makeSkid } from './fx.js';
 import { Spirit, Tape } from './spirit.js';
 import { Line } from './line.js';
 import { Traffic } from './traffic.js';
@@ -98,7 +98,7 @@ export class Play {
         if (q.me) this.me = k;
         else k.ghost = new Ghost(k.r);
         if (k.seat !== undefined && !q.me) {
-          k.tag = tag(q.name, q.rk);
+          k.tag = q.days >= 365 ? goldTag(q.name, q.days) : tag(q.name, q.rk); // година поред: златна табелка
           S.scene.add(k.tag);
         }
       });
@@ -184,6 +184,11 @@ export class Play {
       ph: r.h,
       mark: [null, null],
     };
+    if (o.tune?.smk !== undefined) {
+      // цветен пушек при дрифт, наградата за 120 дни; 8 е дъга
+      k.smoke = o.tune.smk < 8 ? o.tune.smk / 8 : 0;
+      k.smokeV = o.tune.smk < 8 ? 0 : 0.3;
+    }
     k.pos.set(r.x, r.y, r.z); // камерата гледа колата още от първия кадър
     r.bit = 1 << this.cars.length;
     if (o.me) k.eng = snd.engine(id);
@@ -773,16 +778,17 @@ export class Play {
         smoke = m.slip > 0.35 || m.spin > 0 || (m.dr && v > 11);
       if ((m.off && v > 6) || smoke)
         for (const s of [-0.8, 0.8])
-          if (rnd() < dt * (k.me ? 46 : 18))
+          for (let q = 0; q < (k.smoke != null && !m.off ? 3 : 1); q++)
+            if (k.smoke != null && !m.off ? k.me || q < 1 : rnd() < dt * (k.me ? 46 : 18))
             this.dust.add(
-              x + Sn * b + Cs * s,
+              x + Sn * b + Cs * s - m.vx * dt * (q / 3),
               y + 0.15,
-              z + Cs * b - Sn * s,
+              z + Cs * b - Sn * s - m.vz * dt * (q / 3),
               m.vx * 0.25 + (rnd() - 0.5) * 1.5,
               0.5 + rnd(),
               m.vz * 0.25 + (rnd() - 0.5) * 1.5,
               0,
-              m.off ? 1 : 0,
+              m.off ? 1 : k.smoke != null ? 2 + ((k.smoke + (k.smokeV || 0) * this.t) % 1) : 0,
               m.off ? 1.3 : 1,
             );
       if (S.L.rain && v > 16 && rnd() < dt * (k.me ? 60 : 22))
