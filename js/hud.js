@@ -373,6 +373,7 @@ export class Hud {
       e = this.e,
       i = this.input,
       held = i.held || {};
+    e.race.classList.toggle('hood', p.view === 2 && !m.done); // върху светъл капак цифрите имат тъмна сянка отзад
     e.race.classList.toggle('cab', p.view === 3 && !m.done && !m.wreck); // отвътре скоростта е на таблото
     this.set('spd', String(pace(Math.abs(m.sp) * 3.6)));
     this.set('gear', tr(m.sp < -0.5 ? 'назад' : ['', '1-ва', '2-ра', '3-та', '4-та', '5-а', '6-а'][m.gear]));

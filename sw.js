@@ -1,11 +1,11 @@
 // Пази играта в телефона, за да тръгва и без интернет. VERSION и FILES се попълват при подготовка на страницата.
 // FILES: файл и отпечатък. При нова версия се теглят само променените файлове, останалите се взимат от старата.
-const VERSION = 'megdan-c199a60311';
+const VERSION = 'megdan-c91e234576';
 const FILES = {
-  "./": "8fae5a21648aa728e143f57ddd23bee6b5b342df",
+  "./": "82ef24e819a733603e8cdf3d28e623e9a20583c7",
   "admin.json": "",
   "fonts.css": "f11b899cdb45e5c2dd7b8c5f35ba8ccd91612892",
-  "index.html": "8fae5a21648aa728e143f57ddd23bee6b5b342df",
+  "index.html": "82ef24e819a733603e8cdf3d28e623e9a20583c7",
   "privacy.html": "b9fe206a1400ca5dee65b4d629a77cae227529d0",
   "logo.svg": "0ad87e03f75c21cb8836d2338f224750b0fe3c83",
   "manifest.webmanifest": "371001d06e1eccab5fe1d39f2413d1fb00487f67",
@@ -13,7 +13,7 @@ const FILES = {
   "server.json": "",
   "winners.json": "",
   "account.json": "",
-  "style.css": "45b10eb192e8dfa52ea6358fff6bd49fe381413d",
+  "style.css": "e897082b1f1119460c273201c47817d5b99d1fde",
   "thumb.jpg": "55a9b5616a863132fe7640a823f35c3a8ea78bc7",
   "js/motors.js": "67ef0c9aadd35fce4c8fcabb9c867edcbd1aceda",
   "data/snd/brasnach.bin": "6b7d7a2dd74014cb93a9fe8bd450e5a4df41766d",
@@ -86,7 +86,7 @@ const FILES = {
   "js/fx.js": "ed052e4c56a174fe05055502757c7cafd5feee86",
   "js/garage.js": "b416d6d0a5224bb85f5cdf5f424f3ff2dd986dba",
   "js/goals.js": "345e0a84b3e697d78841ade4bbb144f3f559a620",
-  "js/hud.js": "7da9ac5f93fd251c620912f9ce5de3726b317a11",
+  "js/hud.js": "0fb2f17a9a7f84fa981dc706465885275ed6e26d",
   "js/input.js": "c51f22e53c43ae7abd069a5d97de2b499225da17",
   "js/ru.js": "40728d7832de57ba930635ee89f94cc07a4d65e3",
   "js/tr.js": "9200adef199e4e2f9ddd5dd0ad682a74050534a0",
@@ -114,7 +114,7 @@ const FILES = {
   "js/store.js": "44b5c9222a25ffb38db811e08daebc30eb0d8c31",
   "js/tidy.js": "8ecaf5e60802714f3ccd03183e27d9657c8e633f",
   "js/track.js": "662e2f836e1c1da1d16d83feca4c123aa5af832b",
-  "js/traffic.js": "8f461a4e0ed0fea6a3e4079b79d01c210771017f",
+  "js/traffic.js": "e1ce4d86f48c2350c8495090b02f9e9bff6f0c36",
   "js/views.js": "e651cd52bc7a9031cc107e9e2b34402553fddbe5",
   "js/visit.js": "dc7db3246b2670a10f4ef52629c1b1ed0844ac25",
   "js/world.js": "72f602009369f6bc5d8083a734234de28f56fffb",
