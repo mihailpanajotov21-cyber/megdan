@@ -1,7 +1,7 @@
 // Строи сцената на едно трасе: небе, терен, път, мантинели, знаци, старт
 import * as THREE from 'three';
 import { t as tr } from './lang.js';
-import { noiseTex, makeTerrain } from './world.js';
+import { noiseTex, makeTerrain, paintRing } from './world.js';
 import { makePath, rng, STEP, STAGES } from './track.js';
 import { LOOK, RELIEF } from './looks.js';
 import { skirt } from './race.js';
@@ -51,7 +51,7 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}, look) {
   // --- небе и светлина
   const dome = new THREE.Mesh(new THREE.SphereGeometry(9000, 32, 20), skyMat(U));
   dome.frustumCulled = false;
-  dome.renderOrder = -10;
+  dome.renderOrder = 10; // последно: смята се само където няма нищо друго отпред
   scene.add(dome);
   scene.fog = new THREE.FogExp2(L.fog, L.fd);
   const key = new THREE.DirectionalLight(L.key, L.ki);
@@ -59,6 +59,7 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}, look) {
   scene.add(key);
   if (L.night > 0.01) scene.add(new THREE.HemisphereLight('#ffb877', '#20150c', 0.55 * L.night + (L.night < 1 ? 0.25 : 0)));
   S.bake = () => {
+    if (S.ring) paintRing(renderer, S.ring);
     // отраженията в боята; наново, ако телефонът изгуби картината
     const pm = new THREE.PMREMGenerator(renderer),
       es = new THREE.Scene(),
@@ -595,11 +596,15 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}, look) {
     const t = makeTerrain(U, { ...L.ring, r0: 1700 });
     if (L.tint || L.ring.half) paintRing(t, L);
     t.position.y = ymin + (L.ringY ?? (L.rim === 'up' ? 0 : L.floor));
+    for (const c of t.children) c.renderOrder = 8; // далечното е след близкото, за да не се рисува под него
     scene.add(t);
     S.follow.push(t);
+    paintRing(renderer, t);
+    S.ring = t;
   }
   if (L.sea) {
     const m = new THREE.Mesh(new THREE.CircleGeometry(7800, 64), seaMat(U, L));
+    m.renderOrder = 9;
     m.rotation.x = -Math.PI / 2;
     m.position.y = floorY;
     m.frustumCulled = false;
@@ -665,6 +670,8 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}, look) {
       if (o.isInstancedMesh) o.dispose();
     });
     S.env.dispose();
+    S.ring?.userData.rt.dispose();
+    S.ring?.userData.mat.dispose();
     nTex.dispose();
   };
   onStep(1);

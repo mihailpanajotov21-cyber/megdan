@@ -308,9 +308,7 @@ export function makeTerrain(U, o) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
-  const m = new THREE.Mesh(
-    g,
-    new THREE.ShaderMaterial({
+  const mat = new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
       uniforms: U,
       vertexShader: 'varying vec3 vP,vN; void main(){ vP=position; vN=normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);} ',
@@ -325,10 +323,67 @@ export function makeTerrain(U, o) {
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
+    });
+  // на резени като торта: рисуват се само тези, които са пред камерата
+  const all = new THREE.Group(),
+    CUT = 16,
+    n = NA / CUT,
+    at = g.attributes;
+  for (let c = 0; c < CUT; c++) {
+    const p = [],
+      no = [],
+      uv = [],
+      ix = [];
+    for (let j = 0; j <= NR; j++)
+      for (let i = 0; i <= n; i++) {
+        const k = j * NA + ((c * n + i) % NA),
+          q = j * (n + 1) + i;
+        p.push(at.position.getX(k), at.position.getY(k), at.position.getZ(k));
+        no.push(at.normal.getX(k), at.normal.getY(k), at.normal.getZ(k));
+        uv.push((c * n + i) / NA, j / NR);
+        if (j < NR && i < n) ix.push(q, q + 1, q + n + 1, q + 1, q + n + 2, q + n + 1);
+      }
+    const s = new THREE.BufferGeometry();
+    s.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    s.setAttribute('normal', new THREE.Float32BufferAttribute(no, 3));
+    s.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    s.setIndex(ix);
+    all.add(new THREE.Mesh(s, mat));
+  }
+  g.dispose();
+  return all;
+}
+
+// Далечните планини вървят с камерата и цветът им не се мени: смята се веднъж в картина и после само се чете.
+// w е колко точки е картината по ширина
+export function paintRing(R, ring, w = 4096) {
+  const mat = (ring.userData.mat ||= ring.children[0].material),
+    rt = (ring.userData.rt ||= new THREE.WebGLRenderTarget(w, 512, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, anisotropy: 4 })),
+    paint = new THREE.ShaderMaterial({
+      side: THREE.DoubleSide,
+      depthTest: false,
+      uniforms: mat.uniforms,
+      vertexShader: 'varying vec3 vP,vN; void main(){ vP=position; vN=normal; gl_Position=vec4(uv*2.0-1.0,0.0,1.0); }',
+      fragmentShader: mat.fragmentShader.replace('gl_FragColor=vec4(col,1.0);', 'gl_FragColor=vec4(sqrt(min(col,vec3(4.0))*.25),1.0);').replace(/#include <\w+>/g, ''),
     }),
-  );
-  m.frustumCulled = false;
-  return m;
+    sc = new THREE.Scene(),
+    old = R.getRenderTarget();
+  for (const c of ring.children) {
+    const m = new THREE.Mesh(c.geometry, paint);
+    m.frustumCulled = false;
+    sc.add(m);
+  }
+  R.setRenderTarget(rt);
+  R.render(sc, new THREE.Camera());
+  R.setRenderTarget(old);
+  paint.dispose();
+  const show = (ring.userData.show ||= new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { t: { value: rt.texture } },
+    vertexShader: 'varying vec2 vT; void main(){ vT=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: 'varying vec2 vT; uniform sampler2D t; void main(){ vec3 c=texture2D(t,vT).rgb; gl_FragColor=vec4(c*c*4.0,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
+  }));
+  for (const c of ring.children) c.material = show;
 }
 // асфалт с разметка на стартова решетка; ao: печена сянка под колата
 export function makeGround(W, aoData, o = {}) {

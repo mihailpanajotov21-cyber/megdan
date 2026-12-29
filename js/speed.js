@@ -23,7 +23,7 @@ export function lite(R, play) {
     env = Sc.environment,
     I = Sc.environmentIntensity,
     tm = R.toneMapping,
-    dome = Sc.children.find(o => o.renderOrder === -10);
+    dome = Sc.children.find(o => o.renderOrder === 10);
   R.toneMapping = THREE.NoToneMapping;
   const cube = new THREE.WebGLCubeRenderTarget(1024, { type: THREE.HalfFloatType }),
     eye = new THREE.CubeCamera(1, 20000, cube),
