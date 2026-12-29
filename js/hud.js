@@ -265,7 +265,7 @@ export class Hud {
     (this.won ||= []).push(a);
     if (this.won.length === 1) this.plate();
   }
-  // Голяма зелена плочка с отметка: какво е изпълнено и колко носи. Ако са няколко, излизат една след друга
+  // Зелена лента точно на мястото на мисията горе, на един ред, за да не пречи на пътя. Ако са няколко, излизат една след друга
   plate() {
     const a = this.won[0],
       box = this.e.done;
@@ -277,29 +277,13 @@ export class Hud {
         e.textContent = x;
         return e;
       },
-      pay = mk('em', '+' + money(a.coins + (a.extra || 0))),
-      mid = document.createElement('p');
+      pay = mk('em', '+' + money(a.coins + (a.extra || 0)));
     n.className = a.big ? 'big' : '';
     n.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M13.5 25l7.500 7.500L35 17.500"/></svg>';
-    mid.append(
-      mk('b', a.big ? tr('{0} точки!', money(a.big)) : a.day ? tr('Задачата за деня е готова') : tr('Мисията е готова')),
-      mk(
-        'span',
-        a.day
-          ? a.extra
-            ? tr('{0} дни поред: още {1} монети!', a.n, money(a.extra))
-            : a.text
-          : a.big
-            ? a.next
-              ? tr('Следва: {0} точки за още {1}', money(a.next[0]), money(a.next[1]))
-              : tr('Взе всички награди за точки')
-            : a.text,
-      ),
-    );
     const c = document.createElement('i');
     c.className = 'coin';
     pay.prepend(c);
-    n.append(mid, pay);
+    n.append(mk('span', a.big ? tr('{0} точки!', money(a.big)) : a.day ? tr('Задачата за деня е готова') : a.text), pay);
     box.replaceChildren(n);
     this.plT = setTimeout(
       () => {
@@ -393,7 +377,10 @@ export class Hud {
     if (p.traffic) {
       e.flash.classList.toggle('rdy', !m.done && !!p.traffic.aim(m)); // свети, когато колата отпред ще го види
       this.set('pos', money(p.traffic.score));
-      this.set('of', p.traffic.k > 1 && !m.done ? '×' + p.traffic.k : ''); // над 200 км/ч и насрещно
+      // над 200 км/ч и насрещно; до знака пише и защо е двойно
+      this.set('of', p.traffic.k > 1 && !m.done ? '×' + p.traffic.k : '');
+      const why = p.traffic.k > 1 ? tr(p.traffic.wrong ? (p.traffic.k > 2 ? 'над 200 км/ч и насрещно' : 'насрещно') : 'над 200 км/ч') : '';
+      if (e.of.dataset.why !== why) e.of.dataset.why = why;
       const left = p.traffic.left;
       e.cb.classList.toggle('on', left > 0);
       if (left > 0) {

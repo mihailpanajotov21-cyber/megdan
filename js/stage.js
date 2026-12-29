@@ -5,9 +5,10 @@ import { noiseTex, makeTerrain } from './world.js';
 import { makePath, rng, STEP, STAGES } from './track.js';
 import { LOOK, RELIEF } from './looks.js';
 import { skirt } from './race.js';
-import { skyUniforms, skyMat, terrainMat, roadMat, seaMat } from './mats.js';
+import { skyUniforms, skyMat, terrainMat, roadMat, seaMat, paintRing } from './mats.js';
 import { addThings } from './props.js';
 import { dress } from './dress.js';
+import { viewOf } from './views.js';
 
 const V = (...a) => new THREE.Vector3(...a),
   C = h => new THREE.Color(h);
@@ -30,10 +31,12 @@ export const canvasTex = (w, h, f) => {
   return t;
 };
 
-// q: колко гъсти са дърветата и теренът; onStep(0..1) за лентата на зареждане
-export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
+// q: колко гъсти са дърветата и теренът; onStep(0..1) за лентата на зареждане; look: изгледът на магистралата (js/views.js)
+export async function buildStage(renderer, id, q = 1, onStep = () => {}, look) {
   const cfg = STAGES.find(s => s.id === id),
-    L = LOOK[id],
+    view = cfg.loop ? viewOf(look) : null,
+    land = view && view !== 'zalez' ? view : id, // чии небе, светлина и терен
+    L = LOOK[land],
     P = makePath(cfg),
     R = rng(cfg.seed + 5),
     h = P.w / 2;
@@ -42,7 +45,7 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
     scene = new THREE.Scene(),
     nTex = noiseTex(256, 7),
     sun = V(...L.sun).normalize();
-  const S = { id, cfg, P, scene, L, h, wall: wl, tick: [], follow: [], nTex };
+  const S = { id, look: view, cfg, P, scene, L, h, wall: wl, tick: [], follow: [], eyes: [], nTex }; // eyes: викат се с камерата на всеки кадър
   const U = skyUniforms(L, sun, nTex);
 
   // --- небе и светлина
@@ -54,7 +57,7 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
   const key = new THREE.DirectionalLight(L.key, L.ki);
   key.position.copy(L.kd ? V(...L.kd).normalize() : sun);
   scene.add(key);
-  if (L.night) scene.add(new THREE.HemisphereLight('#ffb877', '#20150c', 0.55 * L.night + (L.night < 1 ? 0.25 : 0)));
+  if (L.night > 0.01) scene.add(new THREE.HemisphereLight('#ffb877', '#20150c', 0.55 * L.night + (L.night < 1 ? 0.25 : 0)));
   S.bake = () => {
     // отраженията в боята; наново, ако телефонът изгуби картината
     const pm = new THREE.PMREMGenerator(renderer),
@@ -67,7 +70,7 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
     g.rotation.x = -Math.PI / 2;
     g.position.y = -1.5;
     es.add(dome.clone(), g);
-    if (n)
+    if (n > 0.01)
       for (let i = 0; i < 8; i++) {
         // лампите се отразяват в боята
         const m = new THREE.Mesh(
@@ -179,7 +182,8 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
     const g = (p, r) => nd[((r & 255) * 256 + (p & 255)) * 4 + ch] / 255;
     return mix(mix(g(i, j), g(i + 1, j), a), mix(g(i, j + 1), g(i + 1, j + 1), a), b);
   };
-  const relief = RELIEF[id]({ e0, nz, ss, mix, h }),
+  S.nz = nz;
+  const relief = RELIEF[land]({ e0, nz, ss, mix, h }),
     floorY = (S.floorY = L.sea ? ymin + L.floor : null);
   const crowdAt = cfg.mode === 'traffic' ? [] : P.closed ? [P.line + 3, P.line + 3 + P.n - 1] : [P.line, P.end];
   const flat = i => {
@@ -190,7 +194,7 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
   const height = (n, x, zz) => {
     if (!n) return floorY ?? ymin + L.floor;
     let y = n.y + relief(n.d, n.l, x, zz);
-    const inWater = L.sea === 'lake' && n.l < 0;
+    const inWater = (L.sea === 'lake' || L.shore) && n.l < 0;
     const edge = L.rim === 'up' && !inWater ? n.y + L.rimY : L.rim === 'deep' || inWater ? Math.min(y, floorY - 4) : (floorY ?? n.y + L.floor);
     y = mix(y, edge, ss(FAR * 0.64, FAR, n.d));
     const f = Math.max(flat(n.i), id === 'karierata' ? 0.75 : 0); // край старта и финала е равно, там стои публиката; в кариерата склонът почва зад стените
@@ -589,6 +593,7 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
   // --- далечен хоризонт: върви с камерата
   if (L.ring) {
     const t = makeTerrain(U, { ...L.ring, r0: 1700 });
+    if (L.tint || L.ring.half) paintRing(t, L);
     t.position.y = ymin + (L.ringY ?? (L.rim === 'up' ? 0 : L.floor));
     scene.add(t);
     S.follow.push(t);
@@ -641,6 +646,7 @@ export async function buildStage(renderer, id, q = 1, onStep = () => {}) {
     for (const f of S.tick) f(t);
   };
   S.view = cam => {
+    for (const f of S.eyes) f(cam);
     for (const f of S.follow) {
       f.position.x = cam.position.x;
       f.position.z = cam.position.z;
