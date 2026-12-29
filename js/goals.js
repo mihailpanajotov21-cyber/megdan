@@ -50,11 +50,11 @@ export function nearJob(W, score, was) {
 
 // Нова мисия на място s (0 лека, 1 средна, 2 трудна): друг вид от сегашните и от току-що изпълнената.
 // Щом трябва да стане в едно каране, иска най-много с 20% повече от най-доброто ти досега, за да е винаги по силите ти.
-function newJob(J, s) {
+function newJob(J, s, done = []) {
   const cur = J.list.map(j => j.k),
     two = !!save.rec.nasreshto,
     from = J.n < 4 ? [0, 0, 1][s] : s;
-  const k = pick(Object.keys(JOBS).filter(k => !cur.includes(k) && k !== J.last && (!JOBS[k].two || (two && !cur.some(c => JOBS[c].two))))),
+  const k = pick(Object.keys(JOBS).filter(k => !cur.includes(k) && !done.includes(k) && k !== J.last && (!JOBS[k].two || (two && !cur.some(c => JOBS[c].two))))),
     d = JOBS[k];
   let i = from + (rnd() < 0.5 ? 1 : 0);
   if (d.run) while (i > 0 && d.n[i] * (d.km ? 1000 : 1) > (J.top?.[k] || 0) * 1.2) i--;
@@ -223,7 +223,7 @@ export class Watch {
       J.n++;
       J.last = j.k;
       J.list.splice(i, 1);
-      const next = newJob(J, i);
+      const next = newJob(J, i, out.map(q => q.k)); // две, изпълнени в един и същи миг, не си разменят местата
       J.list.splice(i, 0, next);
       return { job: j, text: jobText(j), coins: jobPay(j), next: jobText(next) };
     });

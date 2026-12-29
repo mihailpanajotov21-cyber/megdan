@@ -441,3 +441,28 @@ textarea { width: 100%; height: 3.6rem; font: 500 .95rem/1.3 var(--c); padding: 
 #book .turn { position: absolute; z-index: 4; left: calc(var(--sl) + .5rem); top: 55%; width: 3.1rem; height: 5rem; margin-top: -2.5rem; } #book .turn.r { left: auto; right: calc(var(--sr) + .5rem); transform: scaleX(-1); } #book .turn::before { content: ""; position: absolute; left: 1.15rem; top: 1.95rem; width: 1rem; height: 1rem; border: solid var(--marble); border-width: 0 0 .26rem .26rem; transform: rotate(45deg); } #book .turn:disabled { opacity: .18; }
 .tight #bk-sum { gap: .8rem; font-size: 1.08rem; } .tight #bk { margin: 0 2.4rem; } .tight .pg { padding: .8rem .95rem .6rem; }
 @media (prefers-reduced-motion: reduce) { #gi-lid::before, #gi-sum.on, #gift.hit #gi-note, .ink.hit, #bk.bump, .st .plus { animation: none; } }
+
+/* езици */
+/* седем езика не се събират в една колона: списъкът излизаше над екрана */
+#h-langs { grid-template-columns: 1fr 1fr; }
+/* в настройките на тесен екран последният език беше отрязан */
+.tight #set-rows .seg:has(> :nth-child(7)) { display: grid; grid-template-columns: repeat(4, auto); }
+/* дълго име в началото не закрива задачата за деня */
+#h-me { max-width: 8.2rem; } #h-me span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; line-height: 1.2; }
+/* волан и най-големи бутони: рекордът горе вляво опираше във фаровете */
+.road.bigp #r-place p:not(:first-child) { font-size: 1.15rem; line-height: 1; }
+/* „Времето изтече!“ излизаше от екрана */
+.slip.fin #r-big { font-size: 4.3rem; }
+/* рангът отблизо на тесен екран: наградите опираха в бутоните, а „Diamond“ излизаше от мястото си */
+.tight #k-txt p { font-size: 1.12rem; } .tight .k-pay .coin + .coin, .tight .k-pay .coin:nth-of-type(2) { margin-left: .6rem; } .tight #k-btn .go { padding: 0 .65rem; font-size: 1.06rem; }
+.tight .rksteps > button { padding: .45rem .5rem; column-gap: .4rem; } .tight .rksteps b { font-size: 1rem; }
+/* „Точен старт“ излизаше върху „Давай!“: докато големият надпис е на екрана, малкият е над него, а има ли съвет горе, под него */
+#r-msg:has(~ #r-big:not(:empty)) { top: 7%; } .hinted:not(.road) #r-msg:has(~ #r-big:not(:empty)) { top: 45%; }
+/* „Главно меню“ и „Всички режими“ на тесен екран опираха в ръбовете: дългото минава на два реда, както на широкия */
+.tight #h-main span { width: 7.9rem; } .tight #h-solo span { width: 7.6rem; }
+/* отворените мисии в началото на Traffic: „Давай!“ излизаше върху тях */
+.road:has(#r-jobs.open) #r-big { top: 36%; }
+/* „Как се печели“ в Плъзгане на тесен екран: дългият ред минаваше на втори и лягаше върху долния */
+.tight #s-tracks .jobs:not(:has(.bigs)) .job > span { font-size: .96rem; line-height: 1; }
+/* защо точките са двойни: излизаше под лентата с мисията, затова е на втория ред, точно под знака */
+.road #r-of { position: relative; } .road #r-of::after { position: absolute; left: 0; top: calc(100% + .15rem); margin: 0; white-space: nowrap; }

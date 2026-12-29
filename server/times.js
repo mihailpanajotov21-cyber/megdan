@@ -84,7 +84,7 @@ export function times(q, r, ip) {
   (async () => {
     if (q.method === 'POST') return save(await body(q));
     const st = u.searchParams.get('stage');
-    if (!(st in LEAST)) return { why: 'STAGE' };
+    if (!Object.hasOwn(LEAST, st)) return { why: 'STAGE' };
     return { list: (await list(st)).map(({ name, time, car }) => ({ n: nick(name), t: time / 1000, c: car })) };
   })().then(
     o => out(o, o.why ? 400 : 200),
