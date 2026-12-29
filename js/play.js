@@ -76,8 +76,8 @@ export class Play {
     this.head = new THREE.Object3D();
     this.head.rotation.order = 'YXZ';
     this.camera = new THREE.PerspectiveCamera(58, 2, 0.12, 9500);
-    this.dust = makeDust(S.scene, 1 - 0.58 * (S.L.night || 0));
-    this.skid = makeSkid(S.scene);
+    this.dust = makeDust(S.scene, 1 - 0.58 * (S.L.night || 0), S.L.snow);
+    this.skid = makeSkid(S.scene, S.L.snow);
     this.lapT = [];
     this.lapS = []; // кога започва всяка обиколка
     this.lapAt = 0;
@@ -189,6 +189,7 @@ export class Play {
     c.lamps(dark ? 1 : 0.15);
     const light = dark ? beam() : null;
     if (light) c.root.add(light);
+    if (light && S.L.snow) light.material.color.setScalar(0.4); // по белия сняг светлината се вижда и без това
     S.scene.add(c.root);
     const k = {
       id,
@@ -874,7 +875,7 @@ export class Play {
               m.off ? 1 : k.smoke != null ? 2 + ((k.smoke + (k.smokeV || 0) * this.t) % 1) : 0,
               m.off ? 1.3 : 1,
             );
-      if (S.L.rain && v > 16 && rnd() < dt * (k.me ? 60 : 22))
+      if ((S.L.rain || S.L.snow) && v > 16 && rnd() < dt * (k.me ? 60 : 22))
         this.dust.add(
           x + Sn * b * 1.4 + Cs * (rnd() - 0.5) * 1.6,
           y + 0.2,
@@ -883,7 +884,7 @@ export class Play {
           0.6 + rnd() * 0.8,
           m.vz * 0.5,
           0,
-          0,
+          S.L.snow ? 1 : 0,
           0.42,
         );
       if (m.burn)

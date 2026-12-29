@@ -270,8 +270,8 @@ export function tag(name, rank = -1) {
   return s;
 }
 
-export function makeDust(scene, lum = 1, n = 420) {
-  // lum: колко е светло, нощем прахта и димът не светят
+export function makeDust(scene, lum = 1, snow = 0, n = 420) {
+  // lum: колко е светло, нощем прахта и димът не светят; snow: край пътя хвърчи сняг, а не прах
   const p = new Float32Array(n * 3),
     a = new Float32Array(n * 4).fill(9),
     v = new Float32Array(n * 3),
@@ -283,11 +283,11 @@ export function makeDust(scene, lum = 1, n = 420) {
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { ph: { value: 700 }, lum: { value: lum } },
+      uniforms: { ph: { value: 700 }, lum: { value: lum }, dirt: { value: snow ? new THREE.Vector3(0.86, 0.9, 1) : new THREE.Vector3(0.47, 0.4, 0.32) } },
       vertexShader:
         'attribute vec4 a; varying vec4 vA; uniform float ph; void main(){ vA=a; vec4 q=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*q; float s=a.y<.5?(a.z>1.5?mix(.55,4.6,pow(min(a.x,1.0),.8)):mix(.35,2.6,min(a.x,1.0))):.04; gl_PointSize=a.x>1.0?0.0:s*ph/max(-q.z,.5); }',
       fragmentShader:
-        'varying vec4 vA; uniform float lum; void main(){ vec2 u=gl_PointCoord*2.-1.; float d=1.-dot(u,u); if(d<0.||vA.x>1.)discard; vec3 c=vA.y<.5?(vA.z>1.5?.5+.5*cos(6.2832*((vA.z-2.0)+vec3(0.0,.67,.33))):mix(vec3(.78,.77,.76),vec3(.47,.40,.32),vA.z)*lum):vec3(3.0,1.7,.5); if(vA.z>1.5){ float gl=.80+.45*u.y*-1.0; c=mix(c,vec3(1.0),.16)*gl*1.25; } gl_FragColor=vec4(c,vA.y<.5?d*(1.-vA.x)*(vA.z>1.5?.40:.34)*vA.w:1.-vA.x);} ',
+        'varying vec4 vA; uniform float lum; uniform vec3 dirt; void main(){ vec2 u=gl_PointCoord*2.-1.; float d=1.-dot(u,u); if(d<0.||vA.x>1.)discard; vec3 c=vA.y<.5?(vA.z>1.5?.5+.5*cos(6.2832*((vA.z-2.0)+vec3(0.0,.67,.33))):mix(vec3(.78,.77,.76),dirt,vA.z)*lum):vec3(3.0,1.7,.5); if(vA.z>1.5){ float gl=.80+.45*u.y*-1.0; c=mix(c,vec3(1.0),.16)*gl*1.25; } gl_FragColor=vec4(c,vA.y<.5?d*(1.-vA.x)*(vA.z>1.5?.40:.34)*vA.w:1.-vA.x);} ',
     }),
   );
   m.frustumCulled = false;
@@ -324,7 +324,7 @@ export function makeDust(scene, lum = 1, n = 420) {
 }
 
 // Следи от гуми: пръстен от къси лентички
-export function makeSkid(scene, n = 700) {
+export function makeSkid(scene, snow = 0, n = 700) {
   const p = new Float32Array(n * 12),
     a = new Float32Array(n * 4),
     ix = new Uint32Array(n * 6),
@@ -350,7 +350,7 @@ export function makeSkid(scene, n = 700) {
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
       vertexShader: 'attribute float a; varying float vA; void main(){ vA=a; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-      fragmentShader: 'varying float vA; void main(){ gl_FragColor=vec4(.012,.012,.014,vA); }',
+      fragmentShader: `varying float vA; void main(){ gl_FragColor=vec4(${snow ? '.20,.215,.27,vA*.85' : '.012,.012,.014,vA'}); }`, // по снега следата е сива
     }),
   );
   m.frustumCulled = false;

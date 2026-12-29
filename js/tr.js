@@ -872,4 +872,6 @@ export const TR = {
   'Тракторът': 'Traktör',
   'Количката': 'Alışveriş Arabası',
   'Косачката': 'Çim Biçme Makinesi',
+  'Снежният проход': 'Karlı Geçit',
+  'Надолу по снега, чак до коледното село.': 'Karda aşağı, Noel köyüne kadar.',
 };

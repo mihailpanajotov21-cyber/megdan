@@ -5,6 +5,7 @@ import { marbleMat, rockMat } from './mats.js';
 import { canvasTex } from './stage.js';
 import { places } from './places.js';
 import { scenery } from './views.js';
+import { winter } from './winter.js';
 import { t as tr } from './lang.js';
 
 const V = (...a) => new THREE.Vector3(...a),
@@ -432,7 +433,7 @@ export function dress({ S, scene, key, inst, spot, yaw, R, q, wl, h, L, P, id, c
     crowd(P.line * STEP - 40, P.line * STEP + 40, 110 * q);
     crowd(P.end * STEP - 60, P.end * STEP + 40, 130 * q);
   }
-  if (id !== 'okolovrastno' && !cfg.loop && !cfg.tight) pegs();
+  if (id !== 'okolovrastno' && !cfg.loop && !cfg.tight && !L.snow) pegs();
   places({ S, scene, key, inst, spot, yaw, R, q, wl, L, P, id, floorY, trees, rocks, put, solid, box, cyl, merge, geom });
 
   if (id === 'yazovira') {
@@ -659,6 +660,7 @@ export function dress({ S, scene, key, inst, spot, yaw, R, q, wl, h, L, P, id, c
     trees('leaf', 260, wl + 5.6, 60, '#5d6b2a', 1.25);
     rocks(150, wl + 4, 60, '#7b7772', 1.0);
   }
+  if (id === 'prohoda') winter({ S, scene, inst, spot, yaw, R, q, wl, h, L, P, put, solid, box, cyl, merge, geom, canvasTex });
   if (id === 'koncheto') {
     rocks(700, wl + 3.6, 80, '#d6d1cf', 2.0);
     trees('pine', 90, wl + 5.6, 40, '#3b4a31', 0.6);

@@ -872,4 +872,6 @@ export const DE = {
   'Тракторът': 'Der Traktor',
   'Количката': 'Der Einkaufswagen',
   'Косачката': 'Der Rasenmäher',
+  'Снежният проход': 'Der Schneepass',
+  'Надолу по снега, чак до коледното село.': 'Durch den Schnee hinab ins Weihnachtsdorf.',
 };

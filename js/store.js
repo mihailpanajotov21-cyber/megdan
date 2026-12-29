@@ -164,7 +164,7 @@ export function pay(price) {
   return true;
 }
 // Трасета, които се отключват с монети: { трасе: цена }. Празно: всичко е отворено
-export const TRACKS = { magistralata: 1500, lunapark: 1500, defileto: 1500, koncheto: 2000, okolovrastno: 3000, kaliakra: 4000, nasreshto: 5000 };
+export const TRACKS = { magistralata: 1500, lunapark: 1500, defileto: 1500, koncheto: 2000, prohoda: 2500, okolovrastno: 3000, kaliakra: 4000, nasreshto: 5000 };
 export const hasTrack = id => !TRACKS[id] || admin.on || !!save.tracks?.includes(id);
 export function buyTrack(id) {
   if (hasTrack(id)) return true;

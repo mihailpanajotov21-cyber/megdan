@@ -350,6 +350,8 @@ const EN = {
   'Тракторът': 'The Tractor',
   'Количката': 'The Shopping Cart',
   'Косачката': 'The Lawnmower',
+  'Снежният проход': 'The Snowy Pass',
+  'Надолу по снега, чак до коледното село.': 'Down through the snow to the Christmas village.',
   // мисии, задача за деня, трофеи
   Мисии: 'Missions',
   '{0} от {1}': '{0} of {1}',

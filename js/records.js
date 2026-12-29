@@ -21,6 +21,7 @@ export const HOUSE = {
   gradat: ['Grandpa Pencho', 'tenekiata', 34.31],
   kanyona: ['Grandpa Pencho', 'tenekiata', 40.55],
   predela: ['Grandpa Pencho', 'tenekiata', 53.87],
+  prohoda: ['Grandpa Pencho', 'tenekiata', 65.74],
   koncheto: ['Grandpa Pencho', 'tenekiata', 48.43],
   kaliakra: ['Grandpa Pencho', 'tenekiata', 51.49],
   defileto: ['Grandpa Pencho', 'tenekiata', 67.86],

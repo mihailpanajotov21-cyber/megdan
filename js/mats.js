@@ -50,6 +50,7 @@ export function terrainMat(nTex, L, id) {
     lw: C(L.low),
     st: { value: { koncheto: 0.8, kaliakra: 0.86, karierata: 0.9 }[id] || 0.74 },
     cut: { value: id === 'karierata' ? 1 : 0 },
+    gv: { value: L.snow ? new THREE.Vector3(0.7, 0.75, 0.88) : new THREE.Color(L.rock).multiplyScalar(0.6).addScalar(0.55).multiply(new THREE.Color().setRGB(0.3, 0.27, 0.235, THREE.LinearSRGBColorSpace)) }, // до пътя: чакъл или сняг
     alt: { value: new THREE.Vector4(L.snowY ?? 1e6, (L.snowY ?? 1e6) + 26, L.sandY ?? -1e6, (L.sandY ?? -1e6) + 1.4) }, // над тази височина е сняг, под тази е пясък
   };
   m.onBeforeCompile = s => {
@@ -60,7 +61,7 @@ export function terrainMat(nTex, L, id) {
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying float vD; varying vec3 vW, vNw; uniform sampler2D nTex; uniform vec3 g1,g2,rk,tp,lw; uniform float st,cut; uniform vec4 alt;',
+        '#include <common>\nvarying float vD; varying vec3 vW, vNw; uniform sampler2D nTex; uniform vec3 g1,g2,rk,tp,lw,gv; uniform float st,cut; uniform vec4 alt;',
       )
       .replace(
         '#include <color_fragment>',
@@ -74,7 +75,7 @@ export function terrainMat(nTex, L, id) {
         vec3 col=mix(rc,gr,smoothstep(st-.10,st+.08,sl));
         col=mix(col,vec3(.80,.85,.92)*(.82+.2*a.r+.1*c2.a),smoothstep(alt.x,alt.y,vW.y+(b.r-.5)*46.0+(a.g-.5)*14.0)*smoothstep(.52,.74,sl+.08));
         col=mix(vec3(.62,.50,.33)*(.78+.3*a.r+.14*c2.a),col,smoothstep(alt.z,alt.w,vW.y+(a.g-.5)*1.2));
-        col=mix(vec3(.30,.27,.235)*(.6+.7*c2.a)*(rk*.6+.55),col,smoothstep(9.0,14.5,vD+(a.r-.5)*4.0));
+        col=mix(gv*(.6+.7*c2.a),col,smoothstep(9.0,14.5,vD+(a.r-.5)*4.0));
         diffuseColor.rgb=col;`,
       );
   };
@@ -97,6 +98,7 @@ export function roadMat(nTex, L, S) {
     lanes: { value: cfg.mode === 'traffic' ? 4 : cfg.mode === 'laps' ? 0 : 2 },
     two: { value: cfg.two || 0 },
     lp: { value: new THREE.Vector2(...(cfg.loop ? [40, 20] : [36, 24])) },
+    snw: { value: L.snow || 0 },
     conc: { value: (cfg.look || cfg.id) === 'letishte' ? 1 : cfg.id === 'gradat' ? 2 : 0 }, // 1 бетон, 2 павета
   };
   m.onBeforeCompile = s => {
@@ -109,7 +111,7 @@ export function roadMat(nTex, L, S) {
       .replace(
         '#include <common>',
         `#include <common>
-        varying vec3 vR, vW; uniform sampler2D nTex; uniform float hw,wt,shd,ngt,lanes,two,conc; uniform vec2 sf,lp; uniform vec3 gr,rk; float wet, lamp, dap;
+        varying vec3 vR, vW; uniform sampler2D nTex; uniform float hw,wt,shd,ngt,lanes,two,conc,snw; uniform vec2 sf,lp; uniform vec3 gr,rk; float wet, lamp, dap;
         float ln(float x,float w){ float f=fwidth(x)+1e-4; return 1.0-smoothstep(w,w+f*1.3,abs(x)); }`,
       )
       .replace(
@@ -139,6 +141,12 @@ export function roadMat(nTex, L, S) {
         vec3 col=mix(as,vec3(.70,.69,.67),pt*.9);
         col=mix(col,gv,smoothstep(hw+.02,hw+.12,al));
         col=mix(col,kc,kb);
+        if(snw>0.0){
+          // отъпкан сняг: по краищата и на петна, а по следите от гумите се вижда асфалт
+          float sn=smoothstep(.50,.66,b.r*.55+a.g*.2+texture2D(nTex,vec2(s*.011,l*.16)).b*.28+smoothstep(hw*.35,hw,al)*.3-tr*.9);
+          vec3 sc=vec3(.70,.76,.90)*(.80+.30*c2.a*near+.16*(1.0-near))*(1.0-.16*b.g);
+          col=mix(col,sc,sn*snw*.92*(1.0-kb*.88)); col=mix(col,sc,smoothstep(hw+.05,hw+.5,al)*(1.0-kb));
+        }
         for(int i=0;i<2;i++){ float z=s-(i==0?sf.x:sf.y); if(al<hw&&z>-.8&&z<.8){ float q=mod(floor(l/.8)+floor((z+.8)/.8),2.0); col=mix(vec3(.03),vec3(.78),q); } }
         diffuseColor.rgb=col;
         wet=wt*(1.0-smoothstep(hw,hw+.6,al)*.7)*mix(.35,1.0,smoothstep(.40,.62,b.b+.15*a.r));

@@ -873,4 +873,6 @@ export const FR = {
   'Тракторът': 'Le tracteur',
   'Количката': 'Le caddie',
   'Косачката': 'La tondeuse',
+  'Снежният проход': 'Le col enneigé',
+  'Надолу по снега, чак до коледното село.': 'Descente dans la neige jusqu’au village de Noël.',
 };

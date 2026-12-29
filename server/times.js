@@ -8,7 +8,7 @@ import { nick } from './words.js';
 import { week, weekNo, isWeek } from './week.js';
 
 // Под това време минаването е измислено: 80% от това на идеален компютър с най-бързата кола, която се купува. Обиколка или цялото трасе
-export const LEAST = { yazovira: 22.5, letishte: 25.6, karierata: 21.7, solnitsite: 24, dyunite: 25.1, gradat: 22.3, kanyona: 27, predela: 36.3, koncheto: 32.1, kaliakra: 29.5, defileto: 46.8, okolovrastno: 33.3 };
+export const LEAST = { yazovira: 22.5, letishte: 25.6, karierata: 21.7, solnitsite: 24, dyunite: 25.1, gradat: 22.3, kanyona: 27, predela: 36.3, prohoda: 42, koncheto: 32.1, kaliakra: 29.5, defileto: 46.8, okolovrastno: 33.3 };
 const CARS = new Set(['petrohan', 'tenekiata', 'sharkolia', 'brasnach', 'donka', 'vihren', 'krivets', 'tok', 'smyana', 'glarus', 'trakia', 'sokol', 'zmey', 'hala', 'musala']); // Ghost не се приема: с нея никой друг не би могъл да се състезава
 const N = 100,
   FRESH = 60000, // мс: толкова важи прочетеният списък
