@@ -2791,6 +2791,7 @@ window.app = {
     return gui;
   },
   friends,
+  medals: medalUi,
   more,
   result,
   get dpr() {
