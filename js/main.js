@@ -1624,6 +1624,7 @@ const ctx = () => ({
   input,
   hud,
   calm,
+  low: save.opt.q === 'low',
   buzz: ms => {
     if (touched && save.opt.buzz !== false)
       try {

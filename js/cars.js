@@ -1,6 +1,7 @@
 // Колите: данни, разопаковане на мрежите, боя, джанти, ленти, номер и стикери
 import * as THREE from 'three';
 import { makeCabin, cutOf } from './cabin.js';
+import { driver } from './pencho.js';
 
 // c боя, e отблясък, m метал, r грапавост, c2 втора боя, rim джанти, price цена в монети
 // cls клас по цена, от него идва скоростта: 0 е 299 км/ч, 7 е 340, 13.83 е 380
@@ -1476,7 +1477,7 @@ function glassMat() {
   return g;
 }
 
-// o: { tune, suit, helmet, driver, lod: лек модел, cabin: може да се гледа и отвътре }
+// o: { tune, suit, helmet, driver, lod: лек модел, cabin: може да се гледа и отвътре, light: лек шофьор }
 export function makeCar(H, id, o = {}) {
   const car = carOf(id),
     D = H.by[id].dim,
@@ -1517,9 +1518,12 @@ export function makeCar(H, id, o = {}) {
   const P = parts(id + sfx);
   const shell = add(P['body|solid'], mat, body),
     trim = [add(P['body|glass'], glass, body), add(P['body|red'], red, body), add(P['body|white'], white, body)].filter(Boolean);
-  const drv = o.driver !== false ? add(parts('driver' + sfx)['body|solid'], mat, body) : null;
-  if (drv) drv.position.set(...D.seat);
-  const out = { car, dim: D, root, body, mat, wheels: [] };
+  // в Tin Can седи Grandpa Pencho, в другите коли пилот с каска
+  const old = o.driver !== false && id === 'tenekiata' ? driver(!!(o.lod || o.light)) : null,
+    drv = old ? old.g : o.driver !== false ? add(parts('driver' + sfx)['body|solid'], mat, body) : null;
+  if (old) body.add(old.g);
+  else if (drv) drv.position.set(...D.seat);
+  const out = { car, dim: D, root, body, mat, old, wheels: [] };
 
   const setRims = donor => {
     if (out.rims === donor) return;
@@ -1592,6 +1596,7 @@ export function makeCar(H, id, o = {}) {
   out.fade = f => {
     mat.userData.U.fade.value = f;
     for (const x of trim) x.visible = f > 0.8;
+    if (old) old.g.visible = f > 0.8;
   }; // 1 плътна, 0 невидима
   out.brake(0);
   out.lamps(0);

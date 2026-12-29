@@ -174,7 +174,7 @@ export class Play {
     const { fleet, snd } = this.G,
       S = this.S,
       dark = S.L.rain || S.L.night;
-    const c = makeCar(fleet, id, { suit: o.suit, helmet: o.suit, tune: o.tune, lod: o.lod, cabin: o.me }),
+    const c = makeCar(fleet, id, { suit: o.suit, helmet: o.suit, tune: o.tune, lod: o.lod, cabin: o.me, light: this.G.low }),
       r = new Racer(tame(carOf(id), o.cls ?? carOf(id).cls), fleet.by[id].dim, S, slot, o.up);
     c.root.rotation.order = 'YXZ';
     shade(fleet, c, id, dark ? 0.25 : 0.5);
@@ -756,6 +756,7 @@ export class Play {
       c.body.position.y = m.off ? (rnd() - 0.5) * 0.025 * Math.min(1, v / 20) : 0;
       c.setSteer(m.wheels != null ? clamp(m.wheels * 1.3, -0.62, 0.62) : clamp((m.steer * 0.4) / (1 + v * 0.012) - clamp(m.b, -0.6, 0.6) * 0.95, -0.62, 0.62));
       c.spin(m.vf * dt);
+      if (c.old?.g.visible) c.old.move(dt, { steer: m.steer, ax: m.ax, ay: m.ay, v });
       c.brake(m.brk > 0.2 ? 1 : 0);
       if (c.sunB) {
         const q = S.L.sun,
