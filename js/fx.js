@@ -141,6 +141,38 @@ export function glow() {
 }
 
 // Два насрещни фара отдалече: материал за сиянието им
+// Дългите светлини при присветване: два тесни успоредни лъча далече напред
+let longT = null;
+export function longBeam() {
+  longT ||= canvasTex(64, 512, x => {
+    x.filter = 'blur(1.500px)';
+    for (const s of [-1, 1]) {
+      const g = x.createLinearGradient(0, 508, 0, 4);
+      g.addColorStop(0, 'rgba(240,247,255,.95)');
+      g.addColorStop(0.35, 'rgba(236,244,255,.7)');
+      g.addColorStop(0.75, 'rgba(230,240,255,.36)');
+      g.addColorStop(1, 'rgba(230,240,255,0)');
+      x.fillStyle = g;
+      x.beginPath();
+      x.moveTo(32 + s * 15, 508);
+      x.lineTo(32 + s * 23, 508);
+      x.lineTo(32 + s * 25, 4);
+      x.lineTo(32 + s * 13, 4);
+      x.fill();
+    }
+  });
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.7, 95)
+      .rotateX(-Math.PI / 2)
+      .rotateY(Math.PI)
+      .translate(0, 0.09, 95 / 2 + 2),
+    new THREE.MeshBasicMaterial({ map: longT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 }),
+  );
+  m.renderOrder = 3;
+  m.visible = false;
+  m.userData.keep = true;
+  return m;
+}
 export function twin() {
   twinT ||= canvasTex(128, 80, x => {
     for (const [X, r, a] of [

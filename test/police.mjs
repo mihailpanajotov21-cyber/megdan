@@ -27,6 +27,7 @@ export const run = (nerve, react, max = 400) => {
           }
           for (const c of Q.list) if (Math.abs(c.l - l) < 2.3) q -= Math.abs(c.d) < 5 ? 4 : c.d > 0 && c.d < 45 ? 7 * nerve + 5 : 0;
           if (Q.block && Q.block.told && Q.block.d > 0) for (const c of Q.block.cars) if (Math.abs(c.l - l) < 3.4) q -= 30 * clamp(1.5 - Q.block.d / 420, 0.3, 1);
+          for (const s of Q.spikes) if (s.d > 0 && s.d < 140 && Math.abs(s.l - l) < 3.6) q -= 20 * nerve + 8;
           if (q > best) { best = q; tl = l; }
         }
       }
@@ -66,5 +67,5 @@ if (process.argv[1].endsWith('police.mjs'))
   for (const [nm, nv, rc] of [['плах', 0.1, 0.45], ['среден', 0.5, 0.3], ['дързък', 0.95, 0.18]]) {
     const N = +process.argv[2] || 16, R = Array.from({ length: N }, () => run(nv, rc)), a = f => R.reduce((s, r) => s + f(r), 0) / N, ends = {}, k = q => a(r => r.ev[q] || 0).toFixed(1);
     for (const r of R) ends[r.end] = (ends[r.end] || 0) + 1;
-    console.log(nm.padEnd(7), 'сек', a(r => r.t).toFixed(0), R.map(r => Math.round(r.t)).sort((x, y) => x - y).join(' '), '|', JSON.stringify(ends), '| до теб', (a(r => r.near) * 100).toFixed(0) + '%', 'ср. км/ч', a(r => r.avg).toFixed(0), '| удари', k('bump'), 'блъснати', k('smash'), 'блокади', k('pass'), 'избягал', k('lost'), 'силни удари', a(r => r.slams).toFixed(1), '| монети/мин', ((a(r => r.coins) / a(r => r.t)) * 60).toFixed(0));
+    console.log(nm.padEnd(7), 'сек', a(r => r.t).toFixed(0), R.map(r => Math.round(r.t)).sort((x, y) => x - y).join(' '), '|', JSON.stringify(ends), '| до теб', (a(r => r.near) * 100).toFixed(0) + '%', 'ср. км/ч', a(r => r.avg).toFixed(0), '| удари', k('bump'), 'блъснати', k('smash'), 'блокади', k('pass'), 'избягал', k('lost'), 'силни удари', a(r => r.slams).toFixed(1), 'шипове', k('spikes'), 'спукани', k('flat'), '| монети/мин', ((a(r => r.coins) / a(r => r.t)) * 60).toFixed(0));
   }

@@ -5,7 +5,7 @@ import { Racer, DT, LEAST, clamp, wrapA, gapS, things, drafts } from './race.js'
 import { drive, rubber } from './ai.js';
 import { makeCar, carOf, CARS, rivalsFor, bossCar, tame } from './cars.js';
 import { STEP } from './track.js';
-import { shade, beam, glow, tag, goldTag, makeDust, makeSkid } from './fx.js';
+import { shade, beam, longBeam, glow, tag, goldTag, makeDust, makeSkid } from './fx.js';
 import { Spirit, Tape } from './spirit.js';
 import { Line } from './line.js';
 import { Traffic } from './traffic.js';
@@ -189,6 +189,9 @@ export class Play {
     c.lamps(dark ? 1 : 0.15);
     const light = dark ? beam() : null;
     if (light) c.root.add(light);
+    // между колите фаровете ти светят само по тъмно: денем пътят се вижда и без тях
+    const lit = dark && (!S.cfg.loop || S.L.rain || S.L.night > 0.6);
+    if (light) light.visible = lit;
     if (light && S.L.snow) light.material.color.setScalar(0.4); // по белия сняг светлината се вижда и без това
     S.scene.add(c.root);
     const k = {
@@ -196,6 +199,7 @@ export class Play {
       c,
       r,
       beam: light,
+      lit,
       name: o.name,
       me: !!o.me,
       roll: 0,
@@ -402,6 +406,18 @@ export class Play {
       buzz(35);
       snd.hit(e.p);
     } else if (e.k === 'slam') this.road(e);
+    else if (e.k === 'spikes') {
+      if (Math.abs(e.l - m.l) < 4.5) hud.say(tr('Шипове! Заобиколи ги'), 1.8);
+      snd.beep(990, 0.1, 0.16, 'square');
+      snd.beep(990, 0.1, 0.16, 'square', 0.16);
+    } else if (e.k === 'flat') {
+      hud.say(tr('Спукани гуми!'), 2.2);
+      this.cam.shake = Math.max(this.cam.shake, 0.9);
+      this.spark(m.x, m.y + 0.2, m.z, m, 26);
+      buzz(120);
+      snd.shatter();
+      snd.hit(0.7);
+    } else if (e.k === 'fixed') hud.say(tr('Гумите пак държат'), 1.4);
     else if (e.k === 'bust') {
       this.crash = this.busted = true;
       this.flh = false;
@@ -933,11 +949,13 @@ export class Play {
     if (this.traffic) {
       const f = this.flh || this.fl < 0.09 ? 1 : 0,
         k = (this.hi = (this.hi || 0) + (f - (this.hi || 0)) * Math.min(1, dt * 45));
-      me.beam.material.color.setScalar(1 + k * 3.2);
-      me.beam.scale.set(1 + k * 0.25, 1, 1 + k * 0.75);
-      me.c.lamps(1 + k * 2);
-      this.glow.set(this.view === 2 || this.view === 3 ? k * 0.35 : k);
-      this.traffic.draw(me.r, this.t + 10, 1 + k * 5, this.camera.position, !me.r.done);
+      // присветва с дългите: тесни и далече напред, а обикновените остават каквито са
+      if (!me.long) me.c.root.add((me.long = longBeam()));
+      me.long.visible = k > 0.02;
+      me.long.material.color.setScalar(k * (S.L.night > 0.3 ? 1.5 : S.L.snow ? 1.6 : 2.4));
+      me.c.lamps((me.lit ? 1 : 0) + k * 2);
+      this.glow.set(this.view === 2 || this.view === 3 ? k * 0.2 : k * 0.5);
+      this.traffic.draw(me.r, this.t + 10, (me.lit ? 1 : 0) + k * 5, this.camera.position);
       this.police?.draw(me.r, this.t + 10, dt, this.camera.position);
     }
 
