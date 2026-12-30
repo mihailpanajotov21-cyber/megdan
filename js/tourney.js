@@ -24,16 +24,15 @@ export const state = mine;
 // „Возилото на седмицата“: с какво идва Grandpa Pencho и на коя писта. Който го бие, взима лепенката му (cars.js, STICKERS)
 const RIDES = ['sofa', 'tub', 'tractor', 'cart', 'mower'],
   ON = ['letishte', 'solnitsite', 'predela', 'yazovira', 'gradat', 'kaliakra', 'dyunite', 'okolovrastno', 'kanyona', 'koncheto', 'prohoda'];
-export const RIDE_COINS = 1000; // за първата победа тази седмица
 export const rideNow = (n = weekNo()) => ({ n, ride: RIDES[(n + 2) % RIDES.length], st: ON[(n + 7) % ON.length], end: weekEnd(n) });
 export const rideWon = () => save.rw === weekNo();
 // Първата победа за седмицата: лепенката остава завинаги, за всички коли
 export function rideWin(ride) {
-  if (rideWon()) return 0;
+  if (rideWon()) return false;
   save.rw = weekNo();
   save.rides = [...new Set([...(save.rides || []), ride])];
   store();
-  return RIDE_COINS;
+  return true;
 }
 
 // Записът на най-доброто ми каране тази седмица, за да го гоня

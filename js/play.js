@@ -292,15 +292,10 @@ export class Play {
         if (k.ghost) continue;
         const e = things(k.r, this.S, dt);
         if (e) {
-          this.thing(k, e);
-          if (this.net) this.net.send('v', this.S.things.indexOf(e));
+          this.thing(k);
+          if (this.net) this.net.send('v', this.S.things.indexOf(e)); // по-старите версии чакат това съобщение
         }
       }
-      for (const t of this.S.things)
-        if (t.got > 0 && (t.got -= dt) <= 0) {
-          t.got = 0;
-          if (t.o) t.o.visible = true;
-        }
       drafts(this.racers, dt);
     }
     if (this.traffic && !this.crash) {
@@ -572,12 +567,6 @@ export class Play {
     else if (k === 'b') {
       this.silent = 0;
       v.forEach((p, i) => this.bots[i]?.ghost?.take(p));
-    } else if (k === 'v') {
-      const t = this.S.things[v];
-      if (t?.o) {
-        t.got = 8;
-        t.o.visible = false;
-      }
     } else if (k === 'f') {
       const c = v[1] === undefined ? this.seat(from) : this.bots[v[1]];
       if (!c || c.r.done) return;
@@ -643,10 +632,9 @@ export class Play {
   }
 
   // Взета вихрушка
-  thing(k, e) {
+  thing(k) {
     const m = k.r,
       d = this.dust;
-    e.o.visible = false;
     for (let i = 0; i < 10; i++)
       d.add(
         m.x + (rnd() - 0.5) * 2.4,
@@ -1151,7 +1139,8 @@ export class Play {
   prize(place) {
     if (this.o.pay) return this.o.pay[Math.min(place, 2) - 1]; // Ranked: според ранга
     if (this.jet) return jetPay(this.o.lvl, place);
-    return this.net || (this.o.cars && !this.o.ride) ? PRIZE[place - 1] || 0 : soloPay(this.o.lvl, this.racers.length - 1, place);
+    if (this.o.ride) return 0; // наградата е стикерът
+    return this.net || this.o.cars ? PRIZE[place - 1] || 0 : soloPay(this.o.lvl, this.racers.length - 1, place);
   }
   // Колко монети ще се загубят, ако карането се започне отначало
   earned() {

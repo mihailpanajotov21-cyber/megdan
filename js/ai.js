@@ -137,7 +137,7 @@ export function drive(m, cars, lvl, dt, me) {
   // вихрушка наблизо
   if (!busy && m.boost < 0.75)
     for (const t of m.st.things || []) {
-      if (t.got) continue;
+      if (m.t - m.had?.get(t) < 8) continue;
       let d = t.s - m.s;
       if (P.closed && d < -P.len / 2) d += P.len;
       if (d > 3 && d < 24 + m.sp && Math.abs(t.l - L) < 3.5) {

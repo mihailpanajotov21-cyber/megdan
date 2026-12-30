@@ -568,9 +568,11 @@ export const gapS = (a, b) => {
 // Вихрушките: връща тази, която колата току-що е взела
 export function things(m, st, dt) {
   if (m.done || !st.things) return null;
+  // вихрушката не изчезва: всеки може да я вземе, а същата кола пак чак след 8 секунди
+  const had = (m.had ||= new Map());
   for (const t of st.things)
-    if (!t.got && Math.abs(m.s - t.s) < 2.8 && Math.abs(m.l - t.l) < 2.1) {
-      t.got = 8;
+    if (Math.abs(m.s - t.s) < 2.8 && Math.abs(m.l - t.l) < 2.1 && !(m.t - had.get(t) < 8)) {
+      had.set(t, m.t);
       m.boost = Math.min(1, m.boost + 0.32);
       return t;
     }

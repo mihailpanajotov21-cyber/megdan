@@ -320,7 +320,7 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
     paint(c, m, 1, 320).catch(() => {});
     b.onclick = () => {
       if (m.kind === 'top') return snd.tick(), list(m);
-      if (m.kind === 'week' && !m.v) return snd.tick(), list(m);
+      if (m.kind === 'week' && !m.v) return; // класацията е вече до него
       if (!m.v) return snd.no();
       snd.tick();
       show([{ ...m, say: goal(m), again: true }]);
@@ -372,6 +372,7 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
       p.append(el('h3', '', t('Най-висока скорост')), g, el('p', '', t('Баджът се обновява сам, щом минеш рекорда си.')));
       box.append(p);
     }
+    if (tab === 'week') week7();
     if (tab === 'days') {
       const n = streakNow(),
         q = nextBadge(Math.max(n, bd().day.best));
@@ -390,22 +391,54 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
     if (document.body.dataset.mode !== 'badges') go('badges');
   }
 
+  // „Турнир“: класацията на тази седмица винаги стои до баджовете
+  const week7 = () => list({ kind: 'week', id: 'w' + weekNo(), base: 't3', name: t('Седмичен турнир'), v: save.wk?.n === weekNo() ? save.wk.p || 0 : 0 });
+  // последната видяна класация стои на телефона: показва се веднага, докато дойде новата
+  const KEEP = 'megdan2.top',
+    kept = () => {
+      try {
+        return JSON.parse(localStorage.getItem(KEEP) || '{}') || {};
+      } catch {
+        return {};
+      }
+    },
+    fetchTop = async id => {
+      for (let k = 0; ; k++)
+        try {
+          const L = await board(id);
+          try {
+            const q = kept();
+            for (const o of Object.keys(q)) if (/^w/.test(o) && o !== 'w' + weekNo()) delete q[o];
+            q[id] = L;
+            localStorage.setItem(KEEP, JSON.stringify(q));
+          } catch {
+            /* няма място: важи до затварянето */
+          }
+          return L;
+        } catch (e) {
+          if (k > 2) throw e;
+          await new Promise(f => setTimeout(f, 2500));
+        }
+    };
   // Топ 100 на едно трасе: вляво баджът ми, вдясно списъкът
   async function list(m) {
     const box = $('md-box'),
       p = el('div', 'once list'),
       ol = el('ol'),
-      wait = el('p', '', t('Зареждам класацията…')),
-      b = tile(m);
-    b.onclick = () => {
-      snd.tick();
-      open(m.kind === 'week' ? 'week' : 'top');
-    };
+      wait = el('p', '', t('Зареждам класацията…'));
     const h = el('h3', '', t('Топ 100: {0}', m.name));
     p.append(h, wait, ol);
-    box.replaceChildren(b, p);
-    box.scrollLeft = 0;
-    $('md-foot').textContent = '';
+    if (m.kind === 'week') box.append(p);
+    else {
+      const b = tile(m);
+      b.onclick = () => {
+        snd.tick();
+        open('top');
+      };
+      box.replaceChildren(b, p);
+      box.scrollLeft = 0;
+      $('md-foot').textContent = '';
+    }
     if (!inn()) {
       const q = btn('bt', t('Направи акаунт, за да влезеш в Топ 100'), () => {
         snd.tick();
@@ -413,21 +446,26 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
       });
       p.insertBefore(q, ol);
     }
-    try {
-      const L = await board(m.id);
-      if (!p.isConnected) return;
+    const fill = L => {
       wait.textContent = L.length ? '' : m.kind === 'week' ? t('Още няма времена. Бъди първи.') : t('Още няма времена. Карай го в „Рекорди“ и си първи.');
       wait.hidden = !!L.length;
-      ol.append(
+      ol.replaceChildren(
         ...L.map((q, i) => {
           const li = el('li', 't' + tierOf(i + 1) + (m.v === i + 1 ? ' me' : ''));
           li.append(el('b', '', '#' + (i + 1)), el('span', '', q.n), el('small', '', t(carOf(q.c)?.name || '')), el('em', '', clock(q.t, 2)));
           return li;
         }),
       );
-      ol.querySelector('.me')?.scrollIntoView({ block: 'center' });
+      const me = ol.querySelector('.me');
+      if (me) ol.scrollTop = me.offsetTop - ol.offsetTop - ol.clientHeight / 2;
+    };
+    const old = kept()[m.id];
+    if (old?.length) fill(old);
+    try {
+      const L = await fetchTop(m.id);
+      if (p.isConnected) fill(L);
     } catch {
-      if (p.isConnected) wait.textContent = t('Няма връзка. Пробвай пак.');
+      if (p.isConnected && !old?.length) wait.textContent = t('Няма връзка. Пробвай пак.');
     }
   }
 
@@ -593,9 +631,8 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
     if (!box.hidden) end();
   }
   // класацията на турнира, направо от „Трофеи“
-  const race7 = m => {
+  const race7 = () => {
     open('week');
-    list(m);
   };
   return { open, show, close, race7, get on() {
     return !box.hidden;
