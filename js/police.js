@@ -345,8 +345,12 @@ export class Police {
       d: 640,
       open: open.map(i => LANES[i]),
       mid: open.reduce((a, i) => a + LANES[i], 0) / open.length,
-      // съседните са разминати по пътя, за да не влизат една в друга
-      cars: cars.map((q, i) => ({ l: q.l, dd: i % 2 ? 3 : 0, dv: 0, yaw: Math.PI / 2 + (i % 2 ? 0.2 : -0.2) + (Math.random() - 0.5) * 0.2, hit: 0 })),
+      // наредени са косо: колкото по-близо до дупката, толкова по-напред по пътя, за да може да се мине покрай тях
+      cars: cars.map(q => {
+        const g = open.reduce((a, i) => (Math.abs(i - q.i) < Math.abs(a - q.i) ? i : a)),
+          sd = Math.sign(g - q.i);
+        return { l: q.l, dd: (4 - Math.abs(g - q.i)) * 2.7 - 2.7 * (4 - Math.max(...cars.map(o => Math.min(...open.map(i => Math.abs(i - o.i)))))), dv: 0, yaw: Math.PI / 2 + sd * (0.17 + Math.random() * 0.08), hit: 0 };
+      }),
       told: false,
       done: false,
     };
@@ -418,7 +422,7 @@ export class Police {
     // мърдаш ли напред-назад на същото място, времето не се връща: пускат те чак когато се измъкнеш
     this.odo += v * dt;
     const off = v < -0.4; // дава назад: времето чака
-    if (this.held && Math.abs(v) < STILL && !off) {
+    if (this.held && Math.abs(v) < STILL && !off && !(this.rub > 0)) {
       if (!this.bust) this.pin = this.odo;
       this.bust = Math.min(1, this.bust + dt / HOLD);
     } else if (this.star > 1 && (this.held || this.rub > 0) && Math.abs(v) < 7 && by.filter(c => Math.abs(c.d) < 15).length > 1) {
@@ -456,7 +460,7 @@ export class Police {
     if (this.block) this.block.d += x;
   }
 
-  // Опрян е отпред и държи газ и волан: дава малко назад и върти носа, после тръгва под ъгъл покрай колите. Никога не се плъзга встрани
+  // Опрян е отпред и държи газ и волан: носът се обръща натам и колата тръгва накъдето сочи, покрай тези отпред. Назад дава само играчът, със спирачката
   round(dt, me) {
     const I = me.inp,
       h = me.dim.L / 2;
@@ -479,18 +483,14 @@ export class Police {
       a = wrapA(me.h - me.rh) * s,
       turn = R * (1 - Math.cos(aim)), // толкова се измества настрани, докато завива
       need = 0.3 + (far < turn ? R * Math.sin(Math.acos(1 - far / R)) : R * Math.sin(aim) + (far - turn) / Math.tan(aim)); // и толкова място му трябва напред
-    if (!(this.rub > 0) || this.rubS !== s) {
-      this.rubB = room < need;
-      this.rubV = clamp(me.sp, -4, 7);
-    }
-    if (this.rubB && room > Math.min(need, 6.4)) this.rubB = false;
-    else if (!this.rubB && room < 0.05) this.rubB = true;
+    if (!(this.rub > 0) || this.rubS !== s) this.rubV = clamp(me.sp, 0, 7);
     this.rub = 0.2;
     this.rubS = s;
-    me.sp = this.rubV += clamp((this.rubB ? -6.5 : 9) - this.rubV, -16 * dt, 13 * dt);
-    // назад се изправя, а напред завива: носът се върти само докато колелата се движат
-    const r = (Math.abs(me.sp) / R) * dt,
-      goal = this.rubB ? 0 : aim;
+    const tight = room < 0.15, // опрян: бавно, докато носът се обърне
+      goal = room < need ? Math.max(aim, 1.05) : aim,
+      to = tight ? (a < 0.5 ? 1.6 : 6) : 9;
+    me.sp = this.rubV += clamp(to - this.rubV, -16 * dt, 11 * dt);
+    const r = Math.max(Math.abs(me.sp) / R, tight ? 1.5 : 0) * dt;
     me.h += s * clamp(goal - a, -r, r);
     me.vd = me.h;
     me.yaw = me.rear = me.b = 0;
@@ -944,7 +944,7 @@ export class Police {
             if (v > 14) B.hit = true;
           }
           q.hit = 0.6;
-          me.sp = -Math.min(4, v * 0.12); // отскача малко, за да има място да завие
+          me.sp = 0;
           me.h = me.vd = me.rh;
           me.vel();
         } else {

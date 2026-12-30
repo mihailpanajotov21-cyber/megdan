@@ -407,10 +407,12 @@ export class Play {
       snd.hit(e.p);
     } else if (e.k === 'slam') this.road(e);
     else if (e.k === 'spikes') {
+      if (Math.abs(e.l - m.l) < 4.5) hud.e.near.replaceChildren(); // за да не се застъпват надписите
       if (Math.abs(e.l - m.l) < 4.5) hud.say(tr('Шипове! Заобиколи ги'), 1.8);
       snd.beep(990, 0.1, 0.16, 'square');
       snd.beep(990, 0.1, 0.16, 'square', 0.16);
     } else if (e.k === 'flat') {
+      hud.e.near.replaceChildren();
       hud.say(tr('Спукани гуми!'), 2.2);
       this.cam.shake = Math.max(this.cam.shake, 0.9);
       this.spark(m.x, m.y + 0.2, m.z, m, 26);
