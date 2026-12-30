@@ -665,6 +665,12 @@ function card(s, free, best) {
     store();
     snd.tick();
     solo(true);
+    // първото докосване на преследването: как работи
+    if (s.cop && !save.rulC && opened(s.id)) {
+      save.rulC = 1;
+      store();
+      rulesUi.open(t('Разбрах'), () => solo(true), null, true);
+    }
   };
   return b;
 }
@@ -1104,13 +1110,14 @@ $('s-go').onclick = () => {
   const free = o.mode === 'cup' || opened(id);
   if (free === solo.buy) return solo(true); // денят се е сменил, докато гледам: бутонът прави само това, което пише на него
   if (free) {
-    if (o.mode !== 'traffic' || save.rul) return start();
+    const cop = !!stageOf(id)?.cop;
+    if (o.mode !== 'traffic' || (cop ? save.rulC : save.rul)) return start();
     // първото каране в Traffic: първо правилата
     return rulesUi.open(t('Карай'), () => {
-      save.rul = 1;
+      save[cop ? 'rulC' : 'rul'] = 1;
       store();
       start();
-    }, () => solo(true), !!stageOf(id)?.cop);
+    }, () => solo(true), cop);
   }
   if (buyTrack(id)) {
     snd.coins();

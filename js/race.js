@@ -292,7 +292,7 @@ export class Racer {
     if (press && this.sp > 0.4)
       a -= mu * (free ? ROAD.brake[0] + ROAD.brake[1] * v * v : BRAKE * (o.hands ? 1.08 : 1)) * this.stop * press * (gas && !this.dr ? 0.55 : 1);
     if (brk && this.sp <= 0.4 && !this.done && !gas)
-      a = this.sp > -9 ? -7 * brk : 0; // задна
+      a = this.sp > -9.2 ? -7 * brk : 0; // задна, до 33 км/ч
     else if (this.sp < -0.1 && !brk) a += 6;
     else if (this.sp < -0.1 && this.done) a += mu * BRAKE; // обърнала се е след удар: спира и назад
     if (rest) {

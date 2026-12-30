@@ -12,7 +12,7 @@ const MAX = 96,
 const SPEED = [35, 31, 27, 23]; // обичайна скорост на лентата, м/с
 const TWO = [24, 30, 30, 24]; // при насрещно движение: двете леви ленти идват срещу играча
 const WAY = 3.1; // по-близо от това встрани кола ти е на пътя, м
-const REACH = [110, 230, 3]; // присветването се вижда най-малко от 110 и най-много от 230 м, иначе от 3 сек път: точно когато излиза триъгълникът
+const REACH = [110, 230, 3]; // присветването се вижда най-малко от 110 и най-много от 230 м, иначе от 3 сек път
 
 const TOP = 20; // дотук расте поредицата
 const COMBO = 7; // толкова секунди чака следващото разминаване, преди поредицата да свърши
@@ -166,35 +166,6 @@ export class Traffic {
     this.lamp.renderOrder = 4;
     this.lamp.userData.keep = true;
     S.scene.add(this.lamp);
-    // знак над най-близката кола, която е на пътя ти и я настигаш: на екрана е еднакво голям, колкото и да е далече
-    const mc = document.createElement('canvas'),
-      y = mc.getContext('2d');
-    mc.width = mc.height = 96;
-    y.lineJoin = 'round';
-    y.beginPath();
-    y.moveTo(12, 20);
-    y.lineTo(84, 20);
-    y.lineTo(48, 82);
-    y.closePath();
-    y.lineWidth = 15;
-    y.strokeStyle = '#141a28';
-    y.stroke();
-    y.fillStyle = '#fff';
-    y.fill();
-    this.mark = new THREE.Mesh(
-      new THREE.PlaneGeometry(1, 1).rotateY(Math.PI),
-      new THREE.MeshBasicMaterial({
-        map: new THREE.CanvasTexture(mc),
-        transparent: true,
-        depthTest: false,
-        depthWrite: false,
-        fog: false,
-        toneMapped: false,
-      }),
-    );
-    this.mark.renderOrder = 8;
-    this.mark.visible = false;
-    S.scene.add(this.mark);
   }
 
   spawn(lane, ds) {
@@ -237,6 +208,8 @@ export class Traffic {
       if (c.dir < 0 || c.bye || gap < 0 || (best && c.d > best.d) || Math.min(Math.abs(c.l - me.l), Math.abs(LANES[c.to] - me.l)) > WAY) continue;
       if (gap < clamp((me.sp - c.v) * REACH[2], REACH[0], REACH[1])) best = c;
     }
+    // полицай между вас закрива светлината, а самият той не се дръпва
+    if (best && this.solid?.some(o => o.d > 0 && o.d < best.d && Math.abs(o.l - me.l) < WAY)) return null;
     return best;
   }
 
@@ -484,7 +457,7 @@ export class Traffic {
               me.sp = Math.max(0, c.v * c.dir + close * 0.34);
               c.v = Math.min(60, c.v + close * 0.6);
             } else {
-              me.sp += 3;
+              me.sp += v < -0.3 ? 1 : 3; // даваш ли назад, не те спира
               c.v = Math.max(0, v - 2);
             }
             me.vel();
@@ -509,7 +482,7 @@ export class Traffic {
             me.sp = Math.max(this.S.cfg.cop ? 0 : LEAST, Math.min(me.sp, c.v * c.dir - 1.5));
             if (!c.bye) c.v = Math.max(0, c.v + 2 * c.dir);
           } else {
-            me.sp += 2;
+            if (v > -0.3) me.sp += 2;
             c.v = Math.max(0, v - 2);
           }
           me.vel();
@@ -576,27 +549,8 @@ export class Traffic {
     return this.combo > 1 ? clamp(this.comboT / COMBO, 0, 1) : 0;
   } // каква част от времето за поредицата остава
 
-  // Първата кола, в която ще се удариш, ако не направиш нищо: колата и след колко секунди
-  ahead(me) {
-    const v = me.sp * Math.cos(me.vd - me.rh);
-    let best = null,
-      T0 = 9;
-    for (const c of this.list) {
-      const T = TYPES[c.t],
-        w = (T.w + 1.9) / 2 + 0.15,
-        close = v - c.v * c.dir,
-        gap = c.d - (T.L + me.dim.L) / 2;
-      if (c.bye || gap < 0 || close < 9 || (Math.abs(c.l - me.l) > w && (c.lane === c.to || Math.abs(LANES[c.to] - me.l) > w))) continue;
-      if (gap / close < T0) {
-        T0 = gap / close;
-        best = c;
-      }
-    }
-    return best && { c: best, t: T0 };
-  }
-
-  // beam: колко силно светят фаровете на играча; eye: къде е камерата; warn: дали да се вижда знакът
-  draw(me, now, beam = 1, eye = null, warn = false) {
+  // beam: колко силно светят фаровете на играча; eye: къде е камерата
+  draw(me, now, beam = 1, eye = null) {
     const S = this.S,
       P = S.P,
       M =
@@ -681,21 +635,6 @@ export class Traffic {
     );
     this.shadow.count = sh;
     this.shadow.instanceMatrix.needsUpdate = true;
-    const A = warn && this.ahead(me),
-      k = A ? clamp((3 - A.t) / 0.35, 0, 1) : 0;
-    if ((this.mark.visible = k > 0)) {
-      const c = A.c,
-        T = TYPES[c.t],
-        f = (me.s + c.d - T.L / 2) / STEP,
-        i = P.at(Math.floor(f)),
-        p = S.at(i, c.l).lerp(S.at(P.at(i + 1), c.l), f - Math.floor(f)),
-        z = 0.072 * p.distanceTo(eye),
-        hot = clamp((2.1 - A.t) / 0.8, 0, 1);
-      this.mark.position.set(p.x, p.y + (T.slow ? 3.7 : 1.75) + z * (0.62 + 0.12 * Math.sin(now * 9)), p.z);
-      this.mark.scale.set(z, z, 1);
-      this.mark.material.color.setRGB(1, 0.8 - 0.66 * hot, 0.18 - 0.06 * hot);
-      this.mark.material.opacity = k;
-    }
     const U = this.autos.U,
       h = me.h;
     U.hl.value.set(me.x + Math.sin(h) * 1.9, me.y + 0.62, me.z + Math.cos(h) * 1.9, beam * 1.5);
@@ -712,7 +651,7 @@ export class Traffic {
         m.material.dispose();
         m.dispose();
       }
-    for (const m of [this.shadow, this.mark])
+    for (const m of [this.shadow])
       if (m) {
         m.material.map?.dispose();
         m.material.alphaMap?.dispose();
