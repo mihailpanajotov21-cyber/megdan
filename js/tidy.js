@@ -1,6 +1,7 @@
 // Преглежда запазеното и това, което праща другият телефон: повредено или непознато (от по-нова версия) става нормално, вместо да спре играта
 import { CARS, carOf, FINS, RKFIN, RKRIM, STFIN, STRIM, STRIPES, STICKERS, RIDESTK } from './cars.js';
 import { STAGES } from './track.js';
+import { VIEWS } from './views.js';
 import { CUPS, BIG, dayNo } from './goals.js';
 import { tidyKeys } from './keys.js';
 import { save, TRACKS } from './store.js';
@@ -155,6 +156,8 @@ export function tidy() {
   // купените трасета; където вече има рекорд, остава отворено
   if (Array.isArray(save.tracks)) save.tracks = [...new Set(save.tracks)].filter(id => STAGES.some(s => s.id === id));
   else save.tracks = Object.keys(TRACKS).length ? STAGES.map(s => s.id).filter(id => save.rec[id] || save.adm.length) : null; // а който е влизал в админ, има всичко
+  // местата в Traffic: където вече е карал, остава отключено
+  save.places = [...new Set(Array.isArray(save.places) ? save.places : Object.keys(save.bd.km))].filter(id => VIEWS.some(v => v.id === id));
   if (!obj(save.day)) save.day = { no: 0, n: 0 };
   save.topDay = Object.fromEntries(
     Object.entries(obj(save.topDay) ? save.topDay : {}).filter(([k, v]) => STAGES.some(s => s.id === k) && Number.isInteger(v)),

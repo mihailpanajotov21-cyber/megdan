@@ -182,6 +182,8 @@ const EN = {
   'Виж баджовете': 'See badges',
   'Баджове': 'Badges',
   'Залез': 'Sunset',
+  'Къде караш': 'Location',
+  'Снежен път': 'Snowy road',
   'Планина': 'Mountains',
   'Пустиня': 'Desert',
   'Море': 'Sea',

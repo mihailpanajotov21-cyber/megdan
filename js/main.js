@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { CLOCK as PAINTCLOCK, loadFleet, CARS, carOf, rimOf, kmh, dropGeo, RIDESTK, drawSticker } from './cars.js';
 import { STAGES, makePath } from './track.js';
 import { buildStage } from './stage.js';
-import { viewRow } from './views.js';
+import { viewOf } from './views.js';
+import { spots } from './spot.js';
 import { lite } from './lite.js';
 import { Play, VIEWS, PER_RIVAL, soloPay, jetPay, PRIZE } from './play.js';
 import { readGhost, keepGhost } from './spirit.js';
@@ -58,7 +59,7 @@ import { tidy, tidyMail } from './tidy.js';
 import { profile } from './profile.js';
 import { wake, acc, begin as syncOn } from './account.js';
 import { landed, leave } from './move.js';
-import { save, store, load, cloudSave, admin, money, can, TRACKS, buyTrack, hasTrack, tuneOf, upOf, gift, adminKey, adminMake, adminTry, adopt } from './store.js';
+import { save, store, load, cloudSave, admin, money, can, TRACKS, buyTrack, hasTrack, hasPlace, tuneOf, upOf, gift, adminKey, adminMake, adminTry, adopt } from './store.js';
 
 const $ = i => document.getElementById(i);
 const CLOCK = '\u0001'; // в текста: тук тиктака колко остава до новия ден
@@ -483,6 +484,7 @@ for (const b of document.querySelectorAll('.back'))
     else if (mode === 'duo' && friends.up()) return;
     else if (mode === 'admin') settings();
     else if (mode === 'badges') openProfile();
+    else if (mode === 'where') solo(true);
     else if (mode === 'settings' && play) go('pause');
     else home();
   };
@@ -953,6 +955,20 @@ function champ(id) {
   const q = fastest(id, roadOf(id));
   return q ? t('Твоят рекорд {0}', clock(q.time, 2)) : clock(HOUSE[id][2], 2) + ' ' + HOUSE[id][0];
 }
+const spot = spots({ el, btn, snd, purses });
+// Екранът с местата в Traffic
+function where() {
+  const st = stageOf(save.opt.stage.traffic);
+  purses();
+  go('where');
+  spot.draw($('w-spots'), lookOf(st), (id, stay) => {
+    save.opt[st?.cop ? 'lookC' : 'look'] = id;
+    store();
+    if (stay) return where();
+    snd.tick();
+    solo(true);
+  });
+}
 function solo(keep) {
   const o = save.opt,
     box = $('s-tracks'),
@@ -1054,11 +1070,9 @@ function solo(keep) {
   $('s-look')?.remove();
   if (o.mode === 'traffic' && !buy)
     $('s-car').after(
-      viewRow(t, lookOf(stageOf(o.stage.traffic)), id => {
-        o[stageOf(o.stage.traffic)?.cop ? 'lookC' : 'look'] = id;
-        store();
+      spot.field(lookOf(stageOf(o.stage.traffic)), () => {
         snd.tick();
-        solo(true);
+        where();
       }),
     );
   go('solo');
@@ -1795,7 +1809,10 @@ const ctx = () => ({
   },
 });
 
-const lookOf = st => (st?.cop ? save.opt.lookC || 'grad' : save.opt.look); // преследването е нощем в града, докато не избереш друго
+const lookOf = st => {
+  const id = viewOf(st?.cop ? save.opt.lookC || 'grad' : save.opt.look);
+  return hasPlace(id) ? id : st?.cop ? 'grad' : 'zalez';
+}; // преследването е нощем в града, докато не избереш друго
 // Строи трасето и колите зад екрана за изчакване; make(S) връща състезанието
 // need: колите и джантите на другите, за да се чака вторият файл само когато трябва
 async function prepare(st, make, sub, need = []) {

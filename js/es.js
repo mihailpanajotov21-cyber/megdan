@@ -676,6 +676,8 @@ export const ES = {
   'Виж баджовете': 'Ver insignias',
   Баджове: 'Insignias',
   Залез: 'Atardecer',
+  'Къде караш': 'Lugar',
+  'Снежен път': 'Carretera nevada',
   Планина: 'Montaña',
   Пустиня: 'Desierto',
   Море: 'Mar',

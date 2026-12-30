@@ -10,7 +10,7 @@ import { MILE, miles, pace } from './units.js';
 import { weekNo, weekEnd } from '../server/week.js';
 
 // Изгледите в Traffic: всеки има свой медал за изминатия път
-export const LOOKS = { zalez: 'Залез', planina: 'Планина', pustinya: 'Пустиня', more: 'Море', grad: 'Нощен град', gora: 'Гора' };
+export const LOOKS = { zalez: 'Залез', planina: 'Планина', pustinya: 'Пустиня', more: 'Море', grad: 'Нощен град', gora: 'Гора', snyag: 'Снежен път' };
 const KM = [10, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000]; // медалът излиза на тези километри, а числото на него расте винаги
 const FAST = [200, 250, 300, 350, 400, 450, 500]; // при тези скорости излиза медалът за скорост
 const DAYS = [1, 7, 30, 120, 365]; // после на всяка година

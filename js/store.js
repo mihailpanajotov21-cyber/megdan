@@ -31,6 +31,7 @@ const fresh = () => ({
   tops: {}, // място в Топ 100 по трасета: { n, time }
   rk: null, // Ranked: { pts, s, w, l, best } и дребните неща от tidyRank
   tracks: null, // мисии, задача за деня, започнати купи и най-добро място в тях
+  places: null, // отключените места в Traffic
   opt: {
     steer: 'arrows',
     mute: false,
@@ -166,6 +167,17 @@ export function pay(price) {
 // Трасета, които се отключват с монети: { трасе: цена }. Празно: всичко е отворено
 export const TRACKS = { magistralata: 1500, lunapark: 1500, defileto: 1500, koncheto: 2000, prohoda: 2500, okolovrastno: 3000, kaliakra: 4000, nasreshto: 5000 };
 export const hasTrack = id => !TRACKS[id] || admin.on || !!save.tracks?.includes(id);
+// Местата в Traffic: две са за всички, другите се купуват веднъж завинаги
+export const PLACE = 5000;
+const OPEN = ['zalez', 'grad'];
+export const hasPlace = id => OPEN.includes(id) || admin.on || !!save.places?.includes(id);
+export function buyPlace(id) {
+  if (hasPlace(id)) return true;
+  if (!pay(PLACE)) return false;
+  (save.places ||= []).push(id);
+  store();
+  return true;
+}
 export function buyTrack(id) {
   if (hasTrack(id)) return true;
   if (!pay(TRACKS[id])) return false;
