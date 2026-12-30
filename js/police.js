@@ -34,6 +34,7 @@ const TUNE = { paint: '#0b0c10', fin: 'gloss', rimC: '#c9ccd1', num: 0 }, // т�
   EASE = 0.12, // при допир колите се разделят най-много с толкова на стъпка, за да не подскачат, м
   SPIKE = [15, 11], // през колко секунди идва кола с шипове при 4 и 5 звезди
   SPW = 5.2, // толкова широки са шиповете, м
+  TACKS = true,
   FLAT = 5, // толкова секунди караш със спукани гуми
   LIMP = 33, // и не по-бързо от толкова, м/с
   BACK = [-2.33, 0.86, 0.1], // табелата отзад: къде е по дължина и височина и колко е наклонена
@@ -103,6 +104,14 @@ const soft = () => {
   x.fillStyle = g;
   x.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c);
+};
+
+// Колко място заема кола по дължина и по ширина на пътя; разбитият може да е застанал и напречно
+const size = c => {
+  if (c.st !== 'out') return [L, W];
+  const s = Math.abs(Math.sin(c.yaw)),
+    k = Math.abs(Math.cos(c.yaw));
+  return [k * L + s * W, k * W + s * L];
 };
 
 export class Police {
@@ -255,7 +264,11 @@ export class Police {
       if (g > -4 && g < ds && Math.abs(dl) < (w + W) / 2 + 0.25 && (!best || g < best.g)) best = { g, v };
     };
     for (const o of T.list) if (!o.bye && o.d > BLIND) see(o.d - c.d - (TYPES[o.t].L + L) / 2, o.l - l, TYPES[o.t].w, o.v * o.dir);
-    for (const o of this.list) if (o.st === 'out') see(o.d - c.d - L, o.l - l, W, o.v);
+    for (const o of this.list)
+      if (o.st === 'out') {
+        const [a, b] = size(o);
+        see(o.d - c.d - (a + L) / 2, o.l - l, b, o.v);
+      }
     if (this.block) for (const q of this.block.cars) see(this.block.d + q.dd - c.d - (BL + L) / 2, q.l - l, BW, 0);
     if (me) see(-c.d - (me.dim.L + L) / 2, me.l - l, W, v);
     return best;
@@ -285,7 +298,7 @@ export class Police {
       me.boost = Math.min(me.boost, 0.2);
       if (this.flat <= 0 && !over) ev.push({ k: 'fixed' });
     }
-    if (!over && this.star >= 3 && v > 30 && this.flat <= 0 && !(this.block && this.block.d > -60 && this.block.d < 520) && !this.list.some(c => c.st === 'lay') && (this.spikeT -= dt) <= 0) {
+    if (TACKS && !over && this.star >= 3 && v > 30 && this.flat <= 0 && !(this.block && this.block.d > -60 && this.block.d < 520) && !this.list.some(c => c.st === 'lay') && (this.spikeT -= dt) <= 0) {
       const used = new Set(this.list.map(c => c.n));
       let n = 0;
       while (used.has(n)) n++;
@@ -368,6 +381,7 @@ export class Police {
       if (c.hit > 0) c.hit -= dt;
       if (c.st === 'out') {
         // ударил се е: завърта се, плъзга се и остава назад
+        if (c.time > GONE && (c.gone || c.d < -5)) c.gone = (c.gone || 0) + dt;
         if (c.shove > 0) c.shove -= dt;
         c.v = Math.max(0, c.v - (c.shove > 0 ? 2.5 : 15) * dt); // буташ ли го, плъзга се пред теб
         c.lv *= 1 - Math.min(1, dt * 1.8);
@@ -391,7 +405,7 @@ export class Police {
       if (c.st !== 'out') c.head += (Math.atan2(c.lv, Math.max(c.v, 7)) - c.head) * Math.min(1, dt * 10); // носът сочи накъдето кара
     }
     T.solid = this.bodies(); // чуждите коли спират пред тях, вместо да минават през тях
-    this.list = this.list.filter(c => c.d > (c.st === 'out' ? -90 : -400) && c.d < 700 && !(c.st === 'out' && c.time > GONE + 0.7)); // разбитият избледнява, за да не пречи
+    this.list = this.list.filter(c => c.d > (c.st === 'out' ? -90 : -400) && c.d < 700 && !(c.st === 'out' && c.gone > 0.7)); // разбитият зад теб избледнява, за да не пречи; пред теб си остава
 
     // арестуват те само ако пред теб е спрял полицай и не мърдаш
     const by = act.filter(c => !['out', 'wait', 'lay', 'flee'].includes(c.st));
@@ -495,7 +509,10 @@ export class Police {
 
   // Всичко твърдо, което колите по магистралата трябва да заобиколят
   bodies() {
-    const R = this.list.map(c => ({ d: c.d, l: c.l, v: c.v, L, w: W }));
+    const R = this.list.map(c => {
+      const [a, b] = size(c);
+      return { d: c.d, l: c.l, v: c.v, L: a, w: b };
+    });
     if (this.block) for (const q of this.block.cars) R.push({ d: this.block.d + q.dd, l: q.l, v: q.dv, L: BL, w: BW });
     return R;
   }
@@ -762,8 +779,9 @@ export class Police {
   // Допир с играча
   touch(c, me, v, ev, over, T) {
     const dl = me.l - c.l,
-      x = (me.dim.L + L) / 2 - 0.1 - Math.abs(c.d),
-      y = W - Math.abs(dl);
+      [cl, cw] = size(c),
+      x = (me.dim.L + cl) / 2 - 0.1 - Math.abs(c.d),
+      y = (cw + W) / 2 - Math.abs(dl);
     if (x <= 0 || y <= 0) return;
     const sg = Math.sign(dl) || 1,
       out = c.st === 'out',
@@ -815,18 +833,38 @@ export class Police {
         this.back(me, Math.min(x, EASE), T);
         return;
       }
-      c.d += Math.min(x, EASE);
-      if (v < 9 && !out) this.stuck = true;
-      if (rel > 0) {
-        const u = c.v + rel * (out ? 0.8 : 0.45);
-        if (out) {
-          c.shove = 0.25;
-          c.lv -= sg * 1.2 * Math.min(1, rel); // и се отмества встрани
+      if (out) {
+        // и разбитият е твърд: бавно опираш в него и го заобикаляш, а бързо се удряш
+        if (v < 9) {
+          this.back(me, Math.min(x, EASE * 2), T);
+          me.sp = Math.min(me.sp, Math.max(0, c.v));
+          me.vel();
+          this.stuck = true;
+          return;
         }
+        c.d += Math.min(x, 0.4);
+        if (rel > 0) {
+          me.sp = Math.max(0, c.v + rel * 0.3);
+          me.vel();
+          c.v = Math.min(45, c.v + rel * 0.75);
+          c.shove = 0.2;
+          c.lv -= sg * Math.min(3, rel * 0.08);
+          c.spin += sg * Math.min(2.5, rel * 0.05);
+          if (rel > 3 && !(c.hit > 0) && !over) {
+            ev.push({ k: rel > 14 ? 'slam' : 'bump', p: clamp(rel / 45, 0.35, 1), sg: 0 });
+            c.hit = 0.5;
+          }
+        }
+        return;
+      }
+      c.d += Math.min(x, EASE);
+      if (v < 9) this.stuck = true;
+      if (rel > 0) {
+        const u = c.v + rel * 0.45;
         me.sp = u - 0.2;
         me.vel();
         c.v = u;
-        if (rel > 1.5 && bump(0.25 + rel * 0.03, 0) && rel > 13 && !out && --c.hp <= 0) this.smash(c, ev);
+        if (rel > 1.5 && bump(0.25 + rel * 0.03, 0) && rel > 13 && --c.hp <= 0) this.smash(c, ev);
       }
     }
   }
@@ -980,7 +1018,7 @@ export class Police {
         const back = c.d < -2.5 && c.d > -15,
           clear = back ? clamp((Math.abs(c.l - me.l) - 1.5) / 1.2, 0, 1) : 1,
           soft = back ? clamp((D - 2.5) / 5, 0, 1) : 1;
-        c.fade = (c.fade ?? 1) + ((c.st === 'out' && c.time > GONE ? 0 : 0.12 + 0.88 * clear) - (c.fade ?? 1)) * Math.min(1, dt * 12);
+        c.fade = (c.fade ?? 1) + ((c.gone ? 0 : 0.12 + 0.88 * clear) - (c.fade ?? 1)) * Math.min(1, dt * 12);
         q.c.fade(c.fade > 0.985 ? 1 : c.fade);
         for (const x of [q.r, q.b]) x.scale.multiplyScalar(soft * clear);
         q.bar.visible = c.fade > 0.7;
