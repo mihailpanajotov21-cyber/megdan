@@ -800,6 +800,8 @@ export const TR = {
   'Изтребителят': 'Savaş jeti',
   'Полицейско преследване': 'Polis takibi',
   'Полицията те гони по магистралата. Колко дълго ще издържиш?': 'Polis otoyolda peşinde. Ne kadar dayanabilirsin?',
+  'Дай назад и ги заобиколи!': 'Geri git ve etraflarından dolan!',
+  'Ударът само те бави. Хващат те чак когато полицията спре пред теб и не можеш да продължиш.': 'Çarpma seni sadece yavaşlatır. Polis önünde durur ve ilerleyemezsen yakalanırsın.',
   'Полицията те гони!': 'Polis peşinde!',
   'Блокада! Карай направо': 'Barikat! Düz git',
   'Блокада! Мини вляво': 'Barikat! Soldan geç',

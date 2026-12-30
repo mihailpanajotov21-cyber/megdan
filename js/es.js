@@ -800,6 +800,8 @@ export const ES = {
   'Изтребителят': 'El caza',
   'Полицейско преследване': 'Persecución policial',
   'Полицията те гони по магистралата. Колко дълго ще издържиш?': 'La policía te persigue por la autopista. ¿Cuánto aguantarás?',
+  'Дай назад и ги заобиколи!': '¡Da marcha atrás y rodéalos!',
+  'Ударът само те бави. Хващат те чак когато полицията спре пред теб и не можеш да продължиш.': 'Un choque solo te frena. Te arrestan cuando la policía se para delante de ti y no puedes seguir.',
   'Полицията те гони!': '¡Te persigue la policía!',
   'Блокада! Карай направо': '¡Control! Sigue recto',
   'Блокада! Мини вляво': '¡Control! Pasa por la izquierda',

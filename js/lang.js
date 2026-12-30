@@ -278,6 +278,8 @@ const EN = {
   'Изтребителят': 'Fighter Jet',
   'Полицейско преследване': 'Police chase',
   'Полицията те гони по магистралата. Колко дълго ще издържиш?': 'The police are after you on the highway. How long can you last?',
+  'Дай назад и ги заобиколи!': 'Back up and go around them!',
+  'Ударът само те бави. Хващат те чак когато полицията спре пред теб и не можеш да продължиш.': 'A crash only slows you down. You are busted when the police stop in front of you and you can’t get away.',
   'Полицията те гони!': 'The police are after you!',
   'Блокада! Карай направо': 'Roadblock! Go straight',
   'Блокада! Мини вляво': 'Roadblock! Go left',

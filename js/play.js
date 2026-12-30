@@ -401,7 +401,8 @@ export class Play {
       this.cam.shake = Math.max(this.cam.shake, 0.3 + e.p * 0.5);
       buzz(35);
       snd.hit(e.p);
-    } else if (e.k === 'crash') this.road(e);
+    } else if (e.k === 'slam') this.road(e);
+    else if (e.k === 'back') hud.say(tr('Дай назад и ги заобиколи!'), 2.2);
     else if (e.k === 'bust') {
       this.crash = this.busted = true;
       this.flh = false;
@@ -663,10 +664,12 @@ export class Play {
       hud.slow();
     } else if (e.k === 'horn') snd.horn();
     else {
-      this.spark(m.x + Math.cos(m.rh) * e.sg * 0.95, m.y + 0.5, m.z - Math.sin(m.rh) * e.sg * 0.95, m, e.k === 'crash' ? 34 : 9);
-      this.cam.shake = Math.max(this.cam.shake, e.k === 'crash' ? 1.6 : 0.4);
-      this.G.buzz(e.k === 'crash' ? 180 : 30);
+      this.spark(m.x + Math.cos(m.rh) * e.sg * 0.95, m.y + 0.5, m.z - Math.sin(m.rh) * e.sg * 0.95, m, e.k === 'crash' ? 34 : e.k === 'slam' ? 24 : 9);
+      this.cam.shake = Math.max(this.cam.shake, e.k === 'crash' ? 1.6 : e.k === 'slam' ? 0.5 + e.p * 0.7 : 0.4);
+      this.G.buzz(e.k === 'crash' ? 180 : e.k === 'slam' ? 110 : 30);
       snd.hit(e.k === 'crash' ? 1 : e.p);
+      if (e.k === 'slam')
+        for (let i = 0; i < 16; i++) this.dust.add(m.x + (rnd() - 0.5) * 2, m.y + 0.4, m.z + (rnd() - 0.5) * 2, m.vx * 0.6 + (rnd() - 0.5) * 7, 1 + rnd() * 3, m.vz * 0.6 + (rnd() - 0.5) * 7, 0, 0, 1.2);
       if (e.k === 'crash') {
         this.crash = true;
         this.flh = false;

@@ -52,10 +52,11 @@ export function rulesScreen({ $, el, snd, go }) {
     snd.tick();
     (rules.away || done)();
   };
+  // cop: правилото за удара е друго
   // yes: какво става след бутона, away: след стрелката назад (ако е различно), label: какво пише на бутона
   const rules = {
     away: null,
-    open(label, yes, away) {
+    open(label, yes, away, cop) {
       done = yes;
       rules.away = away;
       $('ru-go').firstChild.textContent = label;
@@ -65,7 +66,7 @@ export function rulesScreen({ $, el, snd, go }) {
             p = el('div', 'pic'),
             q = el('p');
           p.innerHTML = `<svg viewBox="0 0 96 96" aria-hidden="true">${PIC[k]()}</svg>`;
-          q.append(el('b', '', name()), el('span', '', text()));
+          q.append(el('b', '', name()), el('span', '', cop && k === 'crash' ? t('Ударът само те бави. Хващат те чак когато полицията спре пред теб и не можеш да продължиш.') : text()));
           d.append(p, q);
           return d;
         }),

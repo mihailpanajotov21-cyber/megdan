@@ -307,8 +307,8 @@ export class Racer {
     }
     const was = this.sp;
     this.sp += a * dt;
-    if (free && !this.wreck && !this.done && this.sp < LEAST) {
-      this.sp = LEAST;
+    if (free && !st.cfg.cop && !this.wreck && !this.done && this.sp < LEAST) {
+      this.sp = LEAST; // при полицията може да те спрат и да дадеш назад
       a = Math.max(a, 0);
     }
     if (st.cfg.loop && o.hands && !gas && !brk && Math.abs(this.sp) < 0.25) this.sp = 0; // спира съвсем, а не пълзи с 1 км/ч

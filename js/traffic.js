@@ -375,6 +375,15 @@ export class Traffic {
             fv = o.v;
           }
         }
+      // полицаите и блокадата: спира пред тях
+      if (this.solid)
+        for (const o of this.solid) {
+          const g = (o.d - c.d) * c.dir - (o.L + TYPES[c.t].L) / 2;
+          if (g > -2 && g < front && Math.abs(o.l - c.l) < (o.w + TYPES[c.t].w) / 2 + 0.1) {
+            front = g;
+            fv = Math.max(0, o.v * c.dir);
+          }
+        }
       if (c.d * c.dir < 0 && (c.dir > 0 || over) && Math.abs(c.l - me.l) < 2.4 && !c.bye) {
         const g = Math.abs(c.d) - (me.dim.L + TYPES[c.t].L) / 2;
         if (g > -2 && g < front) {
@@ -467,6 +476,29 @@ export class Traffic {
           if (soft) this.gone(c);
           c.hit = 0.5;
         } else if (!c.bye && Math.abs(close) > SOFT && !(soft && c.d > 0 && c.dir > 0)) {
+          if (this.S.cfg.cop) {
+            // при полицията ударът не е край: губиш скорост, а другата кола отхвърча и изчезва
+            const u = clamp(Math.abs(close) / 45, 0.4, 1),
+              vl = me.vx * Math.cos(me.rh) - me.vz * Math.sin(me.rh);
+            if (c.d > 0) {
+              me.sp = Math.max(0, c.v * c.dir + close * 0.34);
+              c.v = Math.min(60, c.v + close * 0.6);
+            } else {
+              me.sp += 3;
+              c.v = Math.max(0, v - 2);
+            }
+            me.vel();
+            me.setV(me.vx + Math.cos(me.rh) * (sg * 1.6 * u - vl * 0.5), me.vz - Math.sin(me.rh) * (sg * 1.6 * u - vl * 0.5));
+            c.d += Math.sign(c.d || 1) * back;
+            c.lv -= sg * 3 * u;
+            c.quick = true;
+            this.gone(c);
+            c.hit = 0.8;
+            this.combo = 0;
+            this.slams = (this.slams || 0) + 1;
+            ev.push({ k: 'slam', p: u, sg: -sg });
+            continue;
+          }
           ev.push({ k: 'crash', p: 1, sg: -sg, c });
           if (close > 0) c.v = Math.max(-14, c.v + close * 0.35 * c.dir);
           c.v0 = c.push = 0;
@@ -474,7 +506,7 @@ export class Traffic {
         } else {
           // лек удар отзад или отпред
           if (c.d > 0) {
-            me.sp = Math.max(LEAST, Math.min(me.sp, c.v * c.dir - 1.5));
+            me.sp = Math.max(this.S.cfg.cop ? 0 : LEAST, Math.min(me.sp, c.v * c.dir - 1.5));
             if (!c.bye) c.v = Math.max(0, c.v + 2 * c.dir);
           } else {
             me.sp += 2;

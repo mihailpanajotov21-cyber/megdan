@@ -383,9 +383,10 @@ export class Hud {
     hold.classList.toggle('on', on);
     if (on) hold.lastChild.firstChild.style.transform = `scaleX(${Q.bust.toFixed(3)})`;
     // светлината на колите зад теб, долу на екрана
+    const behind = Q.list.filter(o => o.st !== 'out').sort((x, y) => x.n - y.n);
     [a, b, c].forEach((x, i) => {
-      const q = Q.list.find(o => o.n === i),
-        k = q && q.st !== 'out' && q.d < -3.5 && q.d > -75 && !m.done ? clamp(1.15 + q.d / 70, 0.12, 1) : 0;
+      const q = behind[i],
+        k = q && q.d < -3.5 && q.d > -75 && !m.done ? clamp(1.15 + q.d / 70, 0.12, 1) : 0;
       x.style.opacity = (k * (0.35 + 0.65 * Math.max(Q.fr || 0, Q.fb || 0))).toFixed(2);
       if (!k) return;
       x.style.transform = `translateX(${(clamp((m.l - q.l) * 5.5, -42, 42)).toFixed(1)}vw) scale(${(0.6 + 0.6 * k).toFixed(2)})`;

@@ -800,6 +800,8 @@ export const DE = {
   'Изтребителят': 'Der Jet',
   'Полицейско преследване': 'Polizeijagd',
   'Полицията те гони по магистралата. Колко дълго ще издържиш?': 'Die Polizei jagt dich auf der Autobahn. Wie lange hältst du durch?',
+  'Дай назад и ги заобиколи!': 'Rückwärts und an ihnen vorbei!',
+  'Ударът само те бави. Хващат те чак когато полицията спре пред теб и не можеш да продължиш.': 'Ein Aufprall bremst dich nur. Verhaftet wirst du erst, wenn die Polizei vor dir steht und du nicht weiterkommst.',
   'Полицията те гони!': 'Die Polizei ist hinter dir her!',
   'Блокада! Карай направо': 'Straßensperre! Geradeaus',
   'Блокада! Мини вляво': 'Straßensperre! Nach links',

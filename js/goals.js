@@ -183,7 +183,7 @@ export class Watch {
     const S = this.s,
       d = Math.max(0, m.sp) * dt,
       near = ev.filter(e => e.k === 'near'),
-      hit = ev.some(e => e.k === 'hit' || e.k === 'crash'),
+      hit = ev.some(e => e.k === 'hit' || e.k === 'crash' || e.k === 'slam'),
       got = T.score - (this.last || 0),
       out = [];
     this.last = T.score;

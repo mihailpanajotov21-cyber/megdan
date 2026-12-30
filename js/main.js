@@ -1095,7 +1095,7 @@ $('s-go').onclick = () => {
       save.rul = 1;
       store();
       start();
-    }, () => solo(true));
+    }, () => solo(true), !!stageOf(id)?.cop);
   }
   if (buyTrack(id)) {
     snd.coins();
@@ -1104,7 +1104,7 @@ $('s-go').onclick = () => {
 };
 $('s-rules').onclick = () => {
   snd.tick();
-  rulesUi.open(t('Разбрах'), () => solo(true));
+  rulesUi.open(t('Разбрах'), () => solo(true), null, !!stageOf(save.opt.stage.traffic)?.cop);
 };
 $('w-no').onclick = () => {
   snd.tick();
@@ -2181,7 +2181,7 @@ $('p-home').onclick = () => {
 };
 $('p-rules').onclick = () => {
   snd.tick();
-  rulesUi.open(t('Разбрах'), () => go('pause'));
+  rulesUi.open(t('Разбрах'), () => go('pause'), null, !!play?.police);
 };
 $('p-menu').onclick = () => {
   if (mode !== 'pause') return;
