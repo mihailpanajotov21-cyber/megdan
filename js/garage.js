@@ -5,7 +5,7 @@ import { makeWorld } from './world.js';
 import { CARS, carOf, rimOf, kmh, makeCar, dropGeo, FINS, RKFIN, RKRIM, STFIN, STRIM, STRIPES, STICKERS, RIDESTK, drawSticker } from './cars.js';
 import { shade } from './fx.js';
 import { clamp, stopFrom } from './race.js';
-import { unlocked, ranks } from './ranked.js';
+import { unlocked, prizes } from './ranked.js';
 import { RANKS } from '../server/rank.js';
 import { t } from './lang.js';
 import { save, store, admin, TRACKS, money, can, pay, owns, own, streak, tuneOf, upOf, given, GIFTS } from './store.js';
@@ -653,7 +653,7 @@ export class GarageUI {
       }
       // боите от Ranked: заключените показват от кой ранг са; докато Ranked не е пуснат, ги няма
       const w = el('div', 'rkpaint');
-      for (const f of ranks() ? RKFIN : []) {
+      for (const f of prizes() ? RKFIN : []) {
         const b = el('button'),
           has = admin.on || unlocked(f.rank),
           n = RANKS[f.rank].id;
@@ -667,7 +667,7 @@ export class GarageUI {
         };
         w.append(b);
       }
-      if (ranks()) L.push(el('p', 'lbl', t('Бои от Ranked')), w);
+      if (prizes()) L.push(el('p', 'lbl', t('Бои от Ranked')), w);
       L.push(
         el('p', 'lbl', t('Награди за дни поред')),
         this.gift(STFIN, t('Огън'), 7, d.fin === STFIN.id, () => {
@@ -741,7 +741,7 @@ export class GarageUI {
           }
           return w;
         };
-      if (ranks()) L.push(el('p', 'lbl', t('Джанти от Ranked')), rk('rim', true), el('p', 'lbl', t('Цветове за джанти от Ranked')), rk('rimF'));
+      if (prizes()) L.push(el('p', 'lbl', t('Джанти от Ranked')), rk('rim', true), el('p', 'lbl', t('Цветове за джанти от Ranked')), rk('rimF'));
       L.push(
         el('p', 'lbl', t('Награди за дни поред')),
         this.gift(STRIM, t('Син огън'), 30, d.rimF === STRIM.id, () => this.set('rimF', d.rimF === STRIM.id ? undefined : STRIM.id)),

@@ -381,7 +381,11 @@ export class Hud {
     }
     const on = Q.bust > 0.03 && !m.done;
     hold.classList.toggle('on', on);
-    if (on) hold.lastChild.firstChild.style.transform = `scaleX(${Q.bust.toFixed(3)})`;
+    if (on) {
+      hold.lastChild.firstChild.style.transform = `scaleX(${Q.bust.toFixed(3)})`;
+      const s = tr(Q.bust > 0.12 ? 'Дай назад и ги заобиколи!' : 'Задържат те!'); // съветът е над лентата, за да не застъпва точките
+      if (hold.firstChild.textContent !== s) hold.firstChild.textContent = s;
+    }
     // светлината на колите зад теб, долу на екрана
     const behind = Q.list.filter(o => o.st !== 'out').sort((x, y) => x.n - y.n);
     [a, b, c].forEach((x, i) => {

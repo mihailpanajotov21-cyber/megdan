@@ -402,7 +402,6 @@ export class Play {
       buzz(35);
       snd.hit(e.p);
     } else if (e.k === 'slam') this.road(e);
-    else if (e.k === 'back') hud.say(tr('Дай назад и ги заобиколи!'), 2.2);
     else if (e.k === 'bust') {
       this.crash = this.busted = true;
       this.flh = false;

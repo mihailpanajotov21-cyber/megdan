@@ -36,7 +36,24 @@ const keep = q => {
 };
 // Пуснат ли е Ranked. Докато не е, вижда го само админ
 export const ranks = () => admin.on;
-export const unlocked = i => !!real().all || real().best >= i;
+// Акаунтът на автора има всички награди от Ranked, без да е админ; познава се по отпечатъка на имейла
+const OWNER = '75c2b0ef4a3e8fa96e7e05fdbe9a239145231b20a556a69b3474277c61d3fb2e';
+let seen = '',
+  owner = false;
+export function prizes() {
+  const m = (acc.uid && acc.email ? acc.email : '').trim().toLowerCase();
+  if (m !== seen) {
+    seen = m;
+    owner = false;
+    if (m)
+      crypto.subtle
+        ?.digest('SHA-256', new TextEncoder().encode(m))
+        .then(b => (owner = m === seen && [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('') === OWNER))
+        .catch(() => {});
+  }
+  return ranks() || owner;
+}
+export const unlocked = i => owner || !!real().all || real().best >= i;
 // Рангът, който другите виждат; -1: още не е карал Ranked
 export const shown = () => (!ranks() || mine().best < 0 ? -1 : rankOf(mine().pts));
 

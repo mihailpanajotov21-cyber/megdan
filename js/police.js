@@ -16,7 +16,7 @@ const TUNE = { paint: '#0b0c10', fin: 'gloss', rimC: '#c9ccd1', num: 0 },
   BLOCK = [38, 30, 24], // през колко секунди има блокада при 3, 4 и 5 звезди
   STILL = 2.8, // под тази скорост стоиш на място, м/с
   REACH = 2.2, // полицай е пред теб, ако от бронята до бронята има най-много толкова, м
-  HOLD = 3, // толкова секунди без мърдане, докато те арестуват
+  HOLD = 3.5, // толкова секунди без мърдане, докато те арестуват
   AWAY = 20, // на толкова метра от мястото, където те спряха, вече си свободен
   EDGE = 6.9,
   SIDE = 7.2, // по-настрани от това не излизат, м
@@ -26,6 +26,7 @@ const TUNE = { paint: '#0b0c10', fin: 'gloss', rimC: '#c9ccd1', num: 0 },
   W = 1.94,
   BL = 2.5, // колата в блокадата е напречно: толкова е дълга по пътя и толкова широка
   BW = 4.4,
+  CLIP = 1.35, // закачиш ли колата в блокадата с по-малко от толкова, я избутваш и минаваш, м
   EASE = 0.12, // при допир колите се разделят най-много с толкова на стъпка, за да не подскачат, м
   COPS = 5; // места за гонещите; следващите 3 са за блокадата
 
@@ -270,10 +271,12 @@ export class Police {
     }
     // мърдаш ли напред-назад на същото място, времето не се връща: пускат те чак когато се измъкнеш
     this.odo += v * dt;
-    if (this.held && Math.abs(v) < STILL) {
+    const off = v < -0.4; // дава назад: времето чака
+    if (this.held && Math.abs(v) < STILL && !off) {
       if (!this.bust) this.pin = this.odo;
       this.bust = Math.min(1, this.bust + dt / HOLD);
     } else if (Math.abs(this.odo - this.pin) > AWAY || v > 14) this.bust = Math.max(0, this.bust - dt / 0.8);
+    else if (!this.held && v > 4) this.bust = Math.max(0, this.bust - dt / 5);
     if (this.bust >= 1) ev.push({ k: 'bust' });
     else if (this.bust > 0.12 && !this.hinted) {
       this.hinted = 9;
@@ -291,6 +294,19 @@ export class Police {
       }
     } else this.free = 0;
     return ev;
+  }
+
+  // Опрян е отпред почти на място: с газ и волан се измъква бавно встрани. Без волан върви към по-близкия край
+  slip(dt, me, near, others) {
+    if (me.sp > 9 || me.sp < -0.5 || !(me.inp.g > 0.3 || Math.abs(me.inp.s) > 0.3)) return;
+    const s = Math.abs(me.inp.s) > 0.2 ? Math.sign(me.inp.s) : near,
+      l = me.l + s * (Math.abs(me.inp.s) > 0.2 ? 2.6 : 1.3) * dt;
+    if (Math.abs(l) > SIDE) return;
+    const h = me.dim.L / 2;
+    if ([...others, ...this.list.map(c => ({ d: c.d, l: c.l, w: W, L }))].some(o => Math.abs(o.d) < h + o.L / 2 - 0.3 && Math.abs(o.l - l) < (o.w + W) / 2 && Math.abs(o.l - l) < Math.abs(o.l - me.l))) return;
+    me.x += Math.cos(me.rh) * (l - me.l);
+    me.z -= Math.sin(me.rh) * (l - me.l);
+    me.l = l;
   }
 
   // Има ли полицай точно пред теб, до самата броня
@@ -543,11 +559,11 @@ export class Police {
         c.hit = 0.55;
         return true;
       };
-    if (y < x) {
+    if (y < x || (c.d > 0 && v < 8 && y < 1.1)) {
       // отстрани: който е по-бърз настрани, той бута
       const edge = Math.abs(c.l) > SIDE - 0.05 && Math.sign(c.l) === -sg ? 1 : 0.5, // опрян е в мантинелата: мести се само играчът
         push = (c.lv - vl) * sg;
-      const p = Math.min(y, EASE);
+      const p = Math.min(y, y < x ? EASE : 0.03);
       me.x += Math.cos(me.rh) * sg * p * edge;
       me.z -= Math.sin(me.rh) * sg * p * edge;
       me.l += sg * p * edge;
@@ -589,6 +605,7 @@ export class Police {
         me.sp = u - 0.2;
         me.vel();
         c.v = u;
+        if (!out) this.slip(1 / 120, me, sg, []);
         if (rel > 1.5 && bump(0.25 + rel * 0.03, 0) && rel > 13 && !out && --c.hp <= 0) this.smash(c, ev);
       }
     }
@@ -611,11 +628,15 @@ export class Police {
       const g = B.d - c.d;
       if (g < -4 || g > 230) continue;
       if (B.cars.some(q => Math.abs(q.l - LANES[c.to]) < 2)) {
+        if (T.list.some(o => o !== c && !o.bye && Math.abs(o.d - c.d) < 7 && Math.abs(o.l - c.l) > 1 && Math.abs(o.l - c.l) < 6.5)) {
+          if (g < 60) c.v = Math.max(0, c.v - 14 * dt); // няма място: изчаква
+        } else {
         const to = LANES.indexOf(B.open.reduce((a, l) => (Math.abs(l - c.l) < Math.abs(a - c.l) ? l : a)));
         c.to = c.lane + Math.sign(to - c.lane);
         c.sig = Math.min(c.sig, 0.3);
         c.quick = true;
         c.wait = 6;
+        }
       }
       if (g < 34 && B.cars.some(q => Math.abs(q.l - c.l) < 3.3)) {
         if (c.d > 150) c.d = 1e4; // далече е, никой не я вижда
@@ -625,6 +646,7 @@ export class Police {
     // удариш ли се в нея, спираш на място; назад и покрай нея пак можеш
     for (const q of B.cars) {
       if (q.hit > 0) q.hit -= dt;
+      if (q.clip > 0) q.clip -= dt;
       if (q.dv) {
         q.dd += q.dv * dt;
         q.dv = Math.max(0, q.dv - 16 * dt);
@@ -635,10 +657,22 @@ export class Police {
         y = (BW + W) / 2 - 0.12 - Math.abs(dl);
       if (x <= 0 || y <= 0) continue;
       const sg = Math.sign(dl) || 1;
-      if (y < x && y < 0.7) {
-        me.x += Math.cos(me.rh) * sg * y;
-        me.z -= Math.sin(me.rh) * sg * y;
-        me.l += sg * y;
+      if (y < CLIP && (d > 0 || y < x)) {
+        // закачил си я с ъгъла: отваря се встрани, а ти се плъзваш покрай нея
+        const p = Math.min(y, Math.abs(v) < 8 ? 0.03 : EASE),
+          mine = Math.abs(me.l + sg * 0.5) < SIDE - 0.2 ? 0.6 : 0;
+        me.x += Math.cos(me.rh) * sg * p * mine;
+        me.z -= Math.sin(me.rh) * sg * p * mine;
+        me.l += sg * p * mine;
+        q.l -= sg * p * (1 - mine);
+        q.yaw += sg * p * 0.22;
+        if (d > 0 && v > 6 && !(q.clip > 0)) {
+          me.sp *= 1 - 0.38 * Math.min(1, y / CLIP);
+          me.vel();
+          if (!over) ev.push({ k: 'bump', p: clamp(v / 60, 0.35, 0.9), sg: -sg });
+          q.hit = 0.6;
+        }
+        q.clip = 0.8;
         const vl = me.vx * Math.cos(me.rh) - me.vz * Math.sin(me.rh);
         if (vl * sg < 0) {
           me.setV(me.vx - Math.cos(me.rh) * vl * 1.2, me.vz + Math.sin(me.rh) * vl * 1.2);
@@ -659,6 +693,7 @@ export class Police {
           me.sp = Math.min(me.sp, q.dv);
           me.vel();
         }
+        this.slip(dt, me, sg, B.cars.filter(o => o !== q).map(o => ({ d: B.d + o.dd, l: o.l, w: BW, L: BL })));
       } else if (me.sp < 0) {
         me.sp = 0;
         me.vel();

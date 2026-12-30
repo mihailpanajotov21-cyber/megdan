@@ -45,7 +45,7 @@ import {
   bigNext,
   short,
 } from './goals.js';
-import { shown, trial, ranks } from './ranked.js';
+import { shown, trial, ranks, prizes } from './ranked.js';
 import { badge } from './badge.js';
 import { rankScreen } from './rise.js';
 import { keyTip, keyTable, legend } from './keys.js';
@@ -203,6 +203,7 @@ function go(m) {
   document.body.classList.toggle('keys', !touched);
 }
 function purses() {
+  prizes();
   for (const p of document.querySelectorAll('.purse')) p.replaceChildren(el('i'), el('b', '', admin.on ? '∞' : money(save.coins)));
 }
 // Цял екран и хоризонтално. Инсталираното приложение само се отваря на цял екран и тогава Chrome не показва надписа си.
