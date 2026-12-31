@@ -11,6 +11,7 @@ import { Spirit, Tape } from './spirit.js';
 import { Line } from './line.js';
 import { Traffic } from './traffic.js';
 import { Police } from './police.js';
+import { Demo } from './demo.js';
 import { Ghost, pack } from './net.js';
 import { eyeOf, hoodOf } from './cabin.js';
 import { Watch } from './goals.js';
@@ -138,6 +139,7 @@ export class Play {
       this.me.r.boost = 0.3;
       this.me.c.root.add((this.glow = glow()));
       if (S.cfg.cop) this.police = new Police(S, G, this.me.r.c.v);
+      if (o.demo) this.demo = new Demo(this); // урокът: играта кара сама и показва
     }
     this.racers = this.cars.map(k => k.r);
     G.snd.revOff?.();
@@ -266,7 +268,9 @@ export class Play {
     if (this.auto) {
       if (go && this.n % 4 === 1) drive(me, this.racers, 2, dt * 4);
     } else {
-      const i = input.out;
+      if (this.demo && go && !this.crash) this.demo.step(dt);
+      const i = this.demo ? this.demo.inp : input.out;
+      if (this.demo) input.held = { l: i.s > 0.2, r: i.s < -0.2, g: !!i.g, b: !!i.b, n: !!i.n };
       me.inp.s = i.s;
       me.inp.g = i.g;
       me.inp.b = i.b;
@@ -312,7 +316,7 @@ export class Play {
       if (look) this.seen = this.traffic.flash(me);
       const ev = this.traffic.step(dt, me);
       for (const e of ev) this.road(e);
-      for (const a of this.watch.road(dt, me, this.traffic, ev, { flash: look && this.seen === 2 })) {
+      for (const a of this.demo ? [] : this.watch.road(dt, me, this.traffic, ev, { flash: look && this.seen === 2 })) {
         hud.award(a);
         snd.coins();
       }

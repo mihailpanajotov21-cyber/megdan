@@ -72,10 +72,15 @@ export function rulesScreen({ $, el, snd, go }) {
     snd.tick();
     (rules.away || done)();
   };
+  $('ru-demo').onclick = () => {
+    snd.tick();
+    rules.demo?.();
+  };
   // chase: правилата на преследването
   // yes: какво става след бутона, away: след стрелката назад (ако е различно), label: какво пише на бутона
   const rules = {
     away: null,
+    demo: null, // какво става след „Гледай урока“
     open(label, yes, away, chase) {
       done = yes;
       rules.away = away;
@@ -93,6 +98,8 @@ export function rulesScreen({ $, el, snd, go }) {
       );
       $('rules').querySelector('h2').textContent = chase ? t('Полицейско преследване') : t('Правила в „Между колите“');
       $('rules').querySelector('footer p').hidden = !!chase;
+      $('ru-demo').hidden = !chase || !rules.demo;
+      $('ru-demo').firstChild.textContent = t('Гледай урока');
       $('ru-box').scrollTop = 0;
       go('rules');
       $('ru-go').focus({ preventScroll: true });

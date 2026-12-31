@@ -221,6 +221,7 @@ export class Hud {
     this.e.jobs.hidden = !play.traffic;
     this.e.cop.hidden = !play.police;
     this.e.race.classList.toggle('chase', !!play.police);
+    this.e.race.classList.toggle('demo', !!play.demo);
     this.stars = -1;
     this.won = [];
     this.plate();

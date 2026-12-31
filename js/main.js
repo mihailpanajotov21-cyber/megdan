@@ -676,12 +676,6 @@ function card(s, free, best) {
     store();
     snd.tick();
     solo(true);
-    // първото докосване на преследването: как работи
-    if (s.cop && !save.rulC && opened(s.id)) {
-      save.rulC = 1;
-      store();
-      rulesUi.open(t('Разбрах'), () => solo(true), null, true);
-    }
   };
   return b;
 }
@@ -1133,13 +1127,14 @@ $('s-go').onclick = () => {
   if (free === solo.buy) return solo(true); // денят се е сменил, докато гледам: бутонът прави само това, което пише на него
   if (free) {
     const cop = !!stageOf(id)?.cop;
-    if (o.mode !== 'traffic' || (cop ? save.rulC : save.rul)) return start();
+    if (cop) return save.demoC ? start() : chaseDemo(start); // първия път играта сама показва как се кара
+    if (o.mode !== 'traffic' || save.rul) return start();
     // първото каране в Traffic: първо правилата
     return rulesUi.open(t('Карай'), () => {
-      save[cop ? 'rulC' : 'rul'] = 1;
+      save.rul = 1;
       store();
       start();
-    }, () => solo(true), cop);
+    }, () => solo(true));
   }
   if (buyTrack(id)) {
     snd.coins();
@@ -1148,6 +1143,7 @@ $('s-go').onclick = () => {
 };
 $('s-rules').onclick = () => {
   snd.tick();
+  rulesUi.demo = () => chaseDemo(() => solo(true));
   rulesUi.open(t('Разбрах'), () => solo(true), null, !!stageOf(save.opt.stage.traffic)?.cop);
 };
 $('w-no').onclick = () => {
@@ -2124,6 +2120,33 @@ async function lesson() {
   go('race');
   last = performance.now();
 }
+// Урокът за преследването: истинско каране, в което играта натиска бутоните. then: какво става след него
+let demoThen = null;
+async function chaseDemo(then) {
+  demoThen = then;
+  cup = null;
+  full();
+  const st = STAGES.find(s => s.cop);
+  if (!(await prepare(st, S => new Play(ctx(), S, { car: save.car, tune: tuneOf(save.car), rivals: 0, lvl: 0, view: 0, demo: true }), t('Как се играе')))) return;
+  input.clear();
+  hud.open(play);
+  $('r-skip').firstChild.textContent = t('Пропусни');
+  go('race');
+  last = performance.now();
+}
+function demoEnd() {
+  if (!play?.demo) return;
+  save.demoC = save.rulC = 1;
+  store();
+  const f = demoThen || start;
+  demoThen = null;
+  end();
+  f();
+}
+$('r-skip').onclick = () => {
+  snd.tick();
+  demoEnd();
+};
 let away = home; // накъде води „Откажи“ от екрана за изчакване
 let busy = null; // докато материалите се компилират, трасето не бива да се изхвърля
 function end() {
@@ -2143,6 +2166,7 @@ function end() {
 
 const ends = () => play?.traffic || (play?.slide && play.t > 0) || play?.runs?.length; // има резултат и по средата
 function pause() {
+  if (play?.demo && mode === 'race') return; // урокът просто продължава, като се върнеш
   if (mode !== 'race') return;
   go('pause');
   $('pause').classList.remove('asking');
@@ -2229,6 +2253,7 @@ $('p-home').onclick = () => {
 };
 $('p-rules').onclick = () => {
   snd.tick();
+  rulesUi.demo = null;
   rulesUi.open(t('Разбрах'), () => go('pause'), null, !!play?.police);
 };
 $('p-menu').onclick = () => {
@@ -2794,7 +2819,7 @@ function loop(now) {
     adapt(ms);
     draw(dt, now);
     hud.update(now, dt);
-    if (play.ended) result();
+    if (play.ended) play.demo ? demoEnd() : result();
   } else {
     adaptMenu(ms);
     draw(dt, now);

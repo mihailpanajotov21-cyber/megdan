@@ -686,6 +686,12 @@ export class Police {
       off = Math.abs(c.l - me.l),
       free = s => Math.abs(me.l + s * 3) < EDGE + 0.4; // има ли път от тази страна
     c.calm -= dt;
+    if (c.st === 'show') {
+      // в урока: скоростта му я дава сцената, а онзи отпред стои в твоята лента
+      const q = (c.rl ? me.l + c.rl : c.d > 0 ? me.l : (c.at ??= c.l)) - c.l;
+      c.lv += clamp(clamp(q * 1.6, -3.5, 3.5) - c.lv, -14 * dt, 14 * dt);
+      return;
+    }
     if (c.st === 'box') {
       if ((c.think -= dt) <= 0) {
         c.think = 0.15;
