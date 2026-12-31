@@ -1,11 +1,11 @@
 // Пази играта в телефона, за да тръгва и без интернет. VERSION и FILES се попълват при подготовка на страницата.
 // FILES: файл и отпечатък. При нова версия се теглят само променените файлове, останалите се взимат от старата.
-const VERSION = 'megdan-ca8fce842e';
+const VERSION = 'megdan-c700620dc1';
 const FILES = {
-  "./": "eb57eb3cedee7e6d0764ed6a03ed37e2f1562b9c",
+  "./": "52871285f0f0e5695bb6841b38eb95edef8200fa",
   "admin.json": "",
   "fonts.css": "f11b899cdb45e5c2dd7b8c5f35ba8ccd91612892",
-  "index.html": "eb57eb3cedee7e6d0764ed6a03ed37e2f1562b9c",
+  "index.html": "52871285f0f0e5695bb6841b38eb95edef8200fa",
   "privacy.html": "a155c43a4c170a93cb9109da5c85299d3a9529dc",
   "logo.svg": "0ad87e03f75c21cb8836d2338f224750b0fe3c83",
   "manifest.webmanifest": "371001d06e1eccab5fe1d39f2413d1fb00487f67",
@@ -13,7 +13,7 @@ const FILES = {
   "server.json": "",
   "winners.json": "",
   "account.json": "",
-  "style.css": "c765014d47e65e27d5271dd2e4f54fd42e80b742",
+  "style.css": "b774327215facb5dcecd65af6b84d5cae073776d",
   "thumb.jpg": "55a9b5616a863132fe7640a823f35c3a8ea78bc7",
   "js/motors.js": "67ef0c9aadd35fce4c8fcabb9c867edcbd1aceda",
   "data/snd/brasnach.bin": "6b7d7a2dd74014cb93a9fe8bd450e5a4df41766d",
@@ -143,7 +143,7 @@ const FILES = {
   "js/line.js": "be1626b4c52bf2af9e909c9c10a5d8b0af4caf4c",
   "js/lite.js": "a8c963970d53c6593bd79963a74ed4e16b382596",
   "js/looks.js": "a468a9144dc6ce45a9045222e3f3cab3d4372b9b",
-  "js/main.js": "a99b9f948edb8b5ca79a02303adbc20383ee2e5a",
+  "js/main.js": "497ebb9a368a6e059b1ef5328c48510d8aa77a51",
   "js/mats.js": "38a8c4797232c07b115460bccb2dbb4a1c0de0c7",
   "js/net.js": "0ba464648c523b5d6dea93daa9c00231afd22528",
   "js/online.js": "df533daec6b2b9cfda39f3a78f62e5a9bff0448a",
