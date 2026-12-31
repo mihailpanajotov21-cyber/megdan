@@ -414,7 +414,8 @@ export class Police {
     // арестуват те само ако пред теб е спрял полицай и не мърдаш
     const by = act.filter(c => !['out', 'wait', 'lay', 'flee'].includes(c.st));
     this.near = by.length ? Math.min(...by.map(c => Math.abs(c.d))) : 999;
-    this.held = this.facing(me, by.some(c => Math.abs(c.d) < 9)); // самата блокада те държи само ако и някой от тях вече е дошъл
+    this.still = Math.abs(v) < STILL ? (this.still || 0) + dt : 0; // стоиш ли на място дълго, стига и полицай до теб, дори да не може да излезе отпред
+    this.held = this.facing(me, by.some(c => Math.abs(c.d) < 9)) || (this.still > 5 && this.near < 12 + Math.max(0, this.still - 8) * 6); // самата блокада те държи само ако и някой от тях вече е дошъл
     if (over) {
       this.bust = 0;
       return ev;
@@ -534,7 +535,11 @@ export class Police {
   facing(me, near = true) {
     const h = me.dim.L / 2;
     return (
-      this.list.some(c => c.st !== 'out' && c.d > 0 && c.d - h - L / 2 < REACH && Math.abs(c.l - me.l) < W * 0.86) ||
+      this.list.some(c => {
+        if (c.st === 'out' && !near) return false; // разбитият те държи само ако и друг полицай е до теб
+        const [a, b] = size(c);
+        return c.d > 0 && c.d - h - a / 2 < REACH && Math.abs(c.l - me.l) < W * 0.86 + (b - W) / 2;
+      }) ||
       (near && !!this.block?.cars.some(q => this.block.d + q.dd > 0 && this.block.d + q.dd - h - BL / 2 < REACH && Math.abs(q.l - me.l) < (BW + W) / 2 - 0.25))
     );
   }
