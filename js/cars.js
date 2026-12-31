@@ -747,6 +747,12 @@ export const RKFIN = [
   { id: 'rk4', rank: 4, c: '#a80018', e: '#ffb43a', m: 0.5, r: 0.12, cc: 1 },
 ];
 // Джантите от Ranked: отключва ги рангът. id се пази и за формата (rim), и за движещия се цвят (rimF); c и e са за бутона
+// Mastery: боята на ниво 10, само за своята кола (car)
+export const MSFIN = [
+  { id: 'mszmey', car: 'zmey', rank: 6, c: '#0b6a38', e: '#ff8a1e', m: 0.42, r: 0.24, cc: 1 },
+  { id: 'mskrivets', car: 'krivets', rank: 7, c: '#5fc4ee', e: '#ffffff', m: 0.2, r: 0.1, cc: 1 },
+  { id: 'msdonka', car: 'donka', rank: 8, c: '#ff4f8a', e: '#ffd0e2', m: 0.02, r: 0.12, cc: 1 },
+];
 export const RKRIM = [
   { id: 'rr0', rank: 0, c: '#7a3a16', e: '#ff9a3c' },
   { id: 'rr1', rank: 1, c: '#8d9aa8', e: '#ffffff' },
@@ -1026,6 +1032,32 @@ export function carMaterial(car, o = {}, same) {
         }
         vec3 rkPaint(float nv){
           vec2 q=vec2(vOP.z,vOP.y*1.25+abs(vOP.x)*.9);
+          if(rq>8.5){ // mastery, Bubblegum: лъскава дъвка, в която се издигат мехурчета
+            vec3 c=mix(vec3(.62,.030,.16),vec3(1.0,.16,.38),smoothstep(.2,.8,fbm(q*vec2(1.1,1.6)+vec2(tm*.08,-tm*.10))+nv*.25));
+            float ring=0.0, hi=0.0, in0=0.0;
+            for(int k=0;k<3;k++){
+              float m=float(k), sc=3.1+m*2.4; vec2 g=q*sc+vec2(m*3.7,-tm*(.38+.16*m)); vec2 i=floor(g), f=fract(g)-.5; float h=h2(i+m*13.0);
+              if(h>.42){ vec2 o=(vec2(h2(i+3.1),h2(i+7.7))-.5)*.36+vec2(sin(tm*1.2+h*20.0)*.06,0.0); float R=.14+.17*h2(i+11.0), d=length(f-o);
+                in0=max(in0,1.0-smoothstep(R-.03,R,d)); ring=max(ring,1.0-smoothstep(.0,.045,abs(d-R))); hi=max(hi,1.0-smoothstep(.02,.07,length(f-o-vec2(-.35,.40)*R))); }
+            }
+            rkE=vec3(1.0,.62,.80)*ring*.34+vec3(1.0)*hi*.85+vec3(1.0,.85,.92)*beam()*.28;
+            return mix(c,vec3(1.0,.36,.56),in0*.45);
+          }
+          if(rq>7.5){ // mastery, Frostbite: дълбок лед с пукнатини, а скрежът расте и се дърпа
+            vec2 p=q*vec2(2.1,2.6)+vec2(fbm(q*2.0),fbm(q*2.0+4.0))*.35, i=floor(p), f=fract(p), id=vec2(0.0); float d1=9.0, d2=9.0;
+            for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)), r=g+vec2(h2(i+g),h2(i+g+17.3))*.8+.1-f; float d=dot(r,r); if(d<d1){ d2=d1; d1=d; id=i+g; } else if(d<d2) d2=d; }
+            float e=sqrt(d2)-sqrt(d1), ln=1.0-smoothstep(.0,.035,e), gl=1.0-smoothstep(.0,.22,e), fr=fbm(q*7.0+id*3.0), gr=.5+.5*sin(tm*.55+q.x*1.1), fs=smoothstep(.60-gr*.16,.80-gr*.10,fr*.75+gl*.35);
+            float run=pow(.5+.5*sin(q.x*3.0-tm*2.0+h2(id)*6.3),10.0);
+            rkE=vec3(.45,.88,1.0)*(ln*(.35+run*.95)+glint(q)*1.4)+vec3(.30,.60,.75)*fs*.10;
+            return mix(mix(vec3(.006,.060,.16),vec3(.05,.34,.58),h2(id+2.0)*.6+.4*fr),vec3(.72,.90,.98),fs*.85);
+          }
+          if(rq>6.5){ // mastery, Dragon: люспи една върху друга, а между тях диша жар
+            vec2 p=vec2(q.x*7.2,q.y*7.6); float dd=9.0, hh=0.0; vec2 cc=vec2(0.0);
+            for(int k=1;k>=-1;k--){ float i=floor(p.x)+float(k); float off=.5*mod(i,2.0), j=floor(p.y-off+.5); vec2 c=vec2(i,j+off); float d=length((p-c)*vec2(.80,1.0)); if(d<.72){ dd=d/.72; hh=h2(c); cc=c; break; } }
+            float rim=smoothstep(.78,.98,dd), lit=smoothstep(.0,.9,dot(p-cc,vec2(.62,.0))+.35), pu=pow(.5+.5*sin(cc.x*.42+tm*2.1+hh*1.2),5.0), br=.5+.5*sin(cc.x*.21+tm*.9);
+            rkE=vec3(1.0,.34,.03)*rim*(.20+pu*1.35)+vec3(.9,.72,.25)*pow(max(0.0,sin(hh*40.0+tm*1.3)),24.0)*(1.0-rim)*.30;
+            return mix(mix(vec3(.002,.045,.022),vec3(.015,.36,.15),lit*(.45+.55*hh)+br*.12),vec3(.10,.018,.0),rim*.8);
+          }
           if(rq>5.5){ // от поредицата: черна кола, по която от носа назад се стелят истински пламъци
             float s=(2.35-vOP.z)*.30, u=vOP.y*2.6+abs(vOP.x)*1.5;
             vec2 w=vec2(vOP.z*1.15+tm*1.55,u*1.7); float n=fbm(w+vec2(fbm(w*1.7+vec2(tm*.6,3.1))*1.5,0.0)), tg=vn(vec2(vOP.z*.75+tm*1.1,u*3.1+n*1.2));
@@ -1142,7 +1174,7 @@ export function carMaterial(car, o = {}, same) {
         'float aoV=vM.w*vM.w; reflectedLight.indirectDiffuse*=aoV;\n#ifdef USE_CLEARCOAT\nclearcoatSpecularIndirect*=smoothstep(0.0,.55,aoV+.02);\n#endif\n{ float dv=saturate(dot(geometryNormal,geometryViewDir)); reflectedLight.indirectSpecular*=computeSpecularOcclusion(dv,aoV,material.roughness); }',
       );
   };
-  m.customProgramCacheKey = () => 'uber16';
+  m.customProgramCacheKey = () => 'uber17';
   return m;
 }
 
@@ -1151,7 +1183,7 @@ export function applyTune(mat, car, t) {
   const U = mat.userData.U,
     set = (u, h) => u.value.set(h);
   if (t?.paint) {
-    const rk = [...RKFIN, STFIN].find(q => q.id === t.fin && t.paint),
+    const rk = [...RKFIN, STFIN, ...MSFIN].find(q => q.id === t.fin && t.paint),
       f = rk || FINS.find(q => q.id === (t.fin || 'gloss')),
       c = new THREE.Color(t.paint),
       hsl = {};
