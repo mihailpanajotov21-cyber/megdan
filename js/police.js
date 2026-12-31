@@ -291,6 +291,10 @@ export class Police {
     return true;
   }
 
+  crew() {
+    return this.list.filter(c => c.st !== 'out').length; // всички на пътя, без разбитите
+  }
+
   // Шиповете: от 4 звезди нататък кола отпред ги хвърля на пътя. Който мине през тях, остава без гуми
   tacks(dt, me, v, T, ev, over) {
     if (this.flat > 0) {
@@ -303,10 +307,15 @@ export class Police {
       if (this.flat <= 0 && !over) ev.push({ k: 'fixed' });
     }
     if (TACKS && !over && this.star >= 3 && v > 30 && this.flat <= 0 && !(this.block && this.block.d > -60 && this.block.d < 520) && !this.list.some(c => c.st === 'lay') && (this.spikeT -= dt) <= 0) {
+      // тази кола е една от трите: мястото ѝ освобождава най-далечният зад теб, където не го виждаш
+      if (this.crew() >= MANY[this.star]) {
+        const q = this.list.filter(c => c.st === 'chase' && c.d < -14).sort((a, b) => a.d - b.d)[0];
+        if (q) this.list = this.list.filter(c => c !== q);
+      }
       const used = new Set(this.list.map(c => c.n));
       let n = 0;
       while (used.has(n)) n++;
-      if (n < COPS) {
+      if (n < COPS && this.crew() < MANY[this.star]) {
         this.list.push({ n, d: 240, l: LANES[Math.floor(Math.random() * 4)], v: Math.max(30, v * 0.8), lv: 0, side: 1, st: 'lay', time: 0, hp: 3, think: 0, yaw: 0, spin: 0, roll: 0, hit: 0, calm: 1, head: 0, wild: false });
         this.spikeT = SPIKE[this.star - 3] * (0.8 + Math.random() * 0.5);
       } else this.spikeT = 1;
@@ -398,8 +407,7 @@ export class Police {
         ev.push({ k: 'star', n: this.star + 1 });
       }
       // нови полицаи
-      const alive = this.list.filter(c => !['out', 'lay', 'flee'].includes(c.st)).length;
-      if (alive < MANY[this.star] && (this.next -= v < 9 ? dt * 3 : dt) <= 0) {
+      if (this.crew() < MANY[this.star] && (this.next -= v < 9 ? dt * 3 : dt) <= 0) {
         if (this.add(this.t > 20 && v > 25 && Math.random() < 0.4 && !this.block ? 'ahead' : 'back')) {
           if (this.t < 8) ev.push({ k: 'start' });
           this.next = 3 + Math.random() * 3.5;

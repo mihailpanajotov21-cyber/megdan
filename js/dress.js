@@ -6,7 +6,7 @@ import { canvasTex } from './stage.js';
 import { places } from './places.js';
 import { scenery } from './views.js';
 import { winter } from './winter.js';
-import { t as tr } from './lang.js';
+import { t as tr, lang } from './lang.js';
 
 const V = (...a) => new THREE.Vector3(...a),
   C = h => new THREE.Color(h);
@@ -406,19 +406,20 @@ export function dress({ S, scene, key, inst, spot, yaw, R, q, wl, h, L, P, id, c
     inst(box(2.4, 0.12, 0.34), new THREE.MeshBasicMaterial({ color: C('#ffc27a').multiplyScalar(k) }), hd, 50);
   };
 
+  const bg = lang() === 'bg';
   if (cfg.mode === 'laps' || cfg.mode === 'drift') {
     crowd(P.line * STEP - 34, P.line * STEP + 60, 190 * q);
     if (!cfg.tight)
       boards(
         [
           'Sixth Gear',
-          'Вулканизатор Донка',
-          'Шкембе до зори',
-          'Лимонада Гларус',
-          'Пробвай пак',
-          'Гуми втора ръка',
-          'Баничарница Вихър',
-          'Кафе за два лева',
+          bg ? 'Вулканизатор Донка' : "Donna's Tyres",
+          bg ? 'Шкембе до зори' : 'Soup till sunrise',
+          bg ? 'Лимонада Гларус' : 'Seagull Lemonade',
+          bg ? 'Пробвай пак' : 'Try again',
+          bg ? 'Гуми втора ръка' : 'Second-hand tyres',
+          bg ? 'Баничарница Вихър' : 'Whirl Bakery',
+          bg ? 'Кафе за два лева' : 'Coffee, two coins',
         ],
         26,
         30,

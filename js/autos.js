@@ -1,6 +1,7 @@
 // Обикновените коли по магистралата. Формата е от сечения, а дребното (фуги, дръжки, стъкла, светлини, надписи) е рисунка върху тях.
 // Мерки в метри: z напред, x наляво, y нагоре.
 import * as THREE from 'three';
+import { lang } from './lang.js';
 
 const N = 2048,
   FONT = 'SofiaX,"Arial Narrow",sans-serif',
@@ -644,10 +645,11 @@ function wheels(P) {
 
 // Табели, надписи и дребни цветове, общи за всички
 function commons(P) {
+  const bg = lang() === 'bg'; // надписите по колите са на български само в българската игра
   const C = {},
     plate = P.slot(0.52, 0.112 * 6, 300);
   P.on(plate, '#f4f4f2', [0, 0.5, 0]);
-  ['МГ 1902 ВТ', 'ВХ 4107 ДН', 'КР 7700 ЕК', 'ТР 0358 МХ', 'ГЛ 9241 СА', 'ДН 5063 РН'].forEach((t, i) => {
+  (bg ? ['МГ 1902 ВТ', 'ВХ 4107 ДН', 'КР 7700 ЕК', 'ТР 0358 МХ', 'ГЛ 9241 СА', 'ДН 5063 РН'] : ['MG 1902 VT', 'VH 4107 DN', 'KR 7700 EK', 'TR 0358 MH', 'GL 9241 SA', 'DN 5063 RN']).forEach((t, i) => {
     const y = i * 0.112;
     P.rect(0, y, 0.52, 0.112, '#15171b', PLAST);
     P.rect(0.006, y + 0.006, 0.508, 0.1, '#f7f7f4', [0, 0.4, 0], 0.012);
@@ -659,10 +661,10 @@ function commons(P) {
   const van = P.slot(1.9, 0.52 * 4, 128);
   P.on(van, '#ffffff', PAINT);
   [
-    ['Баничарница', 'ВИХЪР', '#b5251c'],
-    ['ВиК', 'ПОТОП', '#1d57b8'],
-    ['Доставки', 'БЪРЗАК', '#d9701a'],
-    ['Цветя', 'РОЗА', '#a72a6c'],
+    [bg ? 'Баничарница' : 'Bakery', bg ? 'ВИХЪР' : 'WHIRL', '#b5251c'],
+    [bg ? 'ВиК' : 'Plumber', bg ? 'ПОТОП' : 'SPLASH', '#1d57b8'],
+    [bg ? 'Доставки' : 'Delivery', bg ? 'БЪРЗАК' : 'RAPIDS', '#d9701a'],
+    [bg ? 'Цветя' : 'Flowers', bg ? 'РОЗА' : 'ROSIE', '#a72a6c'],
   ].forEach(([a, b, c], i) => {
     const y = i * 0.52;
     P.text(a, 0.95, y + 0.4, 0.16, '#2a2d33', [0, 0.45, 0], 1.7, '700');
@@ -674,9 +676,9 @@ function commons(P) {
   P.on(tr, '#ece9e2', [0, 0.55, 0]);
   [
     ['SIXTH GEAR', '#3d0c1b', '#ffb21e'],
-    ['ЛИМОНАДА ГЛАРУС', '#1d7a4a', '#f0b429'],
-    ['МЕБЕЛИ ДЪБРАВА', '#6b3f1f', '#c98a3a'],
-    ['ХЛАДИЛЕН КРИВЕЦ', '#1a5fa8', '#7cc3ea'],
+    [bg ? 'ЛИМОНАДА ГЛАРУС' : 'SEAGULL LEMONADE', '#1d7a4a', '#f0b429'],
+    [bg ? 'МЕБЕЛИ ДЪБРАВА' : 'OAK GROVE FURNITURE', '#6b3f1f', '#c98a3a'],
+    [bg ? 'ХЛАДИЛЕН КРИВЕЦ' : 'NORTH WIND FROZEN', '#1a5fa8', '#7cc3ea'],
   ].forEach(([a, c, e], i) => {
     const y = i * 1.5;
     P.fill(
@@ -2902,7 +2904,7 @@ function bus(P, C) {
   P.disc(0, 0.86, 0.06, '#cfd4d9', CHROME);
   const led = P.slot(1.5, 0.24, 170);
   P.on(led, '#08090a', PLAST);
-  P.text('7 ПРЕДЕЛА', 0.75, 0.12, 0.2, '#ffb12a', null, 1.4, '900');
+  P.text(lang() === 'bg' ? '7 ПРЕДЕЛА' : '7 DOWNTOWN', 0.75, 0.12, 0.2, '#ffb12a', null, 1.4, '900');
 
   const make = hi => {
     const M = new Soup(),

@@ -2743,6 +2743,10 @@ addEventListener(
 );
 addEventListener('blur', () => {
   input.clear(true);
+  // дръпната лента с известия: играта спира и чака, както при друго приложение
+  setTimeout(() => {
+    if (touched && !document.hasFocus() && !play?.net) pause();
+  }, 250);
 });
 
 // --- цикъл ---
