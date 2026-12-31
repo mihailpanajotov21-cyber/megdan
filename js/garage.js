@@ -9,6 +9,7 @@ import { unlocked, prizes } from './ranked.js';
 import { RANKS } from '../server/rank.js';
 import { t } from './lang.js';
 import { save, store, admin, TRACKS, money, can, pay, owns, own, streak, tuneOf, upOf, gotOf, given, GIFTS } from './store.js';
+import { rideGone } from './tourney.js';
 
 const $ = i => document.getElementById(i);
 const el = (t, c, x) => {
@@ -873,7 +874,7 @@ export class GarageUI {
       L.push(
         el('p', 'lbl', t('От Grandpa Pencho: победи го във „Возилото на седмицата“')),
         this.opts(
-          RIDESTK.map(s => {
+          RIDESTK.filter(s => admin.on || !rideGone(s.ride) || save.rides?.includes(s.ride)).map(s => {
             const pic = el('canvas'),
               has = admin.on || save.rides?.includes(s.ride);
             pic.width = pic.height = 112;

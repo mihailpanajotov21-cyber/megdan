@@ -2,11 +2,12 @@
 globalThis.addEventListener = () => {}; globalThis.document ??= { hidden: false, addEventListener() {} };
 globalThis.localStorage = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = String(v); }, removeItem(k) { delete this.d[k]; } };
 import { existsSync, readFileSync } from 'node:fs';
-const { save } = await import('../js/store.js'), { rideNow, rideWon, rideWin } = await import('../js/tourney.js'), { RIDE_IDS, rideOf } = await import('../js/rides.js'), { RIDESTK } = await import('../js/cars.js'), { STAGES } = await import('../js/track.js'), { tidy } = await import('../js/tidy.js');
+const { save } = await import('../js/store.js'), { rideNow, rideGone, rideWon, rideWin } = await import('../js/tourney.js'), { RIDE_IDS, rideOf } = await import('../js/rides.js'), { RIDESTK } = await import('../js/cars.js'), { STAGES } = await import('../js/track.js'), { tidy } = await import('../js/tidy.js');
 let bad = 0;
 const must = (ok, x) => { if (!ok) { bad++; console.log('ГРЕШКА:', x); } };
 const n = rideNow().n, L = Array.from({ length: 60 }, (_, i) => rideNow(n + i)), sw = readFileSync('sw.js', 'utf8');
-must(new Set(L.map(q => q.ride)).size === RIDE_IDS.length, 'всяко возило идва');
+must(new Set(L.slice(1).map(q => q.ride)).size === RIDE_IDS.length - 1 && !L.slice(1).some(q => q.ride === 'sofa'), 'всяко возило идва, диванът не се връща');
+must(rideNow(2973).ride === 'sofa' && rideNow(2973).end === Date.UTC(2027, 0, 4) && [1, 2, 3, 4, 5].map(i => rideNow(2973 + i).ride).join() === 'tub,tractor,cart,mower,tub' && rideGone('sofa') === Date.now() >= Date.UTC(2027, 0, 4) && !rideGone('tub'), 'редът след дивана');
 must(L.every((q, i) => !i || (q.ride !== L[i - 1].ride && q.st !== L[i - 1].st)), 'две седмици поред едно и също');
 must(L.every(q => rideOf(q.ride) && ['laps', 'race'].includes(STAGES.find(s => s.id === q.st)?.mode)), 'писта или возило, които ги няма');
 must(new Date(rideNow().end).getUTCDay() === 1 && rideNow().end > Date.now(), 'краят е понеделник');

@@ -24,7 +24,9 @@ export const state = mine;
 // „Возилото на седмицата“: с какво идва Grandpa Pencho и на коя писта. Който го бие, взима лепенката му (cars.js, STICKERS)
 const RIDES = ['sofa', 'tub', 'tractor', 'cart', 'mower'],
   ON = ['letishte', 'solnitsite', 'predela', 'yazovira', 'gradat', 'kaliakra', 'dyunite', 'okolovrastno', 'kanyona', 'koncheto', 'prohoda'];
-export const rideNow = (n = weekNo()) => ({ n, ride: RIDES[(n + 2) % RIDES.length], st: ON[(n + 7) % ON.length], end: weekEnd(n) });
+const LAST = 2973; // седмицата до 3 януари 2027: диванът е бил само тогава и не се връща, другите четири се редуват
+export const rideNow = (n = weekNo()) => ({ n, ride: n > LAST ? RIDES[1 + ((n - LAST - 1) % (RIDES.length - 1))] : RIDES[(n + 2) % RIDES.length], st: ON[(n + 7) % ON.length], end: weekEnd(n) });
+export const rideGone = ride => ride === 'sofa' && weekNo() > LAST; // лепенката му вече не може да се спечели
 export const rideWon = () => save.rw === weekNo();
 // Първата победа за седмицата: лепенката остава завинаги, за всички коли
 export function rideWin(ride) {
