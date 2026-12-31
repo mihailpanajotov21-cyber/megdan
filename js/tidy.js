@@ -182,8 +182,10 @@ export function tidy() {
   // пистите, които са сменили формата си: времената по старата вече не важат; roads: до коя смяна е стигнал записът
   if (!(save.roads >= 1)) for (const id of ['dyunite', 'gradat']) delete save.rec[id];
   // Между колите и Плъзгане вече се отключват с монети; който е играл преди това, си ги запазва
-  if (!(save.roads >= 2) && save.t && Array.isArray(save.tracks)) save.tracks = [...new Set([...save.tracks, 'magistralata', 'lunapark'])];
-  save.roads = 2;
+  if (!(save.roads >= 2) && save.t && Array.isArray(save.tracks)) save.tracks = [...new Set([...save.tracks, 'lunapark'])];
+  // „Магистралата“ и „Насрещно“ вече ги няма: който ги е отключил, си получава монетите обратно
+  if (save.roads === 2 && Array.isArray(save.tracks)) save.coins = (save.coins || 0) + (save.tracks.includes('magistralata') ? 1500 : 0) + (save.tracks.includes('nasreshto') ? 5000 : 0);
+  save.roads = 3;
   for (const k in save.rec)
     for (const n of ['time', 'lap', 'score', 'pts120', ...TIMES.map(q => 'pts' + q)])
       if (save.rec[k]?.[n] !== undefined && !(save.rec[k][n] > 0 && Number.isFinite(save.rec[k][n]))) delete save.rec[k][n];
@@ -222,7 +224,7 @@ export function tidy() {
   o.pad = int(o.pad * 10, 6, 12, 10) / 10; // размер на бутоните
   if (!obj(o.stage)) o.stage = {};
   for (const m of ['laps', 'race', 'traffic', 'drift']) {
-    const L = STAGES.filter(s => s.mode === m).map(s => s.id);
+    const L = STAGES.filter(s => s.mode === m && !s.gone).map(s => s.id);
     o.stage[m] = one(o.stage[m], L, L[0]);
   }
   o.stage.top = one(

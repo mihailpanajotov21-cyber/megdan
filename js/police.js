@@ -26,9 +26,8 @@ const TUNE = { paint: '#0b0c10', fin: 'gloss', rimC: '#c9ccd1', num: 0 }, // т�
   SIDE = 7.2, // по-настрани от това не излизат, м
   SMASH = 1000, // точки за полицай, който се е блъснал
   COIN = 50, // и монети за всеки по-силен удар на полицай
-  REAR = 2.5, // толкова по-бърз трябва да си, за да се брои удар отзад, м/с. Два такива го вадят от пътя, отстрани стига един
+  REAR = 5.5, // м/с (20 км/ч) по-бърз от него: истински удар със засилка отзад, а не опиране
   MOVE = 18, // под тази скорост, м/с, не вадиш никого: спреш ли, те държат
-  SHOVE = 0.9, // и толкова секунди бутане с газ е един удар
   PASS = 500, // точки за мината блокада
   L = 4.7,
   W = 1.94,
@@ -425,8 +424,6 @@ export class Police {
       if (c.hit > 0) c.hit -= dt;
       if (c.paid > 0) c.paid -= dt;
       if (c.wag > 0) c.wag -= dt;
-      const nose = c.d - (me.dim.L + L) / 2; // от бронята ти до неговата
-      c.push = c.st !== 'out' && v > MOVE && me.inp.g > 0.3 && nose > -0.5 && nose < 0.35 && Math.abs(c.l - me.l) < W * 0.8 ? (c.push || 0) + dt : Math.max(0, (c.push || 0) - dt * 0.6);
       if (c.st === 'out') {
         // ударил се е: завърта се, плъзга се и остава назад
         if (c.time > GONE && (c.gone || c.d < -5)) c.gone = (c.gone || 0) + dt;
@@ -1113,8 +1110,7 @@ export class Police {
         return;
       }
       c.d += Math.min(x, EASE);
-      const hard = !over && v > MOVE && (c.push > SHOVE || (rel > REAR && !(c.hit > 0)));
-      if (hard) c.push = 0;
+      const hard = !over && v > MOVE && rel > REAR && !(c.hit > 0);
       if (hard && c.rear) {
         ev.push({ k: 'bump', p: clamp(0.35 + rel * 0.03, 0.35, 0.9), sg: 0 });
         return this.knock(c, me, v, ev);
@@ -1130,7 +1126,7 @@ export class Police {
           c.rear = 1;
           c.hit = 0.55;
           c.wag = 0.9;
-          this.crash(c, ev, over);
+          c.paid = Math.max(c.paid || 0, 1.2); // надписът и монетите са чак при втория
         }
       }
     }

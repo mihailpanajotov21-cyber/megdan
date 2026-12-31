@@ -40,7 +40,7 @@ const fresh = () => ({
     eng: 1,
     q: 'auto',
     mode: 'laps',
-    stage: { laps: 'yazovira', race: 'predela', traffic: 'magistralata', drift: 'lunapark', cup: 'bronze', top: 'yazovira' },
+    stage: { laps: 'yazovira', race: 'predela', traffic: 'potera', drift: 'lunapark', cup: 'bronze', top: 'yazovira' },
     riv: 5,
     lvl: 0,
     view: 1, // изгледи: отзад отдалече, а в Traffic от небето
@@ -167,7 +167,7 @@ export function pay(price) {
   return true;
 }
 // Трасета, които се отключват с монети: { трасе: цена }. Празно: всичко е отворено
-export const TRACKS = { magistralata: 1500, lunapark: 1500, defileto: 1500, koncheto: 2000, prohoda: 2500, okolovrastno: 3000, kaliakra: 4000, nasreshto: 5000 };
+export const TRACKS = { lunapark: 1500, defileto: 1500, koncheto: 2000, prohoda: 2500, okolovrastno: 3000, kaliakra: 4000 };
 export const hasTrack = id => !TRACKS[id] || admin.on || !!save.tracks?.includes(id);
 // Местата в Traffic: две са за всички, другите се купуват веднъж завинаги
 export const PLACE = 5000;

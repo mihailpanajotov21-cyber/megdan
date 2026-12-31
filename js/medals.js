@@ -197,7 +197,7 @@ export async function paint(cv, m, k = 1, size = 512) {
 // ---------------------------------------------------------------- какви баджове има и докъде е всеки
 const bd = () => save.bd;
 export const medals = {
-  road: () => Object.entries(ROADS).map(([id, base]) => ({ kind: 'road', id, base, name: t(STAGES.find(s => s.id === id).name), v: save.rec[id]?.score || 0 })),
+  road: () => Object.entries(ROADS).filter(([id]) => save.rec[id]?.score >= 1000 || !STAGES.find(s => s.id === id).gone).map(([id, base]) => ({ kind: 'road', id, base, name: t(STAGES.find(s => s.id === id).name), v: save.rec[id]?.score || 0 })),
   dist: () =>
     Object.entries(LOOKS).map(([id, name]) => {
       const km = Math.floor((bd().km[id] || 0) / 1000);
