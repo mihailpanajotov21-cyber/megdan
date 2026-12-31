@@ -98,8 +98,8 @@ header .purse { margin-left: auto; }
 .tabs button { white-space: nowrap; } .tight .tabs { gap: .25rem; } .tight .tabs button { padding: 0 .3rem; font-size: .92rem; } .tight .gear { font-size: 1.12rem; } .tight #h-solo { font-size: 1.16rem; }
 .tabs button > span { display: inline-block; transform: skewX(0deg); }
 /* „Препоръчано за монети“: обща златна рамка само около двата раздела и лента с надписа под тях */
-#s-mode { align-items: flex-start; } .earn { flex: 2.2 1 auto; display: grid; grid-template-columns: auto auto; gap: .3rem; }
-.earn em { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; padding: .24rem .3rem; border-radius: .35rem; background: var(--gold); white-space: nowrap; font: 800 1.05rem/1 var(--x); color: var(--deep); } .earn .coin { width: .95rem; height: .95rem; margin-right: .3rem; outline: .1rem solid var(--deep); }
+#s-mode { align-items: flex-start; } .earn { flex: 1.3 1 auto; display: grid; gap: .3rem; }
+.earn em { display: flex; align-items: center; justify-content: center; padding: .24rem .3rem; border-radius: .35rem; background: var(--gold); white-space: nowrap; font: 800 1.05rem/1 var(--x); color: var(--deep); } .earn .coin { width: .95rem; height: .95rem; margin-right: .3rem; outline: .1rem solid var(--deep); }
 #s-tracks { flex: 1; min-height: 0; display: flex; gap: .7rem; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 0 1.3rem 0 .4rem; margin: 0 calc(-1.3rem - var(--sr)) 0 -.4rem; }
 #s-tracks::-webkit-scrollbar { display: none; }
 .rot #s-tracks, .rot .strip { overflow-y: auto; } /* на изправен телефон пръстът върви нагоре-надолу и без това браузърът не мести реда */

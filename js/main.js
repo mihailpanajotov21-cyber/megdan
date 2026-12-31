@@ -1006,13 +1006,13 @@ function solo(keep) {
       return b;
     }),
   );
-  // „Между колите“ и „Плъзгане“ са в обща златна рамка, а под тях пише, че от тях се печели най-бързо
+  // под „Между колите“ пише, че оттам се печели най-бързо
   const both = el('div', 'earn'),
     tip = el('em'),
-    [a, b] = MODES.map(([k], i) => ['traffic', 'drift'].includes(k) && $('s-mode').children[i]).filter(Boolean);
+    a = $('s-mode').children[MODES.findIndex(([k]) => k === 'traffic')];
   a.before(both);
   tip.append(el('i', 'coin'), t('Препоръчано за монети'));
-  both.append(a, b, tip);
+  both.append(a, tip);
   box.replaceChildren(
     ...(o.mode === 'cup'
       ? [rideCard(), weekCard(), ...CUPS.map(cupCard)]
