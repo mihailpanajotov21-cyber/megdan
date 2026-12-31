@@ -418,7 +418,7 @@ export class Play {
       snd.hit(e.p);
     } else if (e.k === 'slam') this.road(e);
     else if (e.k === 'spikes') {
-      hud.sign(tr('Шипове напред'), null, 2.2);
+      hud.sign(tr('Шипове напред'), null, 4);
       snd.beep(990, 0.1, 0.16, 'square');
       snd.beep(990, 0.1, 0.16, 'square', 0.16);
     } else if (e.k === 'flat') {

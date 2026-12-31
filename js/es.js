@@ -829,7 +829,7 @@ export const ES = {
   'От 3 звезди нататък. Мини през дупката: 500 точки. Закачиш ли само края, пак минаваш.': 'Desde 3 estrellas. Pasa por el hueco: 500 puntos. Si solo rozas el borde, también pasas.',
   'Шипове': 'Pinchos',
   'От 4 звезди нататък полицай отпред ги хвърля на пътя. Минеш ли през тях, 5 секунди караш бавно.': 'Desde 4 estrellas, un policía delante los tira a la carretera. Si los pisas, vas lento 5 segundos.',
-  'Блъсни този пред теб или го остави да се удари в кола: 50 монети. Един удар отстрани или два със засилка отзад и излиза от пътя.': 'Golpea al que tienes delante o deja que choque con un coche: 50 monedas. Un golpe lateral o dos con impulso por detrás y queda fuera.',
+  'Всеки носи 50 монети. Стига един удар отстрани, два със засилка отзад или един отзад над 350 км/ч.': '50 monedas cada uno. Un golpe lateral, dos con impulso por detrás o uno por detrás a más de 350 km/h.',
   'Полицията те гони!': '¡Te persigue la policía!',
   'Блокада напред': 'Control policial delante',
   'Мина блокадата': 'Control superado',
