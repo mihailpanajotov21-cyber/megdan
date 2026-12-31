@@ -324,7 +324,7 @@ export class Traffic {
       }
     }
 
-    if (v < -0.3 || (this.only && this.only.d < 60)) this.late = 2.5; // докато играчът дава назад, никой не идва отзад
+    if (v < -0.3 || this.clear || (this.only && this.only.d < 60)) this.late = 2.5; // докато играчът дава назад, никой не идва отзад
     // караш ли бавно, другите идват отзад и те изпреварват
     if (v < 20 && (this.late -= dt) <= 0) {
       this.late = (1 + Math.random() * 2.2) * this.thin();
@@ -374,6 +374,7 @@ export class Traffic {
           if (v * c.dir < -0.3) front = Math.max(0, front - 30); // дава назад към него: спира отдалече
         }
       } // спрял си пред него
+      if (this.clear && c.dir > 0 && c.d > -7) c.push = 7; // полицията те е спряла: другите си тръгват и не ѝ пречат
       if (!c.bye) {
       const v0 = c.v0 + (c.push || 0),
         want = front < 14 + c.v * 0.5 ? Math.max(0, Math.min(v0, fv + (front - 9) * 0.4)) : v0,

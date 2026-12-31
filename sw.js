@@ -1,11 +1,11 @@
 // Пази играта в телефона, за да тръгва и без интернет. VERSION и FILES се попълват при подготовка на страницата.
 // FILES: файл и отпечатък. При нова версия се теглят само променените файлове, останалите се взимат от старата.
-const VERSION = 'megdan-cc3e7ef754';
+const VERSION = 'megdan-c3272c88ad';
 const FILES = {
-  "./": "a83ace9100940981aa7c7e97d974a6c06fa6a27c",
+  "./": "de53699da3b60ca2f43fa7e51fbe3217598ded98",
   "admin.json": "",
   "fonts.css": "f11b899cdb45e5c2dd7b8c5f35ba8ccd91612892",
-  "index.html": "a83ace9100940981aa7c7e97d974a6c06fa6a27c",
+  "index.html": "de53699da3b60ca2f43fa7e51fbe3217598ded98",
   "privacy.html": "a155c43a4c170a93cb9109da5c85299d3a9529dc",
   "logo.svg": "0ad87e03f75c21cb8836d2338f224750b0fe3c83",
   "manifest.webmanifest": "371001d06e1eccab5fe1d39f2413d1fb00487f67",
@@ -93,7 +93,7 @@ const FILES = {
   "js/hud.js": "40235df9372d9932e940ac506f319945e5980406",
   "js/jet.js": "0f892f86257ddf3fd52feb24511c68dd14b35de6",
   "js/pencho.js": "6eaf2230231d48980476044729fab75b0c353b7d",
-  "js/police.js": "5b229da8912f703d65262d80b3deedc16df1c42f",
+  "js/police.js": "9a292d87400c2ed695f6b9f2790a40895354a3d9",
   "js/duel.js": "e08c735002b27d82e66ba5d431d6c673d05036f8",
   "js/tourney.js": "1c4bce631687dd6d34682e86d1b1cde77ae30107",
   "js/rides.js": "1268f283eae16bdb523a560fab4c950170e79818",
@@ -161,7 +161,7 @@ const FILES = {
   "js/store.js": "78377a3569b76bff52228944fed796105cafc4b9",
   "js/tidy.js": "3a6a1c875b5fbe9b141edb49a8a77b1a644d440a",
   "js/track.js": "10ac29cc082a69cdb2a6214b3751e29cc5ddfbd5",
-  "js/traffic.js": "2ad64b0b1b118a007a2c80fea7b2ca23d1065ceb",
+  "js/traffic.js": "10866e46e0d32ce16759465306be54dbf1fa6852",
   "js/views.js": "a9bd44fc6cdd936ffc33333e1579e5a0682683fe",
   "js/visit.js": "dc7db3246b2670a10f4ef52629c1b1ed0844ac25",
   "js/world.js": "804a6b0013b5f71bc28986731322e22d4d0c3b68",

@@ -284,7 +284,7 @@ export class Police {
     const side = A.some(c => c.side > 0) ? -1 : A.some(c => c.side < 0) ? 1 : Math.random() < 0.5 ? 1 : -1;
     // from: ahead кара бавно отпред и те чака, иначе идва отзад
     const front = from === 'ahead';
-    A.push({ n, d: front ? 330 : -75, l: front ? LANES[2 + (n % 2)] : 2 * side, v: front ? 28 : null, lv: 0, side, st: front ? 'wait' : 'chase', time: 0, hp: 3, think: 0, yaw: 0, spin: 0, roll: 0, hit: 0, calm: 0.6 + Math.random() * 1.2, head: 0, wild: Math.random() < 0.3 });
+    A.push({ n, d: front ? 330 : -75, l: front ? LANES[2 + (n % 2)] : 2 * side, v: front ? 28 : null, lv: 0, side, st: front ? 'wait' : 'chase', time: 0, hp: 3, think: 0, yaw: 0, spin: 0, roll: 0, hit: 0, calm: 0.2 + Math.random() * 0.6, head: 0, wild: Math.random() < 0.3 });
     return true;
   }
 
@@ -389,6 +389,7 @@ export class Police {
     this.tacks(dt, me, v, T, ev, over);
 
     const act = this.list.filter(c => c.st !== 'out').sort((a, b) => b.d - a.d);
+    this.ring(me, v, act, T, over);
     for (const c of this.list) {
       if (c.v === null) c.v = Math.max(v, 20) + 14;
       c.time += dt;
@@ -429,7 +430,7 @@ export class Police {
     const by = act.filter(c => !['out', 'wait', 'lay', 'flee'].includes(c.st));
     this.near = by.length ? Math.min(...by.map(c => Math.abs(c.d))) : 999;
     this.still = Math.abs(v) < STILL ? (this.still || 0) + dt : 0; // стоиш ли на място дълго, стига и полицай до теб, дори да не може да излезе отпред
-    this.held = this.facing(me, by.some(c => Math.abs(c.d) < 9)) || (this.still > 5 && this.near < 12 + Math.max(0, this.still - 8) * 6); // самата блокада те държи само ако и някой от тях вече е дошъл
+    this.held = this.facing(me, by.some(c => Math.abs(c.d) < 9)) || (this.boxed > 1 && v < 9) || (this.still > 5 && this.near < 12 + Math.max(0, this.still - 8) * 6); // самата блокада те държи само ако и някой от тях вече е дошъл
     if (over) {
       this.bust = 0;
       return ev;
@@ -443,7 +444,7 @@ export class Police {
     } else if (this.star > 1 && (this.held || this.lag > 0) && Math.abs(v) < 9.5 && by.filter(c => Math.abs(c.d) < 15).length > 1) {
       // обграден си от двама или трима: и докато маневрираш, времето върви, само че по-бавно
       if (!this.bust) this.pin = this.odo;
-      this.bust = Math.min(1, this.bust + (dt / HOLD) * (this.star - 1) * SQUEEZE);
+      this.bust = Math.min(1, this.bust + (dt / HOLD) * (this.boxed > 1 ? 0.6 : (this.star - 1) * SQUEEZE));
     } else if (Math.abs(this.odo - this.pin) > AWAY || v > 14) this.bust = Math.max(0, this.bust - dt / 0.8);
     else if (!this.held && v > 4) this.bust = Math.max(0, this.bust - dt / 5);
     if (this.bust >= 1) ev.push({ k: 'bust' });
@@ -580,6 +581,98 @@ export class Police {
     return R;
   }
 
+  // Спреш ли: един застава плътно отпред, двама плътно отстрани и стоят така, докато те арестуват
+  ring(me, v, act, T, over) {
+    const on = !over && v < 9 && (this.slowT > 0.2 || act.some(c => c.st === 'box')),
+      gap = (me.dim.L + L) / 2;
+    T.clear = on;
+    for (const c of act) {
+      if (on && c.st !== 'box' && !['lay', 'flee', 'plug'].includes(c.st) && c.d > -90 && c.d < 130) {
+        c.st = 'box';
+        c.time = 0;
+        c.slot = null;
+      } else if (!on && c.st === 'box') {
+        c.st = c.slot === 'F' || c.d > gap ? 'front' : 'chase';
+        c.time = 0;
+        c.calm = 0.3;
+        c.slot = null;
+      }
+    }
+    if (!on) return;
+    const A = act.filter(c => c.st === 'box'),
+      wall = this.block?.cars.some(q => this.block.d + q.dd > 0 && this.block.d + q.dd - gap < 6 && Math.abs(q.l - me.l) < (BW + W) / 2 - 0.2), // отпред вече е блокадата
+      room = s => Math.abs(me.l + s * 2.3) < SIDE + 0.1 && !this.block?.cars.some(q => Math.abs(this.block.d + q.dd) < 3.4 && Math.abs(q.l - me.l - s * 2.3) < 3.2);
+    let F = A.find(c => c.slot === 'F');
+    if (F && (wall || (F.time > 5 && !this.set(F, me)))) {
+      F.slot = null;
+      F.time = 0;
+      F = null;
+    }
+    if (!F && !wall && A.length) {
+      const front = A.filter(c => c.d > gap - 0.6);
+      F = front.length ? front.reduce((a, c) => (c.d + Math.abs(c.l - me.l) * 2 < a.d + Math.abs(a.l - me.l) * 2 ? c : a)) : A.reduce((a, c) => (c.d + Math.abs(c.l - me.l) > a.d + Math.abs(a.l - me.l) ? c : a));
+      F.slot = 'F';
+      F.time = 0;
+      F.pass = 0;
+    }
+    const used = new Set();
+    for (const c of A)
+      if (c.slot === 1 || c.slot === -1) {
+        if (!room(c.slot) || used.has(c.slot)) c.slot = null;
+        else used.add(c.slot);
+      }
+    let n = 0;
+    for (const c of A.filter(c => c !== F && c.slot !== 1 && c.slot !== -1).sort((a, b) => Math.abs(a.d) - Math.abs(b.d))) {
+      const s = [Math.sign(c.l - me.l) || 1, -(Math.sign(c.l - me.l) || 1)].find(s => room(s) && !used.has(s));
+      c.slot = s || 'B';
+      if (s) used.add(s);
+      else c.nth = n++;
+    }
+    this.boxed = A.filter(c => c.slot !== 'B' && this.set(c, me)).length + (wall ? 1 : 0);
+  }
+  // На мястото си ли е този около теб
+  set(c, me) {
+    const gap = (me.dim.L + L) / 2;
+    return c.slot === 'F' ? c.d > gap - 0.5 && c.d < gap + 2 && Math.abs(c.l - me.l) < 1.3 : Math.abs(c.d) < 2 && Math.abs(Math.abs(c.l - me.l) - 2.3) < 0.9;
+  }
+  box(c, dt, me, v, act) {
+    const gap = (me.dim.L + L) / 2,
+      a = Math.abs(wrapA(me.h - me.rh)),
+      wide = Math.max(2.12, (Math.cos(a) * W + Math.sin(a) * me.dim.L) / 2 + W / 2 + 0.12), // накривиш ли се, правят ти само толкова място, колкото заемаш
+      lim = q => clamp(q, -SIDE, SIDE),
+      dl = c.l - me.l;
+    let td, tl;
+    if (c.slot === 'F') {
+      if (c.d < gap + 0.1) {
+        // още е зад теб или до теб: излиза отстрани и те подминава
+        const free = s => SIDE - s * me.l - 2.3;
+        c.pass ||= Math.abs(dl) > 1.2 && free(Math.sign(dl)) > -0.1 ? Math.sign(dl) : free(1) > free(-1) ? 1 : -1;
+        tl = lim(me.l + c.pass * (wide + 0.1));
+        td = Math.abs(dl) > 1.95 && dl * c.pass > 0 ? gap + 2.4 : c.d < -gap ? -gap - 0.7 : c.d;
+      } else {
+        c.pass = 0;
+        tl = me.l;
+        td = gap + (Math.abs(dl) < 0.5 ? 0.3 : 1.3);
+      }
+    } else if (c.slot === 'B') {
+      tl = me.l;
+      td = -gap - 1 - c.nth * 6;
+    } else {
+      tl = lim(me.l + c.slot * wide);
+      const by = dl * c.slot > 1.95,
+        F = act.find(o => o.st === 'box' && o.slot === 'F');
+      td = by ? 0 : c.d > 0 ? gap + 0.8 : -gap - 0.8;
+      if (F && F !== c && F.d < gap && F.d > c.d - 1 && F.pass === c.slot) td = Math.min(td, F.d - 6); // първо минава онзи, който отива отпред
+    }
+    const far = c.d < -14 ? 12 : 0,
+      want = v + clamp((td - c.d) * 2.2, -8, 9 + far);
+    let w = want;
+    if (c.now && c.now.g < 6 && w > c.now.v) w = Math.min(w, Math.max(0, c.now.v) + Math.max(0, c.now.g - 0.8) * 1.5);
+    c.v += clamp(w - c.v, -20 * dt, 15 * dt);
+    const m = Math.max(1.9, Math.abs(c.v) * 0.45);
+    c.lv += clamp(clamp((tl - c.l) * 3.4, -m, m) - c.lv, -16 * dt, 16 * dt);
+  }
+
   // Какво иска един полицай: да те бутне отстрани или да ти застане отпред и да спре
   mind(c, dt, me, v, T, act, ev, over) {
     const go = st => {
@@ -593,11 +686,19 @@ export class Police {
       off = Math.abs(c.l - me.l),
       free = s => Math.abs(me.l + s * 3) < EDGE + 0.4; // има ли път от тази страна
     c.calm -= dt;
+    if (c.st === 'box') {
+      if ((c.think -= dt) <= 0) {
+        c.think = 0.15;
+        c.now = this.ahead(c, c.l, 9, T, null, v);
+      }
+      const B = this.block;
+      if (!(B && this.slowT > 3 && c.slot !== 'F' && B.d > 4 && B.d < 130 && !act.some(o => o.st === 'plug') && act.filter(o => o.st === 'box').length > 1)) return this.box(c, dt, me, v, act);
+    }
     if (c.st === 'wait' && c.d < 30) go(lead ? 'chase' : 'cut');
     if (c.st === 'chase' && c.d > -28 && !lead && !(slow && this.grace > 0) && (slow || (c.calm < 0 && act.every(o => o === c || o.st === 'chase' || o.st === 'away')))) {
       // спрял ли си, най-близкият излиза отпред; в движение ту бута, ту засича
       if (!free(c.side)) c.side = -c.side;
-      go(slow || Math.random() < 0.5 + star * 0.04 ? 'cut' : 'side');
+      go(slow || Math.random() < 0.8 ? 'cut' : 'side');
     } else if (c.st === 'chase' && c.d > -26 && !slow && lead && lead.st === 'front' && c.calm < 0 && star > 1) {
       // друг те държи отпред: този застава отстрани, за да не излезеш
       c.side = Math.sign(c.l - me.l) || c.side;
@@ -618,7 +719,7 @@ export class Police {
     // спреш ли, никой не чака: който е близо отпред, се връща на заден, а далечните ги сменят нови отзад
     if (slow && c.st === 'wait') {
       if (c.d < 70) go('front');
-      else if (c.d > 130) c.d = 1e4;
+      else if (c.d > 260) c.d = 1e4;
     }
     if (slow && !(this.grace > 0) && c.d > 0.3 && c.d <= 5.4 && ['chase', 'side', 'ram', 'away'].includes(c.st)) go('cut'); // вече е до теб: излиза отпред
     // който е пред теб, остава пред теб и само спира: не се дърпа и не те бута отстрани
@@ -631,12 +732,12 @@ export class Police {
     if ((c.st === 'side' && c.time > 6) || (c.st === 'cut' && c.time > 9) || (c.st === 'ram' && c.time > 0.75) || (c.st === 'away' && c.time > 1.3)) {
       const was = c.st;
       go(was === 'ram' ? 'away' : 'chase');
-      c.calm = was === 'side' || was === 'cut' ? 0.8 : 2.2 - star * 0.35 + Math.random() * 1.4;
+      c.calm = was === 'side' || was === 'cut' ? 0.4 : 1.4 - star * 0.25 + Math.random() * 0.9;
     }
     // останал си зад блокадата: някои отиват в дупката и я затварят, другите идват при теб
     const B = this.block;
     if (c.st === 'plug' && (!B || B.d < -1 || B.d > 220)) go('chase');
-    if (B && !over && this.slowT > 3 && B.d > 4 && B.d < 130 && ['chase', 'side', 'cut', 'front', 'away', 'wait'].includes(c.st) && !(c.st === 'front' && c.d < 9)) {
+    if (B && !over && this.slowT > 3 && B.d > 4 && B.d < 130 && ['chase', 'side', 'cut', 'front', 'away', 'wait', 'box'].includes(c.st) && !(c.st === 'front' && c.d < 9)) {
       const taken = act.filter(o => o.st === 'plug'),
         free = B.open.filter(l => !taken.some(o => o.goal === l)),
         others = act.filter(o => !['plug', 'lay', 'flee'].includes(o.st));
