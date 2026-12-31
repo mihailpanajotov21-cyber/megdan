@@ -37,7 +37,7 @@ export class Traffic {
     this.next = this.two ? [620, 480, 260, 130] : [430, 300, 210, 120]; // първата кола във всяка лента
     this.dist = 0;
     this.score = 0;
-    this.run = this.close = 0; // точките без удвояване, от които се смятат монетите: за изминатото и за разминаванията
+    this.run = this.close = this.extra = 0; // точките без удвояване, от които се смятат монетите: за изминатото, за разминаванията (те носят три пъти по-малко) и за полицията
     this.past = 0; // подминати коли
     this.hot = 0; // колко секунди е карал над 200 км/ч
     this.near = 0;
@@ -554,7 +554,7 @@ export class Traffic {
   // Монетите от карането, по пера. На „Насрещно“ всичко е двойно
   coins() {
     const k = this.two ? 2 : 1,
-      q = { cops: this.prize || 0, run: Math.round(this.run / 45) * k, past: this.past * 2 * k, close: Math.round(this.close / 45) * k, fast: Math.floor(this.hot) * k };
+      q = { cops: this.prize || 0, run: Math.round(this.run / 45) * k, past: this.past * 2 * k, close: Math.round((this.close / 3 + this.extra) / 45) * k, fast: Math.floor(this.hot) * k };
     return { ...q, all: q.cops + q.run + q.past + q.close + q.fast };
   }
   get left() {

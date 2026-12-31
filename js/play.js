@@ -384,7 +384,7 @@ export class Play {
       T = this.traffic,
       gain = (n, text) => {
         T.score += n;
-        T.close += n;
+        T.extra += n;
         m.boost = Math.min(1, m.boost + 0.3);
         hud.bonus(n, text);
         snd.coins();
@@ -407,7 +407,7 @@ export class Play {
       for (let i = 0; i < 22; i++) this.dust.add(p.x + (rnd() - 0.5) * 2, p.y + 0.5, p.z + (rnd() - 0.5) * 2, m.vx * 0.6 + (rnd() - 0.5) * 8, 1 + rnd() * 4, m.vz * 0.6 + (rnd() - 0.5) * 8, i % 3 ? 0 : 1, 0, 1.2);
       T.prize = (T.prize || 0) + e.coins;
       T.score += e.pts;
-      T.close += e.pts;
+      T.extra += e.pts;
       m.boost = Math.min(1, m.boost + 0.3);
       hud.bonus(e.coins, tr('Полицай се блъсна'), true);
       snd.coins();

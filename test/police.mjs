@@ -54,7 +54,7 @@ export const run = (nerve, react, max = 400) => {
       ev[e.k] = (ev[e.k] || 0) + 1;
       if (e.k === 'slam') slams++;
       if (e.k === 'bust') end = 'арест';
-      if (e.pts) { T.score += e.pts; T.close += e.pts; m.boost = Math.min(1, m.boost + 0.3); }
+      if (e.pts) { T.score += e.pts; T.extra += e.pts; m.boost = Math.min(1, m.boost + 0.3); }
     }
     if (Q.near < 14) near += dt;
     sum += m.sp * dt;

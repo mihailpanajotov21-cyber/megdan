@@ -16,7 +16,7 @@ const SCENES = [
     run: (D, m) => D.drive(m, 1.5 * Math.sin(D.u * 1.1), 58),
   },
   {
-    say: () => t('Блъсни полицая пред теб: 50 монети!') + '\n' + t('След три силни удара излиза от пътя.'),
+    say: () => t('Блъсни полицая пред теб: 50 монети!') + '\n' + t('Един удар отстрани или два отзад и излиза от пътя.'),
     time: 13,
     go: (Q, m, D) => {
       Q.list = [cop(2, 34, m.l, m.sp, 'show', { a: 20, hp: 3 })];
@@ -35,8 +35,8 @@ const SCENES = [
         c.a = 3; // спира пред теб
         if (c.d < 13) c.v = Math.min(c.v, m.sp - 17);
         D.drive(m, c.l, 80, true);
-        if (c.hp < 3 - D.hits) {
-          D.hits = 3 - c.hp;
+        if ((c.rear || 0) > D.hits) {
+          D.hits = c.rear;
           D.wait = 1.6;
         }
       }
