@@ -311,8 +311,18 @@ export class Hud {
   }
 
   say(t, d = 1.1) {
+    this.e.msg.className = '';
     this.set('msg', t);
     this.until = this.play ? this.play.t + d : 0;
+  }
+  // пътният знак: при блокада стрелката сочи дупката (0 направо, -90 наляво, 90 надясно), при шипове (null) са три остриета
+  sign(t, turn, d) {
+    this.say(t, d);
+    this.e.msg.className = 'sign';
+    const s = document.createElement('span');
+    s.innerHTML = `<svg viewBox="0 0 24 24"><path d="${turn === null ? 'M2 20h20M4 16l3-10 3 10M9 16l3-12 3 12M14 16l3-10 3 10' : 'M12 21V5M5 11.5 12 4.500l7 7'}"/></svg>`;
+    s.firstChild.style.transform = `rotate(${turn || 0}deg)`;
+    this.e.msg.prepend(s);
   }
   big(t) {
     this.set('big', t);

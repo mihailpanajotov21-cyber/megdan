@@ -337,6 +337,15 @@ export class Traffic {
     }
 
     for (const c of this.list) {
+      if (c.bye) {
+        // ударена е: не кара и не сменя лента, само се плъзга и спира, докато изчезне
+        c.v = Math.max(0, c.v - 8 * dt);
+        c.lv *= 1 - Math.min(1, dt * 2.2);
+        c.l = clamp(c.l + c.lv * dt, -7.4, 7.4);
+        c.push = c.flee = c.off = 0;
+        c.quick = false;
+        c.brake += (1 - c.brake) * Math.min(1, dt * 8);
+      }
       // следва колата отпред
       let front = 1e9,
         fv = 0;
@@ -365,6 +374,7 @@ export class Traffic {
           if (v * c.dir < -0.3) front = Math.max(0, front - 30); // дава назад към него: спира отдалече
         }
       } // спрял си пред него
+      if (!c.bye) {
       const v0 = c.v0 + (c.push || 0),
         want = front < 14 + c.v * 0.5 ? Math.max(0, Math.min(v0, fv + (front - 9) * 0.4)) : v0,
         was = c.v;
@@ -409,6 +419,7 @@ export class Traffic {
           c.lv = 0;
           c.quick = false;
         }
+      }
       }
       const old = c.d;
       c.d += (c.v * c.dir - v) * dt;

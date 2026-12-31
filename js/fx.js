@@ -141,34 +141,45 @@ export function glow() {
 }
 
 // Два насрещни фара отдалече: материал за сиянието им
-// Дългите светлини при присветване: два тесни успоредни лъча далече напред
-let longT = null;
-export function longBeam() {
-  longT ||= canvasTex(64, 512, x => {
-    x.filter = 'blur(1.500px)';
-    for (const s of [-1, 1]) {
-      const g = x.createLinearGradient(0, 508, 0, 4);
-      g.addColorStop(0, 'rgba(240,247,255,.95)');
-      g.addColorStop(0.35, 'rgba(236,244,255,.7)');
-      g.addColorStop(0.75, 'rgba(230,240,255,.36)');
-      g.addColorStop(1, 'rgba(230,240,255,0)');
-      x.fillStyle = g;
-      x.beginPath();
-      x.moveTo(32 + s * 15, 508);
-      x.lineTo(32 + s * 23, 508);
-      x.lineTo(32 + s * 25, 4);
-      x.lineTo(32 + s * 13, 4);
-      x.fill();
-    }
-  });
+// Фаровете на играча между колите: меки лъчи по пътя, а колите отпред ги спират и зад тях остава сянка.
+// uB: обикновените (само по тъмно), uF: дългите при присветване, тесни и далече напред; blk: колите отпред [настрани, на колко метра, половин ширина]
+const FAR = 95;
+export const BLOCKS = 6;
+export function lights() {
   const m = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.7, 95)
+    new THREE.PlaneGeometry(16, FAR)
       .rotateX(-Math.PI / 2)
       .rotateY(Math.PI)
-      .translate(0, 0.09, 95 / 2 + 2),
-    new THREE.MeshBasicMaterial({ map: longT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 }),
+      .translate(0, 0.08, FAR / 2 + 1.9),
+    new THREE.ShaderMaterial({
+      uniforms: { uB: { value: 0 }, uF: { value: 0 }, blk: { value: Array.from({ length: BLOCKS }, () => new THREE.Vector3(0, -1, 0)) } },
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -7,
+      polygonOffsetUnits: -7,
+      vertexShader: 'varying vec2 vP; void main(){ vP=vec2(position.x,position.z-1.9); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      fragmentShader: `varying vec2 vP; uniform float uB,uF; uniform vec3 blk[${BLOCKS}];
+        vec2 lamp(float lx){
+          float z=max(vP.y,.01), dx=vP.x-lx, sh=1.0;
+          for(int i=0;i<${BLOCKS};i++){ vec3 b=blk[i];
+            if(b.y>0.0&&z>b.y){ float x=lx+dx*(b.y/z), e=.06+.35*min(1.0,(z-b.y)/30.0);
+              sh*=smoothstep(b.z-e,b.z+e,abs(x-b.x)); } }
+          float w=.17+.0045*z, h=.55+.02*z, t=1.0-z/${FAR}.0,
+            far=(exp(-dx*dx/(w*w))+.34*exp(-dx*dx/(h*h)))*smoothstep(0.0,2.5,z)*t*sqrt(t);
+          float q=.55+.055*z, n=max(0.0,1.0-z/46.0),
+            near=(exp(-dx*dx/(q*q))+.18*exp(-dx*dx/(q*q*7.0)))*smoothstep(0.0,3.0,z)*n*n;
+          return vec2(near,far)*sh;
+        }
+        void main(){ vec2 a=lamp(.64)+lamp(-.64); float side=smoothstep(8.0,6.0,abs(vP.x)), n=a.x*uB*.4*side, f=a.y*uF*side;
+          vec3 c=vec3(1.0,.94,.82)*n+vec3(.95,.98,1.0)*f; gl_FragColor=vec4(c,1.0);
+          #include <colorspace_fragment>
+        }`,
+    }),
   );
   m.renderOrder = 3;
+  m.frustumCulled = false;
   m.visible = false;
   m.userData.keep = true;
   return m;

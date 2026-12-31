@@ -5,7 +5,8 @@ import { Racer, DT, LEAST, clamp, wrapA, gapS, things, drafts } from './race.js'
 import { drive, rubber } from './ai.js';
 import { makeCar, carOf, CARS, rivalsFor, bossCar, tame } from './cars.js';
 import { STEP } from './track.js';
-import { shade, beam, longBeam, glow, tag, goldTag, makeDust, makeSkid } from './fx.js';
+import { AUTOS } from './autos.js';
+import { shade, beam, lights, BLOCKS, glow, tag, goldTag, makeDust, makeSkid } from './fx.js';
 import { Spirit, Tape } from './spirit.js';
 import { Line } from './line.js';
 import { Traffic } from './traffic.js';
@@ -384,7 +385,7 @@ export class Play {
       snd.beep(660, 0.12, 0.12);
     } else if (e.k === 'block') {
       const l = e.l - m.l;
-      hud.say(tr(Math.abs(l) < 1.6 ? 'Блокада! Карай направо' : l > 0 ? 'Блокада! Мини вляво' : 'Блокада! Мини вдясно'), 3);
+      hud.sign(tr('Блокада напред'), Math.abs(l) < 1.6 ? 0 : l > 0 ? -90 : 90, 3);
       snd.beep(880, 0.18, 0.14, 'square');
     } else if (e.k === 'pass') gain(e.pts, tr('Мина блокадата'));
     else if (e.k === 'lost') gain(e.pts, tr('Избяга им'));
@@ -402,8 +403,7 @@ export class Play {
       snd.hit(e.p);
     } else if (e.k === 'slam') this.road(e);
     else if (e.k === 'spikes') {
-      if (Math.abs(e.l - m.l) < 4.5) hud.e.near.replaceChildren(); // за да не се застъпват надписите
-      if (Math.abs(e.l - m.l) < 4.5) hud.say(tr('Шипове! Заобиколи ги'), 1.8);
+      hud.sign(tr('Шипове напред'), null, 2.2);
       snd.beep(990, 0.1, 0.16, 'square');
       snd.beep(990, 0.1, 0.16, 'square', 0.16);
     } else if (e.k === 'flat') {
@@ -629,6 +629,21 @@ export class Play {
     const { boss } = this.o.run,
       before = this.cars.filter(k => k.seat < this.me.seat && k.seat !== boss && !k.r.out && k.ghost?.p && k.ghost.age < 1.5).length;
     if ((this.silent += Math.min(dt, 0.1)) > 2 + before) this.o.claim();
+  }
+
+  // Кои коли отпред спират светлината от фаровете: шестте най-близки
+  block6(out) {
+    const m = this.me.r,
+      a = wrapA(m.h - m.rh),
+      L = [];
+    const add = (d, l, len, w) => {
+      const z = d - len / 2 - 1.9;
+      if (z > 0.4 && z < 92 && Math.abs(l - m.l) < 9) L.push([(l - m.l) * Math.cos(a) - d * Math.sin(a), z, w / 2]);
+    };
+    for (const c of this.traffic.list) if (!c.bye || c.bye > 1.3) add(c.d, c.l, AUTOS[c.t].L, AUTOS[c.t].w);
+    if (this.police) for (const o of this.police.bodies()) add(o.d, o.l, o.L, o.w);
+    L.sort((p, q) => p[1] - q[1]);
+    for (let i = 0; i < BLOCKS; i++) L[i] ? out[i].set(...L[i]) : out[i].set(0, -1, 0);
   }
 
   // Взета вихрушка
@@ -939,12 +954,19 @@ export class Play {
     if (this.traffic) {
       const f = this.flh || this.fl < 0.09 ? 1 : 0,
         k = (this.hi = (this.hi || 0) + (f - (this.hi || 0)) * Math.min(1, dt * 45));
-      // присветва с дългите: тесни и далече напред, а обикновените остават каквито са
-      if (!me.long) me.c.root.add((me.long = longBeam()));
-      me.long.visible = k > 0.02;
-      me.long.material.color.setScalar(k * (S.L.night > 0.3 ? 1.5 : S.L.snow ? 1.6 : 2.4));
+      // присветва с дългите: тесни и далече напред, а обикновените остават каквито са; колите отпред хвърлят сянка
+      if (!me.long) {
+        me.c.root.add((me.long = lights()));
+        me.beam.visible = false;
+      }
+      if ((me.long.visible = me.lit || k > 0.02)) {
+        const U = me.long.material.uniforms;
+        U.uB.value = me.lit ? (S.L.snow ? 0.5 : 1) : 0;
+        U.uF.value = k * (S.L.night > 0.6 ? 0.45 : S.L.snow ? 0.5 : 0.62);
+        this.block6(U.blk.value);
+      }
       me.c.lamps((me.lit ? 1 : 0) + k * 2);
-      this.glow.set(this.view === 2 || this.view === 3 ? k * 0.2 : k * 0.5);
+      this.glow.set(this.view === 2 || this.view === 3 ? k * 0.15 : k * 0.3);
       this.traffic.draw(me.r, this.t + 10, (me.lit ? 1 : 0) + k * 5, this.camera.position);
       this.police?.draw(me.r, this.t + 10, dt, this.camera.position);
     }

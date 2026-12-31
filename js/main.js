@@ -200,6 +200,7 @@ function go(m) {
   document.body.dataset.mode = m;
   const still = !!play && !play.net && calmModes.includes(m); // в пауза двигателят мълчи
   if (still !== !!snd.hushed) snd.hush(still);
+  play?.police?.rest(still);
   hold();
   document.body.classList.toggle('keys', !touched);
 }
