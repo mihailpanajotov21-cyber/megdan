@@ -209,7 +209,9 @@ export async function given(id) {
   if (!r.ok) throw new Error(r.status);
   return Math.min(GIFTS, (await r.json())[id]?.length || 0);
 }
-export const upOf = id => ({ e: 0, t: 0, b: 0, ...(save.up[id] || {}) });
+// e, t, b, h: степента, с която кара сега; същите букви, но главни: до коя е купена
+export const upOf = id => ({ e: 0, t: 0, b: 0, h: 0, ...(save.up[id] || {}) });
+export const gotOf = (id, k) => (admin.on ? 3 : Math.max(upOf(id)[k], save.up[id]?.[k.toUpperCase()] || 0));
 
 // --- админ: имейл и парола. В admin.json стои само отпечатък от двете заедно (PBKDF2). Няма ли го там, никой не може да влезе
 const enc = new TextEncoder(),

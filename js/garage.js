@@ -8,7 +8,7 @@ import { clamp, stopFrom } from './race.js';
 import { unlocked, prizes } from './ranked.js';
 import { RANKS } from '../server/rank.js';
 import { t } from './lang.js';
-import { save, store, admin, TRACKS, money, can, pay, owns, own, streak, tuneOf, upOf, given, GIFTS } from './store.js';
+import { save, store, admin, TRACKS, money, can, pay, owns, own, streak, tuneOf, upOf, gotOf, given, GIFTS } from './store.js';
 
 const $ = i => document.getElementById(i);
 const el = (t, c, x) => {
@@ -257,6 +257,7 @@ const PART = {
   e: ['Двигател', 'Ускорение и максимална скорост', 2],
   t: ['Гуми', 'Сцепление в завоите и при спиране', 2],
   b: ['Спирачки', 'По-късо спиране', 9],
+  h: ['Управляемост', 'Завива по-бързо и по-рязко', 7],
 }; // третото е колко процента дава една степен
 // Админ: всички коли, бои, джанти, ленти, стикери и части стават твои наведнъж.
 // save.adm помни кои коли вече са получили частите, за да остане свалената после степен
@@ -273,7 +274,7 @@ export function unlock() {
       ...STICKERS.map(s => 'stk' + s.id),
     ];
     if (!save.adm.includes(c.id)) {
-      save.up[c.id] = { e: 3, t: 3, b: 3 };
+      save.up[c.id] = { e: 3, t: 3, b: 3, h: 3 };
       save.adm.push(c.id);
     }
   }
@@ -385,9 +386,11 @@ export class GarageUI {
       save.car = this.id;
     } else if (this.part) {
       const u = upOf(this.id),
-        p = partOf(this.id, u[this.part]);
-      if (!pay(p)) return fail();
-      u[this.part]++;
+        k = this.part,
+        n = gotOf(this.id, k);
+      if (n > 2) return;
+      if (!pay(partOf(this.id, n))) return fail();
+      u[k] = u[k.toUpperCase()] = n + 1;
       save.up[this.id] = u;
       this.part = null;
     } else {
@@ -903,7 +906,8 @@ export class GarageUI {
   // Един ред с подобрение: степен, цена и какво дава
   partRow(k, u) {
     const id = this.id,
-      b = el('button', 'part'),
+      n = gotOf(id, k), // купени степени; сваля се и се връща безплатно
+      b = el('div', 'part'),
       e = el('em'),
       top = el('b', 'topv');
     if (k === 'e') {
@@ -911,7 +915,7 @@ export class GarageUI {
       const v = i => kmh(carOf(id), i);
       top.append(t('Максимална скорост'), ' ', el('i', '', u.e < 3 ? `${pace(v(u.e))} → ${t('{0} км/ч', v(u.e + 1))}` : t('{0} км/ч', v(u.e))));
     }
-    for (let i = 0; i < 3; i++) e.append(el('i', i < u[k] ? 'y' : i === u[k] && this.part === k ? 't' : ''));
+    for (let i = 0; i < 3; i++) e.append(el('i', i < u[k] ? 'y' : i < n ? 'o' : i === n && this.part === k ? 't' : ''));
     b.append(
       el('b', '', t(PART[k][0])),
       el('span', '', t(PART[k][1])),
@@ -919,24 +923,34 @@ export class GarageUI {
       el(
         'span',
         '',
-        admin.on
-          ? t('Степен {0} от 3. Сменя се с докосване.', u[k])
-          : u[k] < 3
-            ? t('Степен {0} от 3. Следващата е {1} и дава до {2}%.', u[k], money(partOf(id, u[k])), PART[k][2])
-            : t('Готово, повече няма накъде.'),
+        u[k] < n
+          ? t('Караш със степен {0}, купена е {1}. Сменяш я безплатно.', u[k], n)
+          : n < 3
+            ? t('Степен {0} от 3. Следващата е {1} и дава до {2}%.', u[k], money(partOf(id, n)), PART[k][2])
+            : t('Най-високата степен. С минус я сваляш безплатно.'),
       ),
-      e,
     );
-    b.disabled = u[k] >= 3 && !admin.on;
-    b.onclick = () => {
-      this.snd.tick();
-      if (admin.on) {
-        u[k] = (u[k] + 1) % 4;
-        save.up[id] = u;
-        store();
-      } else this.part = k;
-      this.draw();
-    };
+    const go = d => {
+        const a = el('button', '', d < 0 ? '−' : '+');
+        a.setAttribute('aria-label', t(d < 0 ? 'По-ниска степен' : 'По-висока степен'));
+        a.disabled = d < 0 ? !u[k] : u[k] >= 3;
+        a.onclick = () => {
+          this.snd.tick();
+          if (d > 0 && u[k] >= n) this.part = k; // още не е купена: долу излиза цената
+          else {
+            this.part = null;
+            u[k.toUpperCase()] = n;
+            u[k] += d;
+            save.up[id] = u;
+            store();
+          }
+          this.draw();
+        };
+        return a;
+      },
+      row = el('div', 'lvl');
+    row.append(go(-1), e, go(1));
+    b.append(row);
     return b;
   }
 
@@ -978,8 +992,8 @@ export class GarageUI {
       sum((price = c.price), price ? t('Купуваш {0}', t(c.name)) : t('Безплатна кола'));
       if (!price) lab(t('Вземи'));
     } else if (this.part) {
-      const u = upOf(this.id);
-      sum((price = partOf(this.id, u[this.part])), t('{0}, степен {1}', t(PART[this.part][0]), u[this.part] + 1));
+      const n = gotOf(this.id, this.part);
+      sum((price = partOf(this.id, n)), t('{0}, степен {1}', t(PART[this.part][0]), n + 1));
     } else if (this.changed()) {
       const L = this.bill();
       price = L.reduce((s, x) => s + x.p, 0);

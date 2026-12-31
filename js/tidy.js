@@ -170,7 +170,14 @@ export function tidy() {
     if (save.tune[c.id]) save.tune[c.id] = tidyTune(save.tune[c.id]);
     if (save.own[c.id] && !Array.isArray(save.own[c.id])) save.own[c.id] = [];
     const u = save.up[c.id];
-    if (u) save.up[c.id] = { e: int(u.e, 0, 3, 0), t: int(u.t, 0, 3, 0), b: int(u.b, 0, 3, save.adm.includes(c.id) ? 3 : 0) }; // спирачките дойдоха по-късно: отключеното от админ ги получава
+    if (u) {
+      const n = (save.up[c.id] = {}),
+        adm = save.adm.includes(c.id) ? 3 : 0;
+      for (const k of ['e', 't', 'b', 'h']) {
+        n[k] = int(u[k], 0, 3, k === 'b' || k === 'h' ? adm : 0);
+        n[k.toUpperCase()] = Math.max(n[k], int(u[k.toUpperCase()], 0, 3, 0)); // купената степен остава, и да караш с по-ниска
+      }
+    } // спирачките дойдоха по-късно: отключеното от админ ги получава
   }
   // пистите, които са сменили формата си: времената по старата вече не важат; roads: до коя смяна е стигнал записът
   if (!(save.roads >= 1)) for (const id of ['dyunite', 'gradat']) delete save.rec[id];

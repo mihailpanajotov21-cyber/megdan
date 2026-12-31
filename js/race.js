@@ -55,6 +55,7 @@ export class Racer {
     this.top = v / Math.pow(1 - (v * v * DRAG) / this.acc, 1 / 1.9); // над обявената, за да я стигне въпреки въздуха
     this.grip = car.g * (1 + 0.02 * (up.t || 0));
     this.stop = 1 + 0.12 * (up.b || 0);
+    this.turn = 1 + 0.07 * (up.h || 0); // управляемост: воланът отговаря по-бързо и завива повече
     this.inp = { s: 0, g: 0, b: 0, n: 0 }; // завиване (+ е наляво), газ, спирачка, вихър
     this.lap = 0;
     this.boost = 0.15;
@@ -242,7 +243,7 @@ export class Racer {
 
     // волан: веднага завива, още по-бързо се връща
     const back = s === 0 || s * this.steer < 0;
-    const rate = (back ? 13 : 9) * dt;
+    const rate = (back ? 13 : 9) * this.turn * dt;
     this.steer += clamp(s - this.steer, -rate, rate);
 
     // --- плъзгане: газ и спирачка заедно в завой; после се държи само с газта
@@ -319,7 +320,7 @@ export class Racer {
     // --- завиване
     let aside = false;
     const V = Math.abs(this.sp),
-      geo = V / TURN,
+      geo = (V / TURN) * this.turn,
       lim = lat / Math.max(V, 8);
     if (this.done && !this.wreck) {
       // след финала кара по пътя
@@ -354,15 +355,15 @@ export class Racer {
         knock = wrapA(this.h - this.vd + this.rear), // само след удар: накъде я е избутал
         off = wrapA(this.h - this.rh),
         home = Math.abs(raw) < 0.1 || raw * off * this.sp < 0, // изправя се или тръгва наобратно: малко по-бързо, за да спре там, където искаш
-        A = ROAD.grip * mu * (home ? 1.25 : 1),
+        A = ROAD.grip * this.turn * mu * (home ? 1.25 : 1),
         far = st.wall - 1.15, // до мантинелата се изправя навреме, без да я удря
         near = q => (q > 0 ? Math.min(Math.sqrt(A * q), q * 5) : q * 5), // колко бързо може още да отива натам
         slow = st.cfg.cop ? clamp((11 - V) / 5, 0, 1) * (this.tight ?? 0) : 0, // при полицията бавно се завива докрай, за да се заобиколи блокада
         most = ROAD.most[0] + ROAD.most[1] * clamp((7 - V) / 5, 0, 1) + (this.sp < 0 ? 0.12 : 0.5) * slow, // на заден само леко се извърта, за да не застане напреки
-        want = clamp(raw * Math.min(ROAD.aside, V * Math.sin(most)), -near(far + this.l), near(far - this.l)),
+        want = clamp(raw * Math.min(ROAD.aside * this.turn, V * Math.sin(most)), -near(far + this.l), near(far - this.l)),
         e = (V > 0.3 ? Math.asin(clamp(want / this.sp, -0.6 - 0.18 * slow, 0.6 + 0.18 * slow)) : off) - off, // на заден ход носът сочи обратно
         lim = Math.min(V / (ROAD.tight - 3 * slow), A / Math.max(V, 1)),
-        j = lim / (home ? 0.11 : ROAD.hand),
+        j = (lim * this.turn) / (home ? 0.11 : ROAD.hand),
         w = Math.sign(e) * Math.min(lim, Math.abs(e) * 6, Math.sqrt(1.3 * j * Math.abs(e)));
       this.yaw += clamp(w - this.yaw, -j * dt, j * dt);
       this.yaw = clamp(this.yaw, -lim, lim);
@@ -471,7 +472,7 @@ export class Racer {
 
   // Завърта посоката на движение с w рад/с и води ъгъла на плъзгане към bt
   steerRate(w, dt, bt, soft) {
-    this.yaw += (w - this.yaw) * Math.min(1, dt * (soft ? (this.dr ? 5 : 14) : 16)); // и пътят на колата се извива плавно
+    this.yaw += (w - this.yaw) * Math.min(1, dt * (soft ? (this.dr ? 5 : 14) * this.turn : 16)); // и пътят на колата се извива плавно
     this.vd += this.yaw * dt;
     if (soft) {
       // носът тръгва и спира меко, като на пружина
