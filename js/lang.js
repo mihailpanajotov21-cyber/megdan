@@ -292,7 +292,7 @@ const EN = {
   'От 3 звезди нататък. Мини през дупката: 500 точки. Закачиш ли само края, пак минаваш.': 'From 3 stars up. Drive through the gap for 500 points. If you only clip the edge, you still get through.',
   'Шипове': 'Spikes',
   'От 4 звезди нататък полицай отпред ги хвърля на пътя. Минеш ли през тях, 5 секунди караш бавно.': 'From 4 stars up, a cop ahead drops them on the road. Drive over them and you are slow for 5 seconds.',
-  'Удари някого силно три пъти или го вкарай в шиповете: 1000 точки. От другите коли само се бавят.': 'Hit one hard three times or lure him onto the spikes: 1000 points. Other cars only slow them down.',
+  'Блъсни този пред теб или го остави да се удари в кола: 50 монети. След три силни удара излиза от пътя.': 'Ram the one ahead or let him hit a car: 50 coins. Three hard hits knock him out.',
   'Полицията те гони!': 'The police are after you!',
   'Блокада напред': 'Roadblock ahead',
   'Мина блокадата': 'Past the roadblock',

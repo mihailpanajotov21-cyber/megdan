@@ -1,4 +1,5 @@
 // Sixth Gear: екрани, меню, цикъл на играта
+import { back as drawn } from './canvas.js';
 import * as THREE from 'three';
 import { CLOCK as PAINTCLOCK, loadFleet, CARS, carOf, rimOf, kmh, dropGeo, RIDESTK, drawSticker } from './cars.js';
 import { STAGES, makePath } from './track.js';
@@ -221,13 +222,15 @@ const strip = () => {
   if (!coarse || innerWidth <= innerHeight) return false;
   // най-високата картина, която този екран е давал легнал: така ивицата се усеща и ако телефонът брои екрана без нея
   const k = `${Math.max(screen.width, screen.height)}`;
-  let was = 0;
+  let was = 0,
+    wide = 0;
   try {
     const m = JSON.parse(localStorage.sgTall || '{}');
     was = m[k] || 0;
-    if (innerHeight > was) localStorage.sgTall = JSON.stringify({ [k]: innerHeight });
+    wide = m.w === +k || m.w < +k ? m.w || 0 : 0; // и най-широката: ивицата може да е и отстрани, до камерата
+    if (innerHeight > was || innerWidth > wide) localStorage.sgTall = JSON.stringify({ [k]: Math.max(was, innerHeight), w: Math.max(wide, innerWidth) });
   } catch {}
-  return innerHeight < Math.max(was, Math.min(screen.width, screen.height)) - 12;
+  return innerHeight < Math.max(was, Math.min(screen.width, screen.height)) - 12 || innerWidth < wide - 12;
 };
 strip();
 const pause4 = ms => new Promise(r => setTimeout(r, ms)),
@@ -272,7 +275,10 @@ let curing = false;
 const heal = async () => {
   if (curing || !wide || document.hidden || document.fullscreenElement || !strip()) return;
   curing = true;
-  for (const n in CURE) {
+  const L = cures(),
+    good = n => ((L[n]?.[0] || 0) + 1) / ((L[n]?.[0] || 0) + (L[n]?.[1] || 0) + 2);
+  for (const n of Object.keys(CURE).sort((a, b) => good(b) - good(a))) {
+    // първо това, което на този телефон е помагало най-често
     if (n === 'flip' && (mode === 'race' || mode === 'load')) continue;
     try {
       await CURE[n]();
@@ -293,7 +299,11 @@ const again = () => {
 };
 addEventListener('resize', again);
 addEventListener('focus', again);
-document.addEventListener('visibilitychange', again);
+document.addEventListener('visibilitychange', () => {
+  // връщане от друго приложение: проверява веднага, а не чак след 4 секунди
+  if (!document.hidden) setTimeout(heal, 700);
+  again();
+});
 const full = () => {
   snd.start();
   if (!coarse || full.busy) return;
@@ -2247,8 +2257,12 @@ $('c').addEventListener('webglcontextlost', e => {
   e.preventDefault();
   pause();
 });
-$('c').addEventListener('webglcontextrestored', () => {
-  // телефонът е взел паметта на картината и я е върнал: отраженията се правят наново
+$('c').addEventListener('webglcontextrestored', async () => {
+  // телефонът е взел паметта на картината и я е върнал: първо се връщат рисунките, после отраженията се правят наново
+  const show = R.render;
+  R.render = () => {};
+  await drawn();
+  R.render = show;
   plaza?.bake();
   play?.S.bake();
   if (play && calmModes.includes(mode)) draw(0, performance.now());
@@ -2418,7 +2432,7 @@ function result() {
       ...(r.cop
         ? [
             [t('Издържа'), mmss(r.cop.time)],
-            [t('Блъснати полицаи'), money(r.cop.smashed)],
+            [t('Блъснати полицаи'), money(r.cop.smashed), q.cops],
             [t('Минати блокади'), money(r.cop.passed)],
           ]
         : []),

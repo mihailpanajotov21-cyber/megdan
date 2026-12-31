@@ -319,12 +319,12 @@ export class Traffic {
       this.next[i] -= Math.max(0, v - this.speed[i] * this.dir(i)) * dt; // и да спреш, пътят отпред не се изпразва
       if (this.next[i] < AHEAD && this.list.length < MAX) {
         const d = Math.max(this.next[i], AHEAD - 30);
-        if (this.fits(i, d)) this.spawn(i, d);
+        if (this.fits(i, d) && !(this.only && this.only.d > d && !this.only.open.includes(LANES[i]))) this.spawn(i, d);
         this.next[i] = d + this.room(i, gapK);
       }
     }
 
-    if (v < -0.3) this.late = 2.5; // докато играчът дава назад, никой не идва отзад
+    if (v < -0.3 || (this.only && this.only.d < 60)) this.late = 2.5; // докато играчът дава назад, никой не идва отзад
     // караш ли бавно, другите идват отзад и те изпреварват
     if (v < 20 && (this.late -= dt) <= 0) {
       this.late = (1 + Math.random() * 2.2) * this.thin();
@@ -553,8 +553,8 @@ export class Traffic {
   // Монетите от карането, по пера. На „Насрещно“ всичко е двойно
   coins() {
     const k = this.two ? 2 : 1,
-      q = { run: Math.round(this.run / 45) * k, past: this.past * 2 * k, close: Math.round(this.close / 45) * k, fast: Math.floor(this.hot) * k };
-    return { ...q, all: q.run + q.past + q.close + q.fast };
+      q = { cops: this.prize || 0, run: Math.round(this.run / 45) * k, past: this.past * 2 * k, close: Math.round(this.close / 45) * k, fast: Math.floor(this.hot) * k };
+    return { ...q, all: q.cops + q.run + q.past + q.close + q.fast };
   }
   get left() {
     return this.combo > 1 ? clamp(this.comboT / COMBO, 0, 1) : 0;

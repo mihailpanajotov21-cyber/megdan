@@ -317,6 +317,12 @@ export class Play {
         snd.coins();
       }
       if (this.police && !this.crash) for (const e of this.police.step(dt, me, this.traffic)) this.cop(e);
+      const B = this.police?.block;
+      if (B?.told && !this.crash) {
+        // стрелката сочи дупката спрямо това къде си сега, и стои, докато стигнеш до нея
+        const l = B.open.reduce((a, q) => (Math.abs(q - me.l) < Math.abs(a - me.l) ? q : a)) - me.l;
+        hud.aim(Math.abs(l) < 0.9 ? 0 : l > 0 ? -90 : 90, B.d > 25);
+      }
     } else if (this.traffic) {
       this.traffic.step(dt, me, true); // след удара другите карат нататък
       this.police?.step(dt, me, this.traffic, true);
@@ -384,8 +390,8 @@ export class Play {
       hud.star();
       snd.beep(660, 0.12, 0.12);
     } else if (e.k === 'block') {
-      const l = e.l - m.l;
-      hud.sign(tr('Блокада напред'), Math.abs(l) < 1.6 ? 0 : l > 0 ? -90 : 90, 3);
+      hud.sign(tr('Блокада напред'), 0, 3);
+      hud.way = true;
       snd.beep(880, 0.18, 0.14, 'square');
     } else if (e.k === 'pass') gain(e.pts, tr('Мина блокадата'));
     else if (e.k === 'lost') gain(e.pts, tr('Избяга им'));
@@ -395,7 +401,12 @@ export class Play {
       if (d < 25) this.cam.shake = Math.max(this.cam.shake, 0.35);
       const p = this.at(e.d, e.l);
       for (let i = 0; i < 22; i++) this.dust.add(p.x + (rnd() - 0.5) * 2, p.y + 0.5, p.z + (rnd() - 0.5) * 2, m.vx * 0.6 + (rnd() - 0.5) * 8, 1 + rnd() * 4, m.vz * 0.6 + (rnd() - 0.5) * 8, i % 3 ? 0 : 1, 0, 1.2);
-      gain(e.pts, tr('Полицай се блъсна'));
+      T.prize = (T.prize || 0) + e.coins;
+      T.score += e.pts;
+      T.close += e.pts;
+      m.boost = Math.min(1, m.boost + 0.3);
+      hud.bonus(e.coins, tr('Полицай се блъсна'), true);
+      snd.coins();
     } else if (e.k === 'bump') {
       this.spark(m.x + Math.cos(m.rh) * e.sg * 0.95, m.y + 0.5, m.z - Math.sin(m.rh) * e.sg * 0.95, m, 9);
       this.cam.shake = Math.max(this.cam.shake, 0.3 + e.p * 0.5);

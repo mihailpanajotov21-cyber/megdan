@@ -357,10 +357,10 @@ export class Racer {
         A = ROAD.grip * mu * (home ? 1.25 : 1),
         far = st.wall - 1.15, // до мантинелата се изправя навреме, без да я удря
         near = q => (q > 0 ? Math.min(Math.sqrt(A * q), q * 5) : q * 5), // колко бързо може още да отива натам
-        slow = st.cfg.cop ? clamp((11 - V) / 5, 0, 1) : 0, // при полицията бавно се завива докрай, за да се заобиколи блокада
-        most = ROAD.most[0] + ROAD.most[1] * clamp((7 - V) / 5, 0, 1) + 0.75 * slow,
+        slow = st.cfg.cop ? clamp((11 - V) / 5, 0, 1) * (this.tight ?? 0) : 0, // при полицията бавно се завива докрай, за да се заобиколи блокада
+        most = ROAD.most[0] + ROAD.most[1] * clamp((7 - V) / 5, 0, 1) + (this.sp < 0 ? 0.12 : 0.5) * slow, // на заден само леко се извърта, за да не застане напреки
         want = clamp(raw * Math.min(ROAD.aside, V * Math.sin(most)), -near(far + this.l), near(far - this.l)),
-        e = (V > 0.3 ? Math.asin(clamp(want / this.sp, -0.6 - 0.28 * slow, 0.6 + 0.28 * slow)) : off) - off, // на заден ход носът сочи обратно
+        e = (V > 0.3 ? Math.asin(clamp(want / this.sp, -0.6 - 0.18 * slow, 0.6 + 0.18 * slow)) : off) - off, // на заден ход носът сочи обратно
         lim = Math.min(V / (ROAD.tight - 3 * slow), A / Math.max(V, 1)),
         j = lim / (home ? 0.11 : ROAD.hand),
         w = Math.sign(e) * Math.min(lim, Math.abs(e) * 6, Math.sqrt(1.3 * j * Math.abs(e)));

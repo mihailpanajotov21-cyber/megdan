@@ -316,7 +316,19 @@ export class Hud {
     this.until = this.play ? this.play.t + d : 0;
   }
   // пътният знак: при блокада стрелката сочи дупката (0 направо, -90 наляво, 90 надясно), при шипове (null) са три остриета
+  aim(turn, on) {
+    if (!this.way || this.e.msg.className !== 'sign') return;
+    if (!on) {
+      this.way = false;
+      this.until = this.play.t;
+      return;
+    }
+    this.until = this.play.t + 0.3;
+    const g = this.e.msg.querySelector('svg');
+    if (g) g.style.transform = `rotate(${turn}deg)`;
+  }
   sign(t, turn, d) {
+    this.way = false;
     this.say(t, d);
     this.e.msg.className = 'sign';
     const s = document.createElement('span');
@@ -368,12 +380,14 @@ export class Hud {
     this.e.near.replaceChildren(n);
   }
   // Полицията: точки за блъснат полицай или мината блокада
-  bonus(pts, text) {
+  // coin: числото е в монети, а не в точки
+  bonus(pts, text, coin) {
     const n = document.createElement('div');
     n.className = 'gate';
     n.innerHTML = '<b></b><span></span>';
     n.firstChild.textContent = '+' + money(pts);
     n.lastChild.textContent = text;
+    if (coin) n.firstChild.insertAdjacentHTML('afterend', '<i class="coin"></i>');
     this.e.near.replaceChildren(n);
     this.got();
   }

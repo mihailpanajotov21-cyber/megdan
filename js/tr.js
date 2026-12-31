@@ -814,7 +814,7 @@ export const TR = {
   'От 3 звезди нататък. Мини през дупката: 500 точки. Закачиш ли само края, пак минаваш.': '3 yıldızdan itibaren. Boşluktan geç: 500 puan. Sadece kenara değersen yine geçersin.',
   'Шипове': 'Çiviler',
   'От 4 звезди нататък полицай отпред ги хвърля на пътя. Минеш ли през тях, 5 секунди караш бавно.': '4 yıldızdan itibaren öndeki polis bunları yola atar. Üzerinden geçersen 5 saniye yavaş gidersin.',
-  'Удари някого силно три пъти или го вкарай в шиповете: 1000 точки. От другите коли само се бавят.': 'Birine üç kez sert vur ya da onu çivilere çek: 1000 puan. Diğer arabalar onları sadece yavaşlatır.',
+  'Блъсни този пред теб или го остави да се удари в кола: 50 монети. След три силни удара излиза от пътя.': 'Öndekine çarp ya da bir arabaya çarpmasını sağla: 50 jeton. Üç sert darbeden sonra saf dışı kalır.',
   'Полицията те гони!': 'Polis peşinde!',
   'Блокада напред': 'İleride barikat',
   'Мина блокадата': 'Barikatı geçtin',

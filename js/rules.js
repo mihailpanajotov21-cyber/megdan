@@ -38,7 +38,7 @@ const PIC = {
   block: () => road(`${cop(18, 30, 'rotate(80)')}${cop(50, 34, 'rotate(100)')}${auto(80, 70, ME)}<path d="M80 48V22M73 30l7-9 7 9" fill="none" stroke="#74f297" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`, [34, 66]),
   spikes: () =>
     road(`${cop(40, 18)}<rect x="17" y="46" width="46" height="6" fill="#ffb21e"/><path d="${Array.from({ length: 8 }, (_, i) => `M${18 + i * 5.7} 48l2.800-9 2.800 9z`).join('')}" fill="#fff" stroke="#1a0a10" stroke-width=".8"/>${auto(40, 78, ME)}<path d="M54 74Q76 68 78 40" fill="none" stroke="#74f297" stroke-width="4" stroke-linecap="round"/><path d="M71 44l7-9 7 9.500z" fill="#74f297"/>`, []),
-  smash: () => road(`${cop(40, 66, 'rotate(-14)')}${auto(52, 32, A)}<path d="M46 42l4 8 9-3-4 8 8 5-9 1 1 9-7-5-7 6-1-9-9-1 7-5-5-7 9 2z" fill="#ff5a2a" stroke="#ffd34f" stroke-width="2.500" stroke-linejoin="round"/>${say(74, 84, '+1000', '#74f297', 15)}`),
+  smash: () => road(`${cop(44, 29, 'rotate(9)')}${auto(40, 71, ME)}<path d="M36 40l4 8 9-3-4 8 8 5-9 1 1 9-7-5-7 6-1-9-9-1 7-5-5-7 9 2z" fill="#ff5a2a" stroke="#ffd34f" stroke-width="2.500" stroke-linejoin="round"/>${say(74, 54, '+50', '#74f297', 16)}<circle cx="74" cy="67" r="7" fill="#ffc93c" stroke="#b97a10" stroke-width="2.500"/>`),
   coin: () => {
     const c = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#b97a10"/><circle cx="${x}" cy="${y - 1.5}" r="${r}" fill="#ffc93c"/><circle cx="${x}" cy="${y - 1.5}" r="${r * 0.62}" fill="none" stroke="#b97a10" stroke-width="2.500"/>`;
     return `<rect width="96" height="96" rx="9" fill="#26121a"/>${c(34, 60, 19)}${c(63, 66, 15)}${c(56, 32, 17)}`;
@@ -58,7 +58,7 @@ const COPS = [
   ['bust', () => t('Арест'), () => t('Ударът само те бави. Хващат те чак когато полицията спре пред теб и не можеш да продължиш.') + ' ' + t('Дай назад и ги заобиколи!')],
   ['block', () => t('Блокади'), () => t('От 3 звезди нататък. Мини през дупката: 500 точки. Закачиш ли само края, пак минаваш.')],
   ['spikes', () => t('Шипове'), () => t('От 4 звезди нататък полицай отпред ги хвърля на пътя. Минеш ли през тях, 5 секунди караш бавно.')],
-  ['smash', () => t('Блъснати полицаи'), () => t('Удари някого силно три пъти или го вкарай в шиповете: 1000 точки. От другите коли само се бавят.')],
+  ['smash', () => t('Блъснати полицаи'), () => t('Блъсни този пред теб или го остави да се удари в кола: 50 монети. След три силни удара излиза от пътя.')],
   ['coin', () => t('Монети'), () => t('По 2 за всяка подмината кола и по 1 за всяка секунда над 200 км/ч.')],
 ];
 
