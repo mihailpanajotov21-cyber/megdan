@@ -1,11 +1,11 @@
 // Пази играта в телефона, за да тръгва и без интернет. VERSION и FILES се попълват при подготовка на страницата.
 // FILES: файл и отпечатък. При нова версия се теглят само променените файлове, останалите се взимат от старата.
-const VERSION = 'megdan-c9571de11f';
+const VERSION = 'megdan-cb97c57254';
 const FILES = {
-  "./": "2204d5b223c1659edfe3edac1dcdea0806545475",
+  "./": "6ff12cb6e9b69dc1f54bb36e5c230e049934856a",
   "admin.json": "",
   "fonts.css": "f11b899cdb45e5c2dd7b8c5f35ba8ccd91612892",
-  "index.html": "2204d5b223c1659edfe3edac1dcdea0806545475",
+  "index.html": "6ff12cb6e9b69dc1f54bb36e5c230e049934856a",
   "privacy.html": "a155c43a4c170a93cb9109da5c85299d3a9529dc",
   "logo.svg": "0ad87e03f75c21cb8836d2338f224750b0fe3c83",
   "manifest.webmanifest": "371001d06e1eccab5fe1d39f2413d1fb00487f67",
@@ -146,7 +146,7 @@ const FILES = {
   "js/lite.js": "a8c963970d53c6593bd79963a74ed4e16b382596",
   "js/looks.js": "a468a9144dc6ce45a9045222e3f3cab3d4372b9b",
   "js/main.js": "383d2732320eac74313bf434af140a34ac18b6a9",
-  "js/mastery.js": "8799d01c91fd6a9c19a17801b84ea90832de776f",
+  "js/mastery.js": "ddbd9bcbae820619f67c5cae8974c8ab604a98f5",
   "js/levels.js": "1b12d056ba8f91fccd04fd0e3731b27402f372d8",
   "icons/ms/brasnach-acc.webp": "11d82e4e5b5e93511a997d3c945039375afb8600",
   "icons/ms/brasnach-fin.webp": "2fbd25ecd2c2ea0fa1df366c68ae96d3c337a2f1",

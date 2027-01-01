@@ -177,7 +177,7 @@ export function msArt(n, c, ready) {
 // Значката до името: щит в цвета на колата
 export const plate = (id, n = '') => {
   const m = MS[id];
-  return `<svg viewBox="0 0 120 132"><defs><linearGradient id="ms${id}" x2="0" y2="1"><stop stop-color="${m.a}"/><stop offset="1" stop-color="${m.b}"/></linearGradient></defs><path d="M60 3L112 28V84C112 106 88 121 60 129 32 121 8 106 8 84V28Z" fill="#ffd98a"/><path d="M60 11L105 33V83C105 101 84 114 60 121 36 114 15 101 15 83V33Z" fill="url(#ms${id})"/><g transform="translate(${n ? 34 : 29} ${n ? 22 : 33}) scale(${n ? 0.52 : 0.62})">${EMB[id]('#fff')}</g>${n ? `<text x="60" y="110" text-anchor="middle" font-family="SofiaX" font-weight="900" font-size="34" fill="#fff">${n}</text>` : ''}</svg>`;
+  return `<svg viewBox="0 0 120 132"><defs><linearGradient id="ms${id}" x2="0" y2="1"><stop stop-color="${m.a}"/><stop offset="1" stop-color="${m.b}"/></linearGradient></defs><path d="M60 3L112 28V84C112 106 88 121 60 129 32 121 8 106 8 84V28Z" fill="#ffd98a"/><path d="M60 11L105 33V83C105 101 84 114 60 121 36 114 15 101 15 83V33Z" fill="url(#ms${id})"/><g transform="translate(${n ? 34 : 29} ${n ? 22 : 33}) scale(${n ? 0.52 : 0.62})">${EMB[id]('#fff')}</g>${n ? `<text x="60" y="110" text-anchor="middle" font-family="SofiaX, sans-serif" font-weight="900" font-size="34" fill="#fff">${n}</text>` : ''}</svg>`;
 };
 
 // Аксесоарите. K: колата от makeCar; връща групата, а g.userData.tick(t) я движи
