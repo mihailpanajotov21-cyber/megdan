@@ -91,31 +91,33 @@ export function stage(box, id, q, { snd, calm }) {
     x = el('div', 'tx'),
     h = el('b'),
     bar = el('i', 'msway'),
-    sub = el('span'),
+    got = el('span', 'got'), // колко донесе победата
+    need = el('strong'), // колко остава до следващото ниво
     n = ++runs,
     part = (p, l) => (l === TOP ? 1 : (p - sumOf(l)) / (l + 1)),
     at = v => bar.style.setProperty('--v', v),
     say = (l, p) => {
-      const g = GIFTS.find(([k]) => k > l);
-      sub.textContent = l === TOP ? t('Най-високото ниво') : add ? t('На ниво {0}: {1}', g[0], nameOf(id, g[1])) : t('Точки носят победите в състезание и в Ranked');
+      const k = sumOf(l + 1) - p;
+      need.textContent = l === TOP ? t('Най-високото ниво') : k === 1 ? t('До ниво {0}: още 1 точка', l + 1) : t('До ниво {0}: още {1} точки', l + 1, k);
       h.textContent = l > a ? t('Mastery: ниво {0}!', l) : t('Mastery: ниво {0}', l);
     },
     later = (ms, f) => setTimeout(() => n === runs && w.isConnected && document.body.dataset.mode === 'result' && f(), ms);
   w.id = 'msup';
   bar.append(el('i'));
-  x.append(h, bar, sub);
+  got.textContent = !add ? t('Точки носят победите в състезание и в Ranked') : add === 1 ? t('Получи 1 точка за победата') : t('Получи {0} точки за победата', add);
+  x.append(h, bar, need, got);
   face.append(shield(id, calm ? l : a, 6.2));
   w.append(face, x);
-  if (add) w.append(el('em', '', '+' + add));
   box.querySelector('#msup')?.remove();
   box.prepend(w);
-  say(calm ? l : a, was);
+  say(calm ? l : a, calm ? now : was);
   if (calm) return at(part(now, l));
   at(0);
   later(450, () => at(part(was, a)));
   if (!add) return;
   later(1150, () => {
     w.classList.add('in');
+    if (!up) say(l, now);
     at(up ? 1 : part(now, l));
     snd.tick();
   });
