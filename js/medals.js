@@ -7,6 +7,7 @@ import { BIG, bigDone, bigNext, short, dayNo, nextDay } from './goals.js';
 import { clock } from './hud.js';
 import { carOf } from './cars.js';
 import { MILE, miles, pace } from './units.js';
+import * as Ms from './levels.js';
 import { weekNo, weekEnd } from '../server/week.js';
 
 // Изгледите в Traffic: всеки има свой медал за изминатия път
@@ -495,6 +496,7 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
     const m = Q.shift();
     if (!m) return end();
     if (m.day) return card(m);
+    if (m.ms) return prize(m);
     const c = el('canvas'),
       wrap = el('div', 'fall' + (/^(road|dist|speed)$/.test(m.kind) ? ' hang' : '')),
       tx = el('div', 'say'),
@@ -575,6 +577,35 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
     $('md-in').replaceChildren(L, R);
     snd.coins();
     step = null;
+  }
+  // Награда от Mastery: голямата ѝ картинка, как се казва и от коя кола е
+  function prize(m) {
+    const wrap = el('div', 'fall msbig ' + m.ms),
+      tx = el('div', 'say'),
+      paper = calm ? null : confetti(),
+      t0 = performance.now();
+    wrap.append(Ms.pic(m.id, m.ms, m.l));
+    tx.append(el('h2', '', Ms.nameOf(m.id, m.ms)), el('p', '', t('{0}, ниво {1} в Mastery.', t(carOf(m.id).name), m.l) + ' ' + (m.ms === 'tag' ? t('Онлайн стои до името ти.') : t('Слага се от гаража, в „Mastery“.'))));
+    box.className = '';
+    $('md-in').replaceChildren(wrap, tx, el('p', 'tap', t('Докосни, за да продължиш')));
+    let boom = false;
+    const loop = now => {
+      if (now - t0 > (calm ? 0 : 430) && !boom) {
+        boom = true;
+        snd.medal();
+        buzz(60);
+        paper?.go();
+        box.classList.add('hit');
+      }
+      if (paper?.step(now) || !boom) raf = requestAnimationFrame(loop);
+    };
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+    step = () => {
+      if (performance.now() - t0 < 900) return;
+      snd.tick();
+      next();
+    };
   }
   // Конфети: правоъгълничета, които изригват от медала и падат
   function confetti() {

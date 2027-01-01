@@ -96,7 +96,7 @@ export function unpack(text) {
       car = carOf(q.c);
     if (!st || !car || !(time > 10 && time < 300) || u.length % 3 || u.length < 3 * 8 || u.length / 3 < time * HZ) return null;
     const up = [0, 1, 2, 3].map(i => clamp(Math.round(+q.p?.[i]) || 0, 0, 3));
-    return { st: st.id, time, car: car.id, name: tidyName(q.n), tune: tidyTune(q.u), up: { e: up[0], t: up[1], b: up[2], h: up[3] }, o: Number.isFinite(q.o) ? q.o : 0, u };
+    return { st: st.id, time, car: car.id, name: tidyName(q.n), tune: tidyTune(q.u, car.id), up: { e: up[0], t: up[1], b: up[2], h: up[3] }, o: Number.isFinite(q.o) ? q.o : 0, u };
   } catch {
     return null;
   }

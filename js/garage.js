@@ -2,6 +2,8 @@
 import { pace, miles } from './units.js';
 import * as THREE from 'three';
 import { makeWorld } from './world.js';
+import { msOf } from './mastery.js';
+import * as M from './levels.js';
 import { CARS, carOf, rimOf, kmh, makeCar, dropGeo, FINS, RKFIN, RKRIM, STFIN, STRIM, STRIPES, STICKERS, RIDESTK, drawSticker } from './cars.js';
 import { shade } from './fx.js';
 import { clamp, stopFrom } from './race.js';
@@ -128,6 +130,7 @@ export class Plaza {
     c.lookAt(0, 0.56, 0);
     c.setViewOffset(W, H, -where, H * 0.03, W, H);
     c.updateProjectionMatrix();
+    this.car?.live();
     if (this.car) {
       const e = 1 - this.pop * this.pop * 0.06;
       this.car.root.scale.setScalar(e);
@@ -198,6 +201,7 @@ const TABS = [
   ['str', 'Ленти'],
   ['num', 'Номер'],
   ['stk', 'Стикери'],
+  ['ms', 'Mastery'],
 ];
 const PAINTS = [
   '#e30613',
@@ -301,6 +305,7 @@ export class GarageUI {
       b.onclick = () => {
         this.tab = id;
         this.part = null;
+        this.peek();
         snd.tick();
         this.draw();
       };
@@ -323,6 +328,7 @@ export class GarageUI {
     this.draw();
   }
   reset() {
+    this.try = null;
     this.d = { ...tuneOf(this.id) };
     this.P.show(this.id, this.d);
   }
@@ -337,7 +343,7 @@ export class GarageUI {
       id = this.id,
       L = [],
       add = (n, p, k) => L.push({ n, p, k });
-    const rk = [...RKFIN, STFIN].some(f => f.id === d.fin); // боите от Ranked и от поредицата не се плащат
+    const rk = !!msOf(d.fin) || [...RKFIN, STFIN].some(f => f.id === d.fin); // боите от Ranked и от поредицата не се плащат
     if (d.paint && d.paint !== b.paint && d.paint !== carOf(id).c && !rk) add(t('Боя'), PRICE.paint); // фабричният цвят е безплатен
     if (d.paint && d.fin && !rk && d.fin !== 'gloss' && d.fin !== b.fin && !owns(id, 'fin' + d.fin)) {
       const f = FINS.find(f => f.id === d.fin);
@@ -412,8 +418,14 @@ export class GarageUI {
     this.draw();
   }
 
+  // заключена награда от Mastery: показва се на колата, без да се слага
+  peek(k = null) {
+    if (k === (this.try || null)) return;
+    this.try = k;
+    this.P.show(this.id, k ? { ...this.d, ...M.look(this.id, k) } : this.d);
+  }
   set(k, v) {
-    this.part = null;
+    this.part = this.try = null;
     this.d[k] = v;
     this.P.show(this.id, this.d);
     this.snd.tick();
@@ -690,7 +702,7 @@ export class GarageUI {
           })),
           d.paint ? d.fin || 'gloss' : null,
           v => {
-            if (!d.paint || /^(rk|st)/.test(d.fin)) d.paint = c.c;
+            if (!d.paint || /^(rk|st|ms-)/.test(d.fin)) d.paint = c.c;
             this.set('fin', v);
           },
           'four',
@@ -701,7 +713,7 @@ export class GarageUI {
           PAINTS,
           d.paint,
           v => {
-            if (!v || /^(rk|st)/.test(d.fin)) delete d.fin;
+            if (!v || /^(rk|st|ms-)/.test(d.fin)) delete d.fin;
             this.set('paint', v);
           },
           c.hue ? undefined : c.c,
@@ -710,7 +722,7 @@ export class GarageUI {
       L.push(
         el('p', 'lbl', t('Или свой цвят')),
         this.mixer(d.paint || c.c, v => {
-          if (/^(rk|st)/.test(d.fin)) delete d.fin;
+          if (/^(rk|st|ms-)/.test(d.fin)) delete d.fin;
           d.paint = v;
           this.P.show(id, d);
           this.foot();
@@ -892,7 +904,8 @@ export class GarageUI {
           this.swatches(PAINTS, d.stkC, v => this.set('stkC', v), '#fbf5f1'),
           ...this.mix('stkC', '#fbf5f1'),
         );
-    } else for (const k in PART) L.push(this.partRow(k, u));
+    } else if (this.tab === 'ms') L.push(...this.mastery());
+    else for (const k in PART) L.push(this.partRow(k, u));
     if (this.tab === 'parts') L.push(el('p', 'lbl', t('Онлайн частите важат, само когато избереш „Истински“.')));
     P.replaceChildren(...L);
     if (same) P.scrollTop = keep;
@@ -902,6 +915,46 @@ export class GarageUI {
     } // отваря се на твоята кола
     else P.scrollTop = 0;
     this.foot();
+  }
+
+  // Mastery: нивото на тази кола и четирите ѝ награди
+  mastery() {
+    const id = this.id,
+      d = this.d,
+      p = M.ptsOf(id),
+      l = M.levelOf(p),
+      top = el('div', 'mstop'),
+      x = el('div'),
+      g = el('div', 'msgrid');
+    x.append(
+      el('b', '', t('Ниво {0} от {1}', l, M.TOP)),
+      M.way(p),
+      el('span', '', l === M.TOP ? t('Най-високото ниво') : t('Точки до ниво {0}: {1} от {2}', l + 1, p - M.sumOf(l), l + 1)),
+    );
+    top.append(M.shield(id, l, 4.2), x);
+    for (const [n, k] of M.GIFTS) {
+      const b = el('button'),
+        has = M.has(id, k),
+        on = k === 'tag' ? has : M.wears(id, k, d);
+      b.append(M.pic(id, k, Math.max(l, n)), el('b', '', M.nameOf(id, k)), el('small', '', k === 'tag' && has ? t('имаш') : on ? t('сложено') : has ? t('имаш') : t('на ниво {0}', n)));
+      b.className = has ? '' : 'lk';
+      b.setAttribute('aria-pressed', on || this.try === k);
+      b.onclick = () => {
+        if (k === 'tag') return this.snd.tick();
+        if (!has) {
+          this.peek(this.try === k ? null : k);
+          this.snd.tick();
+          return this.draw();
+        }
+        // второ докосване я маха
+        const q = M.look(id, k);
+        if (on) for (const i in q) delete d[i];
+        else Object.assign(d, q);
+        this.set('acc', d.acc);
+      };
+      g.append(b);
+    }
+    return [top, g, el('p', 'lbl', t('Победа в състезание носи 1 точка, а в Ranked 2. Докосни награда, за да я видиш на колата.'))];
   }
 
   // Един ред с подобрение: степен, цена и какво дава
@@ -998,7 +1051,7 @@ export class GarageUI {
     } else if (this.changed()) {
       const L = this.bill();
       price = L.reduce((s, x) => s + x.p, 0);
-      sum(price, L.map(x => x.n).join(', ') || t('Без доплащане'));
+      sum(price, this.try ? t('Така ще изглежда. Отключва се на ниво {0}.', M.GIFTS.find(q => q[1] === this.try)[0]) : L.map(x => x.n).join(', ') || t('Без доплащане'));
       if (!price) lab(t('Запази'));
     } else {
       N.hidden = Y.hidden = true;
@@ -1008,7 +1061,11 @@ export class GarageUI {
           ? t('Избери кола и я виж отблизо.')
           : this.tab === 'parts'
             ? t('Избери част.')
-            : t('Пробвай на воля. Плащаш чак при „Купи“.'),
+            : this.tab === 'ms'
+              ? this.try
+                ? t('Така ще изглежда. Отключва се на ниво {0}.', M.GIFTS.find(q => q[1] === this.try)[0])
+                : t('Наградите са само за тази кола.')
+              : t('Пробвай на воля. Плащаш чак при „Купи“.'),
       );
       return;
     }

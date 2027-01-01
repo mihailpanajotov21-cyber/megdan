@@ -1,6 +1,6 @@
 // Колите: данни, разопаковане на мрежите, боя, джанти, ленти, номер и стикери
 import * as THREE from 'three';
-import { msOf, msArt } from './mastery.js';
+import { msOf, msArt, accessory } from './mastery.js';
 import { makeCabin, cutOf } from './cabin.js';
 import { driver } from './pencho.js';
 
@@ -1137,7 +1137,8 @@ export function carMaterial(car, o = {}, same) {
 
 // Слага избрания вид върху вече направена кола
 export function applyTune(mat, car, t) {
-  const ms = (t?.paint && msOf(t.fin)) || null;
+  const own = (t?.paint && msOf(t.fin)) || null,
+    ms = own?.car === car.id ? own : null; // боята от Mastery стои само на своята кола
   if ((mat.userData.ms || null) !== ms) {
     mat.userData.ms = ms; // само тази боя влиза в шейдъра, за да не го бавят останалите
     mat.needsUpdate = true;
@@ -1145,8 +1146,8 @@ export function applyTune(mat, car, t) {
   const U = mat.userData.U,
     set = (u, h) => u.value.set(h);
   if (t?.paint) {
-    const rk = [...RKFIN, STFIN, ...(msOf(t.fin) ? [msOf(t.fin)] : [])].find(q => q.id === t.fin && t.paint),
-      f = rk || FINS.find(q => q.id === (t.fin || 'gloss')),
+    const rk = [...RKFIN, STFIN, ...(ms ? [ms] : [])].find(q => q.id === t.fin && t.paint),
+      f = rk || FINS.find(q => q.id === t.fin) || FINS.find(q => q.id === 'gloss'),
       c = new THREE.Color(t.paint),
       hsl = {};
     set(U.p1, t.paint);
@@ -1506,6 +1507,11 @@ function glassMat() {
 }
 
 // o: { tune, suit, helmet, driver, lod: лек модел, cabin: може да се гледа и отвътре, light: лек шофьор }
+const free = g =>
+  g.traverse(m => {
+    m.geometry?.dispose();
+    m.material?.dispose();
+  });
 export function makeCar(H, id, o = {}) {
   const car = carOf(id),
     D = H.by[id].dim,
@@ -1593,16 +1599,31 @@ export function makeCar(H, id, o = {}) {
       shell.visible = !on;
       in2.visible = cab.root.visible = on;
       if (drv) drv.visible = !on;
+      if (out.acc) out.acc.visible = !on;
     };
     out.freeCabin = () => {
       inn.dispose();
       cab.dispose();
     };
   }
+  // аксесоарът от Mastery: чуждите в лек режим го нямат
+  const wear = on => {
+    if (on === !!out.acc) return;
+    if (on) {
+      body.add((out.acc = accessory(out, id)));
+      out.acc.visible = !out.isIn;
+    } else {
+      body.remove(out.acc);
+      free(out.acc);
+      out.acc = null;
+    }
+  };
+  out.live = () => out.acc?.userData.tick?.(CLOCK.value); // върти се, диша, маха с крила
   out.tune = t => {
     applyTune(mat, car, t);
     out.cabin?.paint(t?.paint || car.c);
     setRims(t?.rim && H.by[t.rim] ? t.rim : rimOf(id));
+    wear(!!t?.acc && !(o.light && !o.cabin));
   };
   out.tune(o.tune);
   out.setSteer = a => {
@@ -1625,11 +1646,13 @@ export function makeCar(H, id, o = {}) {
     mat.userData.U.fade.value = f;
     for (const x of trim) x.visible = f > 0.8;
     if (old) old.g.visible = f > 0.8;
+    if (out.acc) out.acc.visible = f > 0.8 && !out.isIn;
   }; // 1 плътна, 0 невидима
   out.brake(0);
   out.lamps(0);
   out.dispose = () => {
     out.freeCabin?.();
+    if (out.acc) free(out.acc);
     mat.userData.U.dec.value?.dispose();
     mat.dispose();
     red.dispose();

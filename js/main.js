@@ -53,6 +53,7 @@ import { rankScreen } from './rise.js';
 import { keyTip, keyTable, legend } from './keys.js';
 import { rulesScreen } from './rules.js';
 import { extras } from './book.js';
+import * as Ms from './levels.js';
 import { medalScreen, won, visit, count, weekMedal } from './medals.js';
 import { note, sync, board } from './times.js';
 import { RANKS } from '../server/rank.js';
@@ -2516,6 +2517,8 @@ function result() {
     r.rows.forEach((q, i) => {
       const n = el('li', q.me ? 'me' : ''),
         m = el('span', '', q.name + ' ');
+      if (q.ms && !q.me) m.prepend(Ms.shield(q.id, q.ms, 1.25));
+      else if (q.me && Ms.tagOf(play.o.car)) m.prepend(Ms.shield(play.o.car, Ms.tagOf(play.o.car), 1.25));
       if (q.rk >= 0) m.prepend(badge(q.rk, 1.35, RANKS[q.rk].id));
       m.append(el('small', '', t(q.car)));
       n.append(
@@ -2575,6 +2578,7 @@ function result() {
       r.rows.forEach((q, i) => {
         const n = el('li', q.me ? 'me' : ''),
           m = el('span', '', q.name + ' ');
+        if (q.me && Ms.tagOf(play.o.car)) m.prepend(Ms.shield(play.o.car, Ms.tagOf(play.o.car), 1.25));
         m.append(el('small', '', t(q.car)));
         n.append(el('span', '', i + 1), m, el('span', '', i && q.t > r.rows[0].t ? '+' + dec((q.t - r.rows[0].t).toFixed(1)) : clock(q.t, 1)));
         l.append(n);
@@ -2600,6 +2604,9 @@ function result() {
     box.querySelector('h2').textContent = t(win ? 'Победа' : 'Загуба');
   }
   if (duo) box.append(...[friends.rk.verdict()].filter(Boolean));
+  const ms = Ms.mastered(play, r, play.o.rank && friends.rk.last), // победата вдига нивото на колата
+    gifts = Ms.fresh(ms);
+  if (ms) box.append(Ms.row(ms));
   const alone = !r.traffic && !r.net && !r.slide && !r.learn && !r.trial && r.rows.length === 1,
     coins = r.coins + from;
   save.coins += coins - (had || 0) - (r.won || 0);
@@ -2674,11 +2681,12 @@ function result() {
       ? won({ id, look: play.S.look, dist: r.traffic ? r.dist : 0, score: r.traffic ? r.score : 0, old: old.score, top: Math.round(play.me.r.maxV * 3.6) })
       : [];
   if (M.length) store();
+  M.push(...gifts);
   if (had === undefined) {
     if (!up) snd.coins();
     go('result');
     if (!up && M.length) setTimeout(() => medalUi.show(M), 450);
-  }
+  } else if (!up && gifts.length) medalUi.show(gifts); // присъдата в Ranked идва след резултата
   if (up)
     rankUi.up(...up, () => {
       R.toneMappingExposure = play.S.L.exp;

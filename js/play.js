@@ -98,6 +98,7 @@ export class Play {
           suit: SUITS[i],
           lod: !q.me && o.grid.length > 3,
         });
+        k.ms = q.ms || 0; // значката му от Mastery
         k.rk = q.rk ?? -1; // рангът му в Ranked
         k.seat = q.id; // мястото на човека в стаята
         k.bot = q.bot; // поредният номер на компютърния съперник
@@ -106,7 +107,7 @@ export class Play {
         if (q.me) this.me = k;
         else k.ghost = new Ghost(k.r);
         if (k.seat !== undefined && !q.me) {
-          k.tag = q.days >= 365 ? goldTag(q.name, q.days) : tag(q.name, q.rk); // година поред: златна табелка
+          k.tag = q.days >= 365 ? goldTag(q.name, q.days) : tag(q.name, q.rk, q.ms && [q.car, q.ms]); // година поред: златна табелка
           S.scene.add(k.tag);
         }
       });
@@ -861,6 +862,7 @@ export class Play {
       c.body.position.y = m.off ? (rnd() - 0.5) * 0.025 * Math.min(1, v / 20) : 0;
       c.setSteer(m.wheels != null ? clamp(m.wheels * 1.3, -0.62, 0.62) : clamp((m.steer * 0.4) / (1 + v * 0.012) - clamp(m.b, -0.6, 0.6) * 0.95, -0.62, 0.62));
       c.spin(m.vf * dt);
+      c.live?.();
       if (c.old?.g.visible) c.old.move(dt, { steer: m.steer, ax: m.ax, ay: m.ay, v });
       c.brake(m.brk > 0.2 ? 1 : 0);
       if (c.sunB) {
@@ -1227,7 +1229,7 @@ export class Play {
       const end = k => (k.r.quit ? 0 : k.r.done),
         sort = k => end(k) || (k.r.out ? 3e6 : k.me && this.gone ? 9e5 : 2e6 - k.r.S);
       const rows = this.cars
-          .map(k => ({ k, name: k.name, rk: k.rk, car: k.r.c.name, me: k.me, t: end(k), done: !!end(k), out: !!k.r.out }))
+          .map(k => ({ k, name: k.name, rk: k.rk, ms: k.ms, id: k.r.c.id, car: k.r.c.name, me: k.me, t: end(k), done: !!end(k), out: !!k.r.out }))
           .sort((a, b) => sort(a.k) - sort(b.k)),
         place = rows.findIndex(r => r.me) + 1;
       return {

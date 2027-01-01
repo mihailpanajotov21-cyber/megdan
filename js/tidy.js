@@ -1,5 +1,6 @@
 // Преглежда запазеното и това, което праща другият телефон: повредено или непознато (от по-нова версия) става нормално, вместо да спре играта
 import { CARS, carOf, FINS, RKFIN, RKRIM, STFIN, STRIM, STRIPES, STICKERS, RIDESTK } from './cars.js';
+import { MS, msOf, stkOf } from './mastery.js';
 import { STAGES } from './track.js';
 import { VIEWS } from './views.js';
 import { CUPS, BIG, dayNo } from './goals.js';
@@ -55,14 +56,15 @@ const VIVID = {
   '#5a3a26': '#7a3a10',
   '#9c1230': '#b4002c',
 };
-// Видът на една кола
-export function tidyTune(t) {
+// Видът на една кола; id: коя е тя, защото наградите от Mastery стоят само на нейната
+export function tidyTune(t, id) {
   if (!obj(t)) return {};
   const o = {};
   if (hex(t.paint)) {
     o.paint = VIVID[t.paint] || t.paint;
     const rk = [...RKFIN, STFIN].find(f => f.id === t.fin);
     if (rk) Object.assign(o, { paint: rk.c, fin: rk.id });
+    else if (id && msOf(t.fin)?.car === id) Object.assign(o, { paint: MS[id].c, fin: t.fin });
     else if (FINS.some(f => f.id === t.fin)) o.fin = t.fin;
   }
   if (carOf(t.rim) || RKRIM.some(q => q.id === t.rim)) o.rim = t.rim;
@@ -70,6 +72,8 @@ export function tidyTune(t) {
   for (const k of ['rimC', 'cal', 'strC', 'numC', 'stkC', 'secC']) if (hex(t[k])) o[k] = (k === 'strC' && VIVID[t[k]]) || t[k];
   if (STRIPES.some(s => s.id === t.str)) o.str = t.str;
   if ([...STICKERS, ...RIDESTK].some(s => s.id === t.stk)) o.stk = t.stk;
+  if (MS[id] && t.stk === stkOf(id)) o.stk = t.stk;
+  if (MS[id] && t.acc) o.acc = 1;
   if (t.smk !== undefined) o.smk = int(t.smk, 0, 8, undefined); // цвят на пушека: осем цвята и дъга
   if (o.smk === undefined) delete o.smk;
   if (t.num !== undefined) o.num = int(t.num, -1, 99, -1);
@@ -142,6 +146,7 @@ export function tidy() {
     const q = bk[c.id];
     if (obj(q)) save.book[c.id] = { m: int(q.m, 0, 1e11, 0), w: int(q.w, 0, 1e6, 0), t: int(q.t, 0, 1e9, 0), d: int(q.d, 0, 1e9, 0), s: [0, 1, 2, 3].map(i => int(q.s?.[i], 0, dayNo() + 1, 0)) };
   }
+  save.ms = Object.fromEntries(Object.entries(obj(save.ms) ? save.ms : {}).filter(([k]) => MS[k]).map(([k, v]) => [k, int(v, 0, 55, 0)]));
   save.tt = Object.fromEntries(Object.entries(obj(save.tt) ? save.tt : {}).filter(([k, q]) => STAGES.some(s => s.id === k) && Array.isArray(q) && q[0] > 0 && q[0] < 600 && carOf(q[1]) && !carOf(q[1]).secret));
   save.tops = Object.fromEntries(Object.entries(obj(save.tops) ? save.tops : {}).filter(([k, q]) => STAGES.some(s => s.id === k) && Number.isInteger(q?.n) && q.n >= 1 && q.n <= 100 && q.time > 0));
   // седмичните неща: турнирът, местата в него и возилата на Grandpa Pencho
@@ -167,7 +172,7 @@ export function tidy() {
   save.cars = [...new Set([...free, ...(Array.isArray(save.cars) ? save.cars : obj(save.cars) ? Object.values(save.cars) : [])])].filter(carOf);
   if (!save.cars.includes(save.car)) save.car = free[0];
   for (const c of CARS) {
-    if (save.tune[c.id]) save.tune[c.id] = tidyTune(save.tune[c.id]);
+    if (save.tune[c.id]) save.tune[c.id] = tidyTune(save.tune[c.id], c.id);
     if (save.own[c.id] && !Array.isArray(save.own[c.id])) save.own[c.id] = [];
     const u = save.up[c.id];
     if (u) {

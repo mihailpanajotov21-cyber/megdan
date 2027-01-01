@@ -30,6 +30,7 @@ const fresh = () => ({
   gift: { no: 0 }, // в кой ден е взет последният подарък (gifts.js)
   book: {}, // книжката: { кола: { m метри, w победи, t най-добро в Traffic, d най-добро в Drift, s кога е ударен всеки печат } } (book.js)
   tt: {}, // най-добрите ми времена в „Рекорди“ с кола, която се купува: [секунди, кола]
+  ms: {}, // mastery: точките на всяка кола (levels.js)
   tops: {}, // място в Топ 100 по трасета: { n, time }
   rk: null, // Ranked: { pts, s, w, l, best } и дребните неща от tidyRank
   tracks: null, // мисии, задача за деня, започнати купи и най-добро място в тях
@@ -73,12 +74,19 @@ export function joinBook(a, b) {
   }
   return o;
 }
+// Нивата също не се губят: за всяка кола остава по-голямото
+export const joinMs = (a, b) => {
+  const o = {};
+  for (const q of [a, b]) for (const k in q || {}) o[k] = Math.max(o[k] || 0, +q[k] || 0);
+  return o;
+};
 function take(d) {
   // save.opt остава същият обект, защото управлението го чете направо
   const f = fresh(),
-    { book, gift } = save;
+    { book, gift, ms } = save;
   for (const k in f) if (k !== 'opt') save[k] = d?.[k] ?? f[k];
   save.book = joinBook(book, d?.book);
+  save.ms = joinMs(ms, d?.ms);
   save.gift = { no: Math.max(+gift?.no || 0, +d?.gift?.no || 0) }; // взетият подарък на телефона не се взема пак след вход в акаунта
   if (d?.bigDay && !d.big) save.big = Object.keys(d.bigDay).map(Number); // наградите за точки в Traffic бяха веднъж на ден, сега са веднъж завинаги: взетите си остават взети
   Object.assign(save.opt, f.opt, d?.opt, { stage: { ...f.opt.stage, ...d?.opt?.stage } });

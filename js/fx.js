@@ -1,5 +1,6 @@
 // Сенки, фарове, прах, искри, следи от гуми
 import { badgeSvg } from './badge.js';
+import { plate } from './mastery.js';
 import * as THREE from 'three';
 
 const canvasTex = (w, h, f) => {
@@ -279,13 +280,15 @@ export function goldTag(name, days) {
   s.renderOrder = 6;
   return s;
 }
-export function tag(name, rank = -1) {
+// ms: [кола, ниво], значката от Mastery
+export function tag(name, rank = -1, ms) {
   const c = document.createElement('canvas'),
     x = c.getContext('2d'),
     F = '800 58px SofiaX, "Arial Narrow", sans-serif';
   x.font = F;
   const w = Math.ceil(x.measureText(name).width),
-    b = rank >= 0 ? 84 : 0; // място за иконата на ранга
+    r0 = rank >= 0 ? 84 : 0, // място за иконата на ранга
+    b = r0 + (ms ? 74 : 0);
   c.width = w + 44 + b;
   c.height = 84;
   x.fillStyle = 'rgba(38,6,15,.72)';
@@ -299,7 +302,15 @@ export function tag(name, rank = -1) {
   x.fillText(name, 22 + b + w / 2, 45);
   const m = new THREE.CanvasTexture(c);
   m.colorSpace = THREE.SRGBColorSpace;
-  if (b) {
+  if (ms) {
+    const im = new Image();
+    im.onload = () => {
+      x.drawImage(im, r0 + 14, 5, 67, 74);
+      m.needsUpdate = true;
+    };
+    im.src = 'data:image/svg+xml,' + encodeURIComponent(plate(...ms).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="134" height="148" '));
+  }
+  if (r0) {
     const im = new Image();
     im.onload = () => {
       x.drawImage(im, 12, 4, 82, 76);
