@@ -2454,7 +2454,7 @@ function result() {
     const f = el('div', 'facts pay'),
       q = r.pay; // последната колона: колко монети носи всяко нещо
     for (const [a, b, c] of [
-      [t('Точки'), best ? money(r.score) : t('{0}, рекорд {1}', money(r.score), money(old.score))],
+      [t('Точки'), best ? money(r.score) : t('{0}, рекорд {1}', money(r.score), money(old.score || 0))],
       ...(r.cop
         ? [
             [t('Издържа'), mmss(r.cop.time)],
