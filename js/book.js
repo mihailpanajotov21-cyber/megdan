@@ -223,7 +223,7 @@ export function extras(ctx) {
       [t('Максимална скорост'), t('{0} км/ч', kmh(c, upOf(c.id).e))],
       [t('Изминат път'), t('{0} км', km < 100 ? dec(km.toFixed(1)) : money(Math.floor(km)))],
       [t('Победи'), money(q.w)],
-      [t('Най-добро между колите'), pts(q.t)],
+      [t('Най-добро преследване'), pts(q.t)],
       [t('Най-добро плъзгане'), pts(q.d)],
     ]) {
       const r = el('div');

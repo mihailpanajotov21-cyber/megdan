@@ -96,7 +96,7 @@ export function rulesScreen({ $, el, snd, go }) {
           return d;
         }),
       );
-      $('rules').querySelector('h2').textContent = chase ? t('Полицейско преследване') : t('Правила в „Между колите“');
+      $('rules').querySelector('h2').textContent = chase ? t('Полицейско преследване') : t('Правила в „Полицейско преследване“');
       $('rules').querySelector('footer p').hidden = !!chase;
       $('ru-demo').hidden = !chase || !rules.demo;
       $('ru-demo').firstChild.textContent = t('Гледай урока');

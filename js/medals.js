@@ -287,7 +287,7 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
   let tab = 'road',
     raf = 0;
   const TABS = [
-    ['road', 'Между колите'],
+    ['road', 'Преследване'],
     ['dist', 'Изминат път'],
     ['top', 'Рекорди'],
     ['week', 'Турнир'],
@@ -359,7 +359,7 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
         d.append(el('b', '', short(n)), s);
         g.append(d);
       }
-      p.append(h, g, el('p', '', t('Толкова точки в едно каране в Traffic. Всяка награда се взема веднъж.')));
+      p.append(h, g, el('p', '', t('Толкова точки в едно преследване. Всяка награда се взема веднъж.')));
       box.append(p);
     }
     if (tab === 'speed') {
@@ -386,7 +386,7 @@ export function medalScreen({ $, el, btn, snd, go, calm, buzz, board, inn, login
           : tab === 'week'
             ? t('Всяка седмица една писта и една кола за всички. Първите 100 взимат бадж и монети. Влиза се от „Трофеи“.')
           : tab === 'dist'
-            ? t('По един бадж за всеки изглед в Traffic. Километрите се събират от всички карания.')
+            ? t('По един бадж за всеки изглед в преследването. Километрите се събират от всички карания.')
             : '';
     box.scrollLeft = 0;
     if (document.body.dataset.mode !== 'badges') go('badges');
