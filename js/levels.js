@@ -22,6 +22,7 @@ export const ptsOf = id => save.ms?.[id] || 0;
 export const level = id => levelOf(ptsOf(id));
 const at = k => GIFTS.find(g => g[1] === k)[0];
 export const has = (id, k) => admin.on || level(id) >= at(k);
+export const mine = id => !!MS[id] && save.cars.includes(id);
 // значката на колата, с която си: нивото, или 0, ако още не е спечелена
 export const tagOf = id => (save.cars.includes(id) && level(id) >= at('tag') ? level(id) : 0);
 export const nameOf = (id, k) => (k === 'stk' ? t('Стикер') : k === 'tag' ? t('Значка до името') : k === 'acc' ? t(MS[id].add) : t('Боя „{0}“', t(MS[id].paint)));
@@ -68,31 +69,69 @@ export function shield(id, l, em = 1.5) {
   s.setAttribute('aria-label', `Mastery ${l}, ${t(carOf(id).name)}`);
   return s;
 }
-// Лентата до следващото ниво; from: откъде тръгва, когато е спечелено сега
-export function way(p, from = p) {
+// Лентата до следващото ниво
+export function way(p) {
   const l = levelOf(p),
-    w = el('i', 'msway'),
-    f = q => (l === TOP ? 1 : Math.max(0, (q - sumOf(l)) / (l + 1)));
+    w = el('i', 'msway');
   w.append(el('i'));
-  w.style.setProperty('--v', f(from));
-  if (from !== p) setTimeout(() => w.style.setProperty('--v', f(p)), 700);
+  w.style.setProperty('--v', l === TOP ? 1 : (p - sumOf(l)) / (l + 1));
   return w;
 }
-// Редът в резултата
-export function row(q) {
-  const l = levelOf(q.now),
-    up = l > levelOf(q.was),
-    w = el('div', 'rkend msrow' + (up ? ' up' : '')),
-    x = el('div'),
-    next = GIFTS.find(([n]) => n > l);
-  x.append(
-    el('b', '', up ? t('Mastery: ниво {0}!', l) : t('Mastery: ниво {0}', l)),
-    way(q.now, q.seen ? q.now : q.was),
-    el('span', '', l === TOP ? t('Най-високото ниво') : t('+{0}. На ниво {1}: {2}', q.add, next[0], nameOf(q.id, next[1]))),
-  );
-  w.append(shield(q.id, l, 3.1), x);
-  setTimeout(() => (q.seen = 1), 1800);
-  return w;
+// Анимацията след всяко каране: значката пада, точките влизат в лентата, а при ново ниво се сменя пред теб.
+// q: какво е спечелено (mastered) или null; стои вляво, върху сцената, и не пречи на бутоните
+let runs = 0;
+export function stage(box, id, q, { snd, calm }) {
+  const p = ptsOf(id),
+    { was, now, add } = q || { was: p, now: p, add: 0 },
+    a = levelOf(was),
+    l = levelOf(now),
+    up = l > a,
+    w = el('div'),
+    face = el('div', 'face'),
+    x = el('div', 'tx'),
+    h = el('b'),
+    bar = el('i', 'msway'),
+    sub = el('span'),
+    n = ++runs,
+    part = (p, l) => (l === TOP ? 1 : (p - sumOf(l)) / (l + 1)),
+    at = v => bar.style.setProperty('--v', v),
+    say = (l, p) => {
+      const g = GIFTS.find(([k]) => k > l);
+      sub.textContent = l === TOP ? t('Най-високото ниво') : add ? t('На ниво {0}: {1}', g[0], nameOf(id, g[1])) : t('Точки носят победите в състезание и в Ranked');
+      h.textContent = l > a ? t('Mastery: ниво {0}!', l) : t('Mastery: ниво {0}', l);
+    },
+    later = (ms, f) => setTimeout(() => n === runs && w.isConnected && document.body.dataset.mode === 'result' && f(), ms);
+  w.id = 'msup';
+  bar.append(el('i'));
+  x.append(h, bar, sub);
+  face.append(shield(id, calm ? l : a, 6.2));
+  w.append(face, x);
+  if (add) w.append(el('em', '', '+' + add));
+  box.querySelector('#msup')?.remove();
+  box.prepend(w);
+  say(calm ? l : a, was);
+  if (calm) return at(part(now, l));
+  at(0);
+  later(450, () => at(part(was, a)));
+  if (!add) return;
+  later(1150, () => {
+    w.classList.add('in');
+    at(up ? 1 : part(now, l));
+    snd.tick();
+  });
+  if (!up) return;
+  later(2050, () => {
+    face.replaceChildren(shield(id, l, 6.2));
+    w.classList.add('up');
+    say(l, now);
+    snd.medal();
+    bar.classList.add('cut');
+    at(0);
+  });
+  later(2250, () => {
+    bar.classList.remove('cut');
+    at(part(now, l));
+  });
 }
 const PIC = (id, k) => {
   const i = el('img');

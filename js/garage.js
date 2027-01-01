@@ -604,6 +604,15 @@ export class GarageUI {
     if (!this.mine && this.tab !== 'cars') this.tab = 'cars';
     $('g-name').textContent = t(c.name);
     $('g-tag').textContent = t(c.tag).replace(/\b(380|500)\b/, v => pace(v));
+    // значката на колата до името: води към „Mastery“
+    const msb = $('g-ms');
+    msb.hidden = !this.mine || !M.mine(id);
+    msb.replaceChildren(M.shield(id, M.level(id), 2.15), el('span', '', 'Mastery'));
+    msb.setAttribute('aria-label', t('Mastery: ниво {0}', M.level(id)));
+    msb.onclick = () => {
+      if (this.tab === 'ms') return;
+      $('g-rail').querySelector('[data-id=ms]').click();
+    };
     TABS.forEach(([, n], i) => {
       $('g-rail').children[i].textContent = t(n);
     });
@@ -625,6 +634,10 @@ export class GarageUI {
       b.disabled = !this.mine && b.dataset.id !== 'cars';
     }
     this.app.purses();
+    // при дълго име остава само значката, без надписа
+    const top = $('g-top');
+    top.classList.remove('slim', 'tiny');
+    for (const k of ['slim', 'tiny']) if (top.scrollWidth > top.clientWidth + 1) top.classList.add(k);
     const got = (k, p) => (owns(id, k) || !p ? t('имаш') : money(p)),
       L = [];
     if (this.tab === 'cars') {

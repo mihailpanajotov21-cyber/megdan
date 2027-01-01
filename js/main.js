@@ -2606,7 +2606,12 @@ function result() {
   if (duo) box.append(...[friends.rk.verdict()].filter(Boolean));
   const ms = Ms.mastered(play, r, play.o.rank && friends.rk.last), // победата вдига нивото на колата
     gifts = Ms.fresh(ms);
-  if (ms) box.append(Ms.row(ms));
+  const msGo = () => {
+    // след всяко каране със своя кола; в Ranked чак когато дойде присъдата
+    if (play.msSeen || r.learn || play.o.wk || !Ms.mine(play.o.car) || (play.o.rank && !friends.rk.last)) return;
+    play.msSeen = 1;
+    Ms.stage($('result'), play.o.car, ms, { snd, calm });
+  };
   const alone = !r.traffic && !r.net && !r.slide && !r.learn && !r.trial && r.rows.length === 1,
     coins = r.coins + from;
   save.coins += coins - (had || 0) - (r.won || 0);
@@ -2685,14 +2690,23 @@ function result() {
   if (had === undefined) {
     if (!up) snd.coins();
     go('result');
-    if (!up && M.length) setTimeout(() => medalUi.show(M), 450);
-  } else if (!up && gifts.length) medalUi.show(gifts); // присъдата в Ranked идва след резултата
+    $('msup')?.remove();
+    if (!up) {
+      msGo();
+      // наградата от Mastery излиза, след като нивото се е вдигнало
+      if (M.length) setTimeout(() => document.body.dataset.mode !== 'race' && medalUi.show(M), gifts.length ? 3300 : 450);
+    }
+  } else if (!up) {
+    msGo();
+    if (gifts.length) setTimeout(() => document.body.dataset.mode !== 'race' && medalUi.show(gifts), 3300);
+  } // присъдата в Ranked идва след резултата
   if (up)
     rankUi.up(...up, () => {
       R.toneMappingExposure = play.S.L.exp;
       go('result');
       if (play.o.rank) result(); // междувременно другият може да е финиширал
-      medalUi.show(M);
+      if (!play.o.rank) msGo();
+      if (M.length) setTimeout(() => document.body.dataset.mode !== 'race' && medalUi.show(M), gifts.length ? 3300 : 0);
     });
   box.querySelector('li.me')?.scrollIntoView({ block: 'nearest' }); // при осем коли мястото ми да се вижда
 }
