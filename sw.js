@@ -1,11 +1,11 @@
 // Пази играта в телефона, за да тръгва и без интернет. VERSION и FILES се попълват при подготовка на страницата.
 // FILES: файл и отпечатък. При нова версия се теглят само променените файлове, останалите се взимат от старата.
-const VERSION = 'megdan-cadc48ca2a';
+const VERSION = 'megdan-cb7173612d';
 const FILES = {
-  "./": "afc6b5b9bcaeb594391a1639e583e99dfa5a4dfc",
+  "./": "c729c96c9ccd8cb7c3584d86e480adacd4974768",
   "admin.json": "",
   "fonts.css": "f11b899cdb45e5c2dd7b8c5f35ba8ccd91612892",
-  "index.html": "afc6b5b9bcaeb594391a1639e583e99dfa5a4dfc",
+  "index.html": "c729c96c9ccd8cb7c3584d86e480adacd4974768",
   "privacy.html": "a155c43a4c170a93cb9109da5c85299d3a9529dc",
   "logo.svg": "0ad87e03f75c21cb8836d2338f224750b0fe3c83",
   "manifest.webmanifest": "371001d06e1eccab5fe1d39f2413d1fb00487f67",
