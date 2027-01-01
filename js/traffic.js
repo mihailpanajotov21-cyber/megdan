@@ -145,7 +145,24 @@ export class Traffic {
       m.userData.keep = true;
       S.scene.add(m);
     }
-    // мигащите аварийни на ударените: обикновено смесване, за да са оранжеви и върху бяла кола
+    // къде точно са мигачите отзад на всеки вид кола: [x, y, z] за левия и за десния
+    this.spot = TYPES.map(t => {
+      const g = A.geo[t.n][0].attributes,
+        out = [2, 3].map(k => {
+          const a = [0, 0, 0];
+          let n = 0;
+          for (let i = 0; i < g.k.count; i++)
+            if (Math.abs(g.k.getX(i) - k) < 0.4 && g.position.getZ(i) < -1) {
+              a[0] += g.position.getX(i);
+              a[1] += g.position.getY(i);
+              a[2] = Math.min(a[2], g.position.getZ(i));
+              n++;
+            }
+          return n ? [a[0] / n, a[1] / n, a[2] - 0.03] : null;
+        });
+      return out;
+    });
+    // сиянието на мигачите: обикновено смесване, за да са оранжеви и върху бяла кола
     const lc = document.createElement('canvas'),
       lx = lc.getContext('2d');
     lc.width = lc.height = 64;
@@ -281,7 +298,7 @@ export class Traffic {
     }
     c.to = side.q;
     c.off = 0;
-    c.sig = 0.1;
+    c.sig = 0.35;
     c.quick = true;
     c.wait = 6 + Math.random() * 10;
   }
@@ -397,7 +414,7 @@ export class Traffic {
           this.list.every(o => o === c || (o.lane !== to && o.to !== to) || Math.abs(o.d - c.d) > 24)
         ) {
           c.to = to;
-          c.sig = stuck ? 0.5 : 1.3;
+          c.sig = stuck ? 0.7 : 1.5;
         } else if (stuck) c.wait = 0.4;
       }
       if (c.flee > 0) {
@@ -603,7 +620,11 @@ export class Traffic {
       M.m.compose(p, M.q.setFromEuler(M.e), M.one);
       m.setMatrixAt(k, M.m);
       m.setColorAt(k, c.c);
-      m.sg.setXYZW(k, c.dir < 0 ? c.hi : c.brake, c.bye ? ((BYE[0] - c.bye) * 2.6) % 1 < 0.55 ? 2 : 0 : c.lane !== c.to && (now * 2.2) % 1 < 0.55 ? (LANES[c.to] > c.l ? 1 : -1) * c.dir : 0, c.vr, c.roll);
+      const side = c.bye ? 0 : c.lane !== c.to ? Math.sign(LANES[c.to] - c.l) : c.off ? Math.sign(c.off) : 0; // накъде дава мигач
+      if (!side) c.bl = undefined;
+      else c.bl ??= now;
+      const turn = side && ((now - c.bl) * 2.2) % 1 < 0.6 ? side * c.dir : 0; // светва веднага, а не на средата
+      m.sg.setXYZW(k, c.dir < 0 ? c.hi : c.brake, c.bye ? ((BYE[0] - c.bye) * 2.6) % 1 < 0.55 ? 2 : 0 : turn, c.vr, c.roll);
       this.shadow.setMatrixAt(
         sh++,
         M.s
@@ -612,15 +633,14 @@ export class Traffic {
           .setPosition(p.x, p.y + 0.005, p.z),
       );
       if (!this.halo || c.d * F < 0) continue;
-      if (c.bye && ((BYE[0] - c.bye) * 2.6) % 1 < 0.55) {
-        // аварийните: двете оранжеви светлини в ъглите отзад
-        for (const u of ln < LAMPS - 1 ? [-1, 1] : []) {
-          const o = u * T.w * 0.44;
-          M.s.makeScale(1.15 * F, 1.15, F).setPosition(p.x + Math.cos(P.h[i]) * o, p.y + 0.8, p.z - Math.sin(P.h[i]) * o - F * (T.L / 2 + 0.3));
-          this.lamp.setMatrixAt(ln++, M.s);
-        }
-        continue;
-      }
+      const all = c.bye && ((BYE[0] - c.bye) * 2.6) % 1 < 0.55; // аварийните: и двата
+      if ((all || turn) && c.dir * F > 0)
+        this.spot[c.t].forEach((q, i) => {
+          if (!q || ln >= LAMPS || !(all || turn === (i ? -1 : 1))) return;
+          M.s.makeScale(0.62, 0.62, 1).setPosition(...q); // точно върху стъклото на мигача, заедно с колата
+          this.lamp.setMatrixAt(ln++, M.s.premultiply(M.m));
+        });
+      if (c.bye) continue;
       // колите напред се виждат самите те: светлинки имат само насрещните, малки, колкото фаровете, и пак само ако ти присветват, са силни
       if (c.dir * F > 0) continue;
       const q = M.z.set(p.x, p.y + (T.slow ? 0.8 : 0.6), p.z - F * (T.L / 2 + 0.1)),

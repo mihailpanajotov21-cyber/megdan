@@ -17,7 +17,7 @@ const nameOf = id => t(STAGES.find(s => s.id === id).name);
 
 // ---------------------------------------------------------------- мисии
 // Три наведнъж. n: колко трябва за всяка от четирите трудности; run: да стане в едно каране, иначе се събира с дните;
-// km: брои се в метри, показва се в километри; two: има я само на пътя с насрещни коли
+// km: брои се в метри, показва се в километри; two: има я само на пътя с насрещни коли, който вече го няма
 export const COINS = [150, 300, 450, 600];
 export const JOBS = {
   combo: { n: [3, 5, 7, 9], run: 1, say: n => t('Размини се на косъм {0} пъти подред', n) },
@@ -35,7 +35,7 @@ export const JOBS = {
   face: { n: [5, 10, 18, 30], two: 1, say: n => t('Размини се на косъм с {0} насрещни коли', n) },
 };
 const FAST = 250 / 3.6;
-const okJob = j => Object.hasOwn(JOBS, j?.k) && [0, 1, 2, 3].includes(j.i);
+const okJob = j => Object.hasOwn(JOBS, j?.k) && !JOBS[j.k].two && [0, 1, 2, 3].includes(j.i);
 
 export const short = n => (n < 1e6 ? n / 1000 + 'K' : n / 1e6 + 'M'); // 100K, 1M
 // Коя мисия е най-близо до края: нея показва дръжката горе. При 60% от следващата голяма награда показва нея
@@ -52,9 +52,8 @@ export function nearJob(W, score, was) {
 // Щом трябва да стане в едно каране, иска най-много с 20% повече от най-доброто ти досега, за да е винаги по силите ти.
 function newJob(J, s, done = []) {
   const cur = J.list.map(j => j.k),
-    two = !!save.rec.nasreshto,
     from = J.n < 4 ? [0, 0, 1][s] : s;
-  const k = pick(Object.keys(JOBS).filter(k => !cur.includes(k) && !done.includes(k) && k !== J.last && (!JOBS[k].two || (two && !cur.some(c => JOBS[c].two))))),
+  const k = pick(Object.keys(JOBS).filter(k => !cur.includes(k) && !done.includes(k) && k !== J.last && !JOBS[k].two)),
     d = JOBS[k];
   let i = from + (rnd() < 0.5 ? 1 : 0);
   if (d.run) while (i > 0 && d.n[i] * (d.km ? 1000 : 1) > (J.top?.[k] || 0) * 1.2) i--;
@@ -89,7 +88,7 @@ const WIN = st => ({ st, k: 'win', riv: 5, say: () => t('Спечели на „
 const DRIFT = (st, n) => ({ st, k: 'drift', n, say: () => t('Плъзгай се общо {0} секунди в едно състезание на „{1}“', n, nameOf(st)) });
 const SPIN = (st, n) => ({ st, k: 'pick', n, say: () => t('Вземи {0} вихрушки в едно състезание на „{1}“', n, nameOf(st)) });
 const WALL = st => ({ st, k: 'wall', say: () => t('Завърши „{0}“, без да удариш стена', nameOf(st)) });
-const ROAD = (k, n, say) => ({ st: 'magistralata', k, n, say: () => say(n) });
+const ROAD = (k, n, say) => ({ st: 'potera', k, n, say: () => say(n) });
 export const DAYS = [
   TOP3('predela'),
   ROAD('near', 10, n => t('Размини се на косъм {0} пъти в едно каране между колите', n)),
@@ -157,7 +156,7 @@ export class Watch {
     this.r = new Map(); // мисия от едно каране -> докъде е
     this.day = dayNo();
     this.task = dayDone() ? null : today();
-    if (this.task && this.task.st !== play.S.id && !(play.traffic && this.task.st === 'magistralata')) this.task = null;
+    if (this.task && this.task.st !== play.S.id && !(play.traffic && this.task.st === 'potera')) this.task = null;
     this.s = { near: 0, run: 0, combo: 0, drift: 0, pick: 0, wall: 0 };
     this.done = []; // изпълненото в това каране
     this.c = { combo: 0, free: 0, dist: 0, score: 0, fast: 0, clean: 0, anti: 0 }; // същите броячи от началото на карането, за най-доброто досега

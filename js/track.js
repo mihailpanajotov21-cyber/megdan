@@ -438,6 +438,7 @@ export const STAGES = [
   {
     id: 'magistralata',
     mode: 'traffic',
+    gone: 1, // махната е от менюто на 31.12.2026: в Traffic остава само полицията
     sh: 0.55,
     far: 150,
     cell: 12.5,
@@ -455,6 +456,7 @@ export const STAGES = [
   {
     id: 'nasreshto',
     mode: 'traffic',
+    gone: 1,
     two: 1,
     sh: 0.55,
     far: 150,

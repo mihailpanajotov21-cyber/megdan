@@ -16,6 +16,7 @@ const TUNE = { paint: '#0b0c10', fin: 'gloss', rimC: '#c9ccd1', num: 0 }, // т�
   BLIND = -22, // зад теб по-далече от това другите коли не им пречат: никой не ги вижда
   GRAB = [5.5, 7, 8.5, 10, 11.5], // колко силно спира онзи, който ти е застанал отпред, м/с²
   BLOCK = [38, 30, 24], // през колко секунди има блокада при 3, 4 и 5 звезди
+  TURN = 0.6, // най-много толкова завива носът на полицейската кола, рад
   STILL = 2.8, // под тази скорост стоиш на място, м/с
   GONE = 4.5, // толкова секунди разбитият полицай още се вижда
   REACH = 2.2, // полицай е пред теб, ако от бронята до бронята има най-много толкова, м
@@ -26,9 +27,9 @@ const TUNE = { paint: '#0b0c10', fin: 'gloss', rimC: '#c9ccd1', num: 0 }, // т�
   SIDE = 7.2, // по-настрани от това не излизат, м
   SMASH = 1000, // точки за полицай, който се е блъснал
   COIN = 50, // и монети за всеки по-силен удар на полицай
-  REAR = 2.5, // толкова по-бърз трябва да си, за да се брои удар отзад, м/с. Два такива го вадят от пътя, отстрани стига един
+  REAR = 5.5, // м/с (20 км/ч) по-бърз от него: истински удар със засилка отзад, а не опиране
+  RAM = 350 / 3.6, // над 350 км/ч и отзад стига един удар
   MOVE = 18, // под тази скорост, м/с, не вадиш никого: спреш ли, те държат
-  SHOVE = 0.9, // и толкова секунди бутане с газ е един удар
   PASS = 500, // точки за мината блокада
   L = 4.7,
   W = 1.94,
@@ -331,7 +332,7 @@ export class Police {
         ev.push({ k: 'flat' });
       }
       for (const c of this.list)
-        if (c.st !== 'out' && c.st !== 'lay' && c.st !== 'flee' && Math.abs(s.d - c.d) < 1.5 && Math.abs(c.l - s.l) < SPW / 2 + 0.6) this.smash(c, ev);
+        if (c.st !== 'out' && c.st !== 'lay' && c.st !== 'flee' && Math.abs(s.d - c.d) < 1.5 && Math.abs(c.l - s.l) < SPW / 2 + 0.6) c.lv += (Math.sign(c.l - s.l) || c.side) * 1.5; // знае за тях и ги заобикаля: сам не се разбива
       if (s.d < 90) for (const c of T.list) if (!c.bye && Math.abs(s.d - c.d) < 1.6 && Math.abs(c.l - s.l) < SPW / 2 + 0.5) T.gone(c);
     }
     this.spikes = this.spikes.filter(s => s.d > -40);
@@ -364,14 +365,6 @@ export class Police {
     if (to) return;
     me.sp = Math.max(me.sp - 2, 0);
     me.vel();
-  }
-
-  // Блъснал се е в кола или в блокадата, но кара нататък: монети за теб
-  crash(c, ev, over) {
-    if (over || c.paid > 0 || c.st === 'out' || c.d < -45 || c.d > 90) return;
-    c.paid = 4;
-    this.smashed++;
-    ev.push({ k: 'smash', pts: 0, coins: COIN, d: c.d, l: c.l, c });
   }
 
   // Блокада: кой ред е свободен
@@ -425,8 +418,6 @@ export class Police {
       if (c.hit > 0) c.hit -= dt;
       if (c.paid > 0) c.paid -= dt;
       if (c.wag > 0) c.wag -= dt;
-      const nose = c.d - (me.dim.L + L) / 2; // от бронята ти до неговата
-      c.push = c.st !== 'out' && v > MOVE && me.inp.g > 0.3 && nose > -0.5 && nose < 0.35 && Math.abs(c.l - me.l) < W * 0.8 ? (c.push || 0) + dt : Math.max(0, (c.push || 0) - dt * 0.6);
       if (c.st === 'out') {
         // ударил се е: завърта се, плъзга се и остава назад
         if (c.time > GONE && (c.gone || c.d < -5)) c.gone = (c.gone || 0) + dt;
@@ -438,6 +429,8 @@ export class Police {
       } else {
         this.mind(c, dt, me, v, T, act, ev, over);
         if (!over) this.thread(c, dt, me, v, act);
+        this.brake(c, dt, T);
+        this.steer(c, dt);
       }
       c.l += c.lv * dt;
       c.d += (c.v - v) * dt;
@@ -452,7 +445,6 @@ export class Police {
         c.l = clamp(c.l, -SIDE, SIDE);
         if (c.lv * c.l > 0) c.lv = 0;
       }
-      if (c.st !== 'out') c.head += (Math.atan2(c.lv, Math.max(c.v, 7)) - c.head) * Math.min(1, dt * 10); // носът сочи накъдето кара
     }
     // до полицай или блокада бавната кола завива докрай, за да се измъкне; на празен път завива нормално
     const hard = q => Math.abs(q.d) < 13 && Math.abs(q.l - me.l) < 5.5;
@@ -465,13 +457,14 @@ export class Police {
     const by = act.filter(c => !['out', 'wait', 'lay', 'flee'].includes(c.st));
     this.near = by.length ? Math.min(...by.map(c => Math.abs(c.d))) : 999;
     this.still = Math.abs(v) < STILL ? (this.still || 0) + dt : 0; // стоиш ли на място дълго, стига и полицай до теб, дори да не може да излезе отпред
-    this.held = this.facing(me, by.some(c => Math.abs(c.d) < 9)) || (this.boxed > 1 && v < 9) || (this.still > 5 && this.near < 12 + Math.max(0, this.still - 8) * 6); // самата блокада те държи само ако и някой от тях вече е дошъл
+    this.held = this.facing(me, by.some(c => Math.abs(c.d) < 9)) || (this.boxed > 1 && v < 9) || (this.still > 0.7 && this.near < 9) || (this.still > 5 && this.near < 12 + Math.max(0, this.still - 8) * 6); // самата блокада те държи само ако и някой от тях вече е дошъл
     if (over) {
       this.bust = 0;
       return ev;
     }
     // мърдаш ли напред-назад на същото място, времето не се връща: пускат те чак когато се измъкнеш
     this.odo += v * dt;
+    if (v < 0 && this.near < 25) this.pin = this.odo; // назад не е бягство, докато са около теб
     const off = v < -0.4; // дава назад: времето чака
     if (this.held && Math.abs(v) < STILL && !off) {
       if (!this.bust) this.pin = this.odo;
@@ -618,7 +611,7 @@ export class Police {
 
   // Спреш ли: един застава плътно отпред, двама плътно отстрани и стоят така, докато те арестуват
   ring(me, v, act, T, over) {
-    const on = !over && v < 9 && (this.slowT > 0.2 || act.some(c => c.st === 'box')),
+    const on = !over && v < 9 && (this.slowT > 0.06 || act.some(c => c.st === 'box')),
       gap = (me.dim.L + L) / 2;
     T.clear = on;
     for (const c of act) {
@@ -633,6 +626,7 @@ export class Police {
         c.slot = null;
       }
     }
+    if (!on) this.trap = false;
     if (!on) return;
     const A = act.filter(c => c.st === 'box'),
       wall = this.block?.cars.some(q => this.block.d + q.dd > 0 && this.block.d + q.dd - gap < 6 && Math.abs(q.l - me.l) < (BW + W) / 2 - 0.2), // отпред вече е блокадата
@@ -644,8 +638,10 @@ export class Police {
       F = null;
     }
     if (!F && !wall && A.length) {
-      const front = A.filter(c => c.d > gap - 0.6);
-      F = front.length ? front.reduce((a, c) => (c.d + Math.abs(c.l - me.l) * 2 < a.d + Math.abs(a.l - me.l) * 2 ? c : a)) : A.reduce((a, c) => (c.d + Math.abs(c.l - me.l) > a.d + Math.abs(a.l - me.l) ? c : a));
+      const keep = A.length > 1 ? A.find(c => c.slot === 'K') : null,
+        U = keep ? A.filter(c => c !== keep) : A,
+        front = U.filter(c => c.d > gap - 0.6);
+      F = front.length ? front.reduce((a, c) => (c.d + Math.abs(c.l - me.l) * 2 < a.d + Math.abs(a.l - me.l) * 2 ? c : a)) : U.reduce((a, c) => (c.d + Math.abs(c.l - me.l) > a.d + Math.abs(a.l - me.l) ? c : a));
       F.slot = 'F';
       F.time = 0;
       F.pass = 0;
@@ -656,8 +652,21 @@ export class Police {
         if (!room(c.slot) || used.has(c.slot)) c.slot = null;
         else used.add(c.slot);
       }
+    // забил ли си се в блокадата, един застава плътно зад теб, за да не се измъкнеш на заден
+    if (wall) this.trap = true;
+    const need = this.trap && A.length > (F ? 1 : 0);
+    const late = c => Math.abs(c.d + gap) + Math.abs(c.l - me.l) + (c.d > 0 ? 14 : 0); // който те е подминал, е последен за това място
+    let K = need && A.find(c => c.slot === 'K');
+    if (K && K.d > 3 && A.some(c => c !== K && c !== F && late(c) + 6 < late(K))) K = null; // друг е по-близо
+    for (const c of A) if (c.slot === 'K' && c !== K) c.slot = null;
+    if (need && !K) {
+      const q = A.filter(c => c !== F);
+      K = q.reduce((a, c) => (late(c) < late(a) ? c : a));
+      if (K.slot) used.delete(K.slot);
+      K.slot = 'K';
+    }
     let n = 0;
-    for (const c of A.filter(c => c !== F && c.slot !== 1 && c.slot !== -1).sort((a, b) => Math.abs(a.d) - Math.abs(b.d))) {
+    for (const c of A.filter(c => c !== F && c !== K && c.slot !== 1 && c.slot !== -1).sort((a, b) => Math.abs(a.d) - Math.abs(b.d))) {
       const s = [Math.sign(c.l - me.l) || 1, -(Math.sign(c.l - me.l) || 1)].find(s => room(s) && !used.has(s));
       c.slot = s || 'B';
       if (s) used.add(s);
@@ -668,6 +677,7 @@ export class Police {
   // На мястото си ли е този около теб
   set(c, me) {
     const gap = (me.dim.L + L) / 2;
+    if (c.slot === 'K') return c.d < 0.5 - gap && c.d > -gap - 2.5 && Math.abs(c.l - me.l) < 1.3;
     return c.slot === 'F' ? c.d > gap - 0.5 && c.d < gap + 2 && Math.abs(c.l - me.l) < 1.3 : Math.abs(c.d) < 2 && Math.abs(Math.abs(c.l - me.l) - 2.3) < 0.9;
   }
   box(c, dt, me, v, act) {
@@ -675,7 +685,8 @@ export class Police {
       a = Math.abs(wrapA(me.h - me.rh)),
       wide = Math.max(2.12, (Math.cos(a) * W + Math.sin(a) * me.dim.L) / 2 + W / 2 + 0.12), // накривиш ли се, правят ти само толкова място, колкото заемаш
       lim = q => clamp(q, -SIDE, SIDE),
-      dl = c.l - me.l;
+      dl = c.l - me.l,
+      swing = y => -gap - 0.5 - clamp(1.9 - y, 0, 4) * 2; // колко назад да е, за да му стигне мястото да излезе встрани и да те заобиколи
     let td, tl;
     if (c.slot === 'F') {
       if (c.d < gap + 0.1) {
@@ -683,28 +694,59 @@ export class Police {
         const free = s => SIDE - s * me.l - 2.3;
         c.pass ||= Math.abs(dl) > 1.2 && free(Math.sign(dl)) > -0.1 ? Math.sign(dl) : free(1) > free(-1) ? 1 : -1;
         tl = lim(me.l + c.pass * (wide + 0.1));
-        td = Math.abs(dl) > 1.95 && dl * c.pass > 0 ? gap + 2.4 : c.d < -gap ? -gap - 0.7 : c.d;
+        td = dl * c.pass > 1.9 ? gap + 2.4 : c.d < 0.5 - gap ? swing(dl * c.pass) : c.d;
       } else {
         c.pass = 0;
         tl = me.l;
-        td = gap + (Math.abs(dl) < 0.5 ? 0.3 : 1.3);
+        td = gap + (Math.abs(dl) < 0.5 ? 0.3 : 1.3 + Math.abs(dl) * 0.8);
+      }
+    } else if (c.slot === 'K') {
+      // зад теб: ако е отпред или до теб, първо се връща отстрани
+      const side = Math.sign(dl) || 1;
+      if (c.d < 0.2 - gap) {
+        tl = me.l;
+        td = -gap - (Math.abs(dl) < 0.6 ? 0.25 : 0.9 + Math.abs(dl) * (v < -1 ? 2 : 1.1));
+      } else {
+        tl = Math.abs(me.l + side * (wide + 0.1)) < SIDE + 0.1 ? me.l + side * (wide + 0.1) : me.l - side * (wide + 0.1);
+        td = Math.abs(dl) > 1.9 ? -gap - 0.9 : c.d;
       }
     } else if (c.slot === 'B') {
       tl = me.l;
-      td = -gap - 1 - c.nth * 6;
+      td = Math.min(-gap - 1 - c.nth * 6, ...act.filter(o => o !== c && o.st === 'box' && o.d < 0 && o.d > c.d).map(o => o.d - 6.5)); // оставя място на другите да маневрират
     } else {
       tl = lim(me.l + c.slot * wide);
       const by = dl * c.slot > 1.95,
         F = act.find(o => o.st === 'box' && o.slot === 'F');
-      td = by ? 0 : c.d > 0 ? gap + 0.8 : -gap - 0.8;
+      td = by ? 0 : c.d > 0 ? gap + 0.8 + (1.95 - dl * c.slot) * 1.4 : swing(dl * c.slot);
       if (F && F !== c && F.d < gap && F.d > c.d - 1 && F.pass === c.slot) td = Math.min(td, F.d - 6); // първо минава онзи, който отива отпред
     }
-    const far = c.d < -14 ? 12 : 0,
-      want = v + clamp((td - c.d) * 2.2, -8, 9 + far);
+    // подминал те е и е от другата страна на блокадата: връща се през дупката ѝ
+    const B = this.block;
+    if (B && B.d > 1 && c.d > B.d - 4.5 && c.slot !== 'F') {
+      tl = B.open.reduce((a, l) => (Math.abs(l - c.l) < Math.abs(a - c.l) ? l : a));
+      if (Math.abs(tl - c.l) > 0.7 && c.d > B.d + 3) td = Math.max(td, B.d + 5);
+    }
+    // спира точно до теб, а не те подминава
+    const left = td - c.d,
+      cap = v + Math.sign(left) * Math.sqrt(52 * Math.abs(left)) + 0.6;
+    const stand = c.slot === 'K' && c.d < 0.4 - gap && v < 0.5 && Math.abs(dl) < 1.5; // стои зад теб като стена, не се отдръпва
+    if (!stand && (left > 0.2 || (left > -1 && c.v > v + 4)) && c.v > cap) c.v = Math.max(cap, c.v - 75 * dt);
+    const far = c.d < -40 ? 22 : c.d < -14 ? 12 : 0,
+      want = v + clamp(left * 2.2, -11, 9 + far);
     let w = want;
+    // трябва да се премести встрани, а стои: тръгва бавно и завива
+    if (Math.abs(tl - c.l) > 0.4 && Math.abs(left) < 2.5 && !(c.slot === 'K' && v < -1)) {
+      const back = c.d < 0; // напред, докато има място, после назад и пак напред, както се излиза от паркинг
+      if (!c.way) c.way = back ? 1 : -1;
+      if (back ? c.d > -gap - 0.4 : c.d > gap + 4.5) c.way = -1;
+      else if (back ? c.d < -gap - 4.2 : c.d < gap + 0.4) c.way = 1;
+      w = v + c.way * 3;
+    } else c.way = 0;
     if (c.now && c.now.g < 6 && w > c.now.v) w = Math.min(w, Math.max(0, c.now.v) + Math.max(0, c.now.g - 0.8) * 1.5);
-    c.v += clamp(w - c.v, -20 * dt, 15 * dt);
-    const m = Math.max(1.9, Math.abs(c.v) * 0.45);
+    if (stand) w = c.d > -gap - 4 ? Math.max(0, Math.min(w, 3)) : Math.max(w, 0);
+    if (stand && c.v < 0) c.v = Math.min(0, c.v + 60 * dt);
+    c.v += clamp(w - c.v, (c.v > v + 3 && c.v > 3 ? -45 : -20) * dt, 15 * dt);
+    const m = Math.max(1.9, Math.abs(c.v) * 0.6);
     c.lv += clamp(clamp((tl - c.l) * 3.4, -m, m) - c.lv, -16 * dt, 16 * dt);
   }
 
@@ -733,6 +775,58 @@ export class Police {
     if (c.v > w) c.v = Math.max(w, c.v - 40 * dt);
   }
 
+  // Кара като истинска кола: движи се само накъдето сочи носът ѝ, напред или назад, и завива с волана. Не се плъзга встрани
+  steer(c, dt) {
+    const to = c.lv;
+    if (c.st !== 'box' && Math.abs(to) > 0.35 && Math.abs(c.v) < 2.2) c.v += clamp((c.d > 0 ? 3 : -3) - c.v, -14 * dt, 14 * dt); // на място не може да завие: дръпва малко напред или назад
+    const a = Math.abs(c.v) < 0.15 ? c.head : clamp(Math.atan(to / c.v), -TURN, TURN),
+      k = Math.min(5, 0.6 + Math.abs(c.v) * 0.42) * dt;
+    c.head += clamp(a - c.head, -k, k);
+    c.lv = c.v * Math.tan(c.head);
+  }
+
+  // Спирачките: гледа на всеки кадър колата пред себе си и спира навреме, а до друга кола не завива в нея. Сам не се блъска
+  brake(c, dt, T) {
+    let need = 0,
+      to = 0,
+      hold = 0;
+    const look = (g, side, w, u) => {
+      // g: разстояние до нея, side: къде е встрани, w: ширината ѝ, u: колко бързо кара
+      const rel = c.v - u,
+        t = clamp(g / Math.max(1, rel), 0, 0.7),
+        half = (w + W) / 2 + 0.12;
+      if (g < -1 || rel <= 0 || g > rel * 3.2 + 4) return;
+      // в съседната лента е и няма да успее да спре зад нея: не минава там, докато не я подмине
+      if (Math.abs(side) >= half) {
+        if (Math.abs(side) < half + 0.5 + Math.abs(c.lv) * 0.22 && c.lv * side > 0 && g < (rel * rel) / 40 + 3) hold = side;
+        if (Math.abs(side - c.lv * t) >= half || hold) return; // разминава се с нея
+      } else if (g < (rel * rel) / 60 + 0.5 && Math.abs(side) > half * 0.45) hold = side; // късно е за спирачки: измъква се встрани
+      const a = (rel * rel) / (2 * Math.max(0.25, g - 1.4));
+      if (a > need) {
+        need = a;
+        to = u;
+      }
+    };
+    const beside = (side, w, x) => {
+      const y = Math.abs(side) - (w + W) / 2;
+      if (x < 0.8 && y > -0.4 && y < 0.15 + Math.abs(c.lv) * 0.12 && c.lv * side > 0) c.lv *= Math.max(0, 1 - dt * 14);
+    };
+    for (const o of T.list) {
+      if (o.d < BLIND || o.bye) continue;
+      const K = TYPES[o.t];
+      if (o.d > c.d) look(o.d - c.d - (K.L + L) / 2, o.l - c.l, K.w, o.v * o.dir);
+      beside(o.l - c.l, K.w, Math.abs(o.d - c.d) - (K.L + L) / 2);
+    }
+    if (this.block)
+      for (const q of this.block.cars) {
+        const d = this.block.d + q.dd;
+        if (d > c.d) look(d - c.d - (BL + L) / 2, q.l - c.l, BW - 0.9, q.dv);
+      }
+    if (hold) c.lv += clamp(-Math.sign(hold) * 1.4 - c.lv, -110 * dt, 110 * dt);
+    if (need > 9) c.v = Math.max(to, c.v - Math.min(need * 1.25, 34) * dt);
+    c.stop = need > 9 ? 0.25 : Math.max(0, (c.stop || 0) - dt); // светят му стоповете
+  }
+
   // Какво иска един полицай: да те бутне отстрани или да ти застане отпред и да спре
   mind(c, dt, me, v, T, act, ev, over) {
     const go = st => {
@@ -758,7 +852,7 @@ export class Police {
         c.now = this.ahead(c, c.l, 9, T, null, v);
       }
       const B = this.block;
-      if (!(B && this.slowT > 3 && c.slot !== 'F' && B.d > 4 && B.d < 130 && !act.some(o => o.st === 'plug') && act.filter(o => o.st === 'box').length > 1)) return this.box(c, dt, me, v, act);
+      if (!(B && this.slowT > 3 && c.slot !== 'F' && c.slot !== 'K' && B.d > 4 && B.d < 130 && !act.some(o => o.st === 'plug') && act.filter(o => o.st === 'box').length > 1)) return this.box(c, dt, me, v, act);
     }
     if (c.st === 'wait' && c.d < 30) go(lead ? 'chase' : 'cut');
     if (c.st === 'chase' && c.d > -28 && !lead && !(slow && this.grace > 0) && (slow || (c.calm < 0 && act.every(o => o === c || o.st === 'chase' || o.st === 'away')))) {
@@ -808,7 +902,7 @@ export class Police {
         free = B.open.filter(l => !taken.some(o => o.goal === l)),
         others = act.filter(o => !['plug', 'lay', 'flee'].includes(o.st));
       // първи отива най-близкият до нея, а щом един е там, поне един остава за теб
-      if (free.length && others.length > (taken.length ? 1 : 0) && others.every(o => o === c || Math.abs(o.d - B.d) >= Math.abs(c.d - B.d))) {
+      if (free.length && others.length > 1 && c.slot !== 'K' && Math.abs(v) < STILL && others.every(o => o === c || Math.abs(o.d - B.d) >= Math.abs(c.d - B.d))) {
         go('plug');
         c.goal = free.reduce((a, l) => (Math.abs(l - c.l) < Math.abs(a - c.l) ? l : a));
       }
@@ -819,11 +913,15 @@ export class Police {
       w = null;
     if (c.st === 'lay') {
       // кара далече пред теб в твоята лента и чака да хвърли шиповете
-      td = clamp(v * 1.35, 60, 115);
+      td = clamp(v * 2.3, 90, 190); // далече пред теб, за да имаш време
       tl = me.l;
-      if (c.d < td + 14 && c.d > td * 0.75 && (c.aim = (c.aim || 0) + dt) > 1.2 && Math.abs(c.lv) < 1.5) {
-        this.spikes.push({ d: c.d - 3.2, l: clamp(c.l, -EDGE + 1.4, EDGE - 1.4), hit: false });
+      if (c.d < td + 14 && c.d > td * 0.75 && !c.told) {
+        c.told = true;
         ev.push({ k: 'spikes', l: c.l });
+      }
+      if (c.d < td + 14 && c.d > td * 0.75 && (c.aim = (c.aim || 0) + dt) > 1 && Math.abs(c.lv) < 1.5) {
+        this.spikes.push({ d: c.d - 3.2, l: clamp(c.l, -EDGE + 1.4, EDGE - 1.4), hit: false });
+        if (!c.told) ev.push({ k: 'spikes', l: c.l });
         go('flee');
       }
       if (c.time > 16) go('flee');
@@ -994,12 +1092,13 @@ export class Police {
           const rel = c.v - o.v * o.dir;
           c.d -= Math.min(x, EASE);
           if (rel > 0) {
-            // и той като теб само губи от скоростта, а другата кола отхвърча
-            if (rel > 9) this.crash(c, ev, over);
-            c.v -= rel * (rel > 9 ? 0.55 : 0.7);
-            o.v = Math.min(o.v + rel * 0.6, 60);
+            if (c.st === 'out') {
+              // разбитият блъска и колата пред себе си
+              c.v -= rel * 0.6;
+              o.v = Math.min(o.v + rel * 0.6, 60);
+              if (rel > 9) T.gone(o);
+            } else c.v -= rel; // спрял е точно зад нея: нито той, нито тя се разбива
           }
-          if (rel > 9) T.gone(o);
         } else {
           const rel = o.v * o.dir - c.v;
           o.d -= Math.min(x, EASE);
@@ -1022,7 +1121,6 @@ export class Police {
             c.lv *= -0.2;
           } else if (c.d < d) {
             c.d -= Math.min(x, EASE);
-            if (c.v - q.dv > 9) this.crash(c, ev, over);
             c.v = Math.min(c.v, q.dv);
           } else {
             c.d += Math.min(x, EASE);
@@ -1071,7 +1169,6 @@ export class Police {
         const mine = -vl * sg > Math.abs(c.lv) + 0.6; // ти си го блъснал
         if (bump(0.3 + push * 0.08, -sg) && mine && !out) {
           if (v > MOVE) return this.knock(c, me, v, ev, -sg);
-          this.crash(c, ev, over);
           c.lv = -sg * 5;
           if (--c.hp <= 0) this.smash(c, ev);
         }
@@ -1113,9 +1210,8 @@ export class Police {
         return;
       }
       c.d += Math.min(x, EASE);
-      const hard = !over && v > MOVE && (c.push > SHOVE || (rel > REAR && !(c.hit > 0)));
-      if (hard) c.push = 0;
-      if (hard && c.rear) {
+      const hard = !over && v > MOVE && rel > REAR && !(c.hit > 0);
+      if (hard && (c.rear || v > RAM)) {
         ev.push({ k: 'bump', p: clamp(0.35 + rel * 0.03, 0.35, 0.9), sg: 0 });
         return this.knock(c, me, v, ev);
       }
@@ -1130,7 +1226,7 @@ export class Police {
           c.rear = 1;
           c.hit = 0.55;
           c.wag = 0.9;
-          this.crash(c, ev, over);
+          c.paid = Math.max(c.paid || 0, 1.2); // надписът и монетите са чак при втория
         }
       }
     }
@@ -1168,9 +1264,9 @@ export class Police {
           if (g < 60) c.v = Math.max(0, c.v - 14 * dt); // няма място: изчаква
         } else {
         const to = LANES.indexOf(B.open.reduce((a, l) => (Math.abs(l - c.l) < Math.abs(a - c.l) ? l : a)));
+        if (c.to === c.lane) c.sig = g > 160 ? 1.2 : 0.5; // първо мигач, после завива
         c.to = c.lane + Math.sign(to - c.lane);
-        c.sig = Math.min(c.sig, 0.3);
-        c.quick = true;
+        c.quick = g < 220;
         c.wait = 6;
         }
       }
@@ -1310,7 +1406,7 @@ export class Police {
         const brk = c.st !== 'out' && c.v < (c.was ?? c.v) - 0.5 * dt;
         c.was = c.v;
         c.lit = (c.lit || 0) + ((brk ? 1 : 0) - (c.lit || 0)) * Math.min(1, dt * 10);
-        q.c.brake(0.4 + 0.6 * c.lit);
+        q.c.brake(c.stop > 0 ? 1.4 : 0.3 + 0.4 * c.lit);
         for (const x of q.tail) {
           x.visible = c.fade > 0.7 && c.d > -4;
           x.scale.setScalar(clamp(D * 0.028, 0.5, 3.2) * (0.75 + 1.1 * c.lit));

@@ -31,7 +31,7 @@ if (document.documentElement.dataset.speed) (async () => {
   box.replaceChildren('Зарежда…');
   Object.assign(save.opt, { q: 'low', mode: 'race', riv: 7, lvl: 1, view: 0 });
   save.opt.stage.race = 'okolovrastno';
-  save.tracks = ['okolovrastno', 'magistralata', 'lunapark'];
+  save.tracks = ['okolovrastno', 'lunapark'];
   app.start();
   while (!app.play || app.mode !== 'race') await wait(100);
   const P = app.play,

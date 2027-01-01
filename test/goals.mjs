@@ -11,12 +11,11 @@ const setDay = (y, m, d, h = 12) => { globalThis.Date = class extends RealDate {
 
 // --- мисии: 4000 секунди каране със случайни случки
 {
-  const T = { score: 0, combo: 0, k: 1, dist: 0 }, play = { S: { id: 'magistralata' }, traffic: T };
+  const T = { score: 0, combo: 0, k: 1, dist: 0 }, play = { S: { id: 'potera' }, traffic: T };
   save.day = { no: G.dayNo(), n: 1 };
   const kinds = {}, start = save.coins;
   let sum = 0, done = 0, last = '';
   for (let run = 0; run < 120; run++) {
-    if (run === 40) save.rec.nasreshto = { score: 5 };
     Object.assign(T, { score: 0, combo: 0, dist: 0 });
     const w = new G.Watch(play), m = { sp: 80, inp: { b: 0 } };
     let ct = 0;
@@ -39,7 +38,7 @@ const setDay = (y, m, d, h = 12) => { globalThis.Date = class extends RealDate {
       }
       must(save.jobs.list.length === 3 && new Set(save.jobs.list.map(j => j.k)).size === 3, 'не са три различни');
       must(save.jobs.list.filter(j => G.JOBS[j.k].two).length < 2, 'две мисии за насрещното');
-      if (run < 40) must(!save.jobs.list.some(j => G.JOBS[j.k].two), 'насрещна мисия, преди да е карал там');
+      must(!save.jobs.list.some(j => G.JOBS[j.k].two), 'насрещна мисия, а пътят вече го няма');
       for (const j of save.jobs.list) { const q = G.jobPart(j, w); must(q.part >= 0 && q.part <= 1 && !/NaN|undefined/.test(q.text + G.jobText(j)), JSON.stringify(j) + q.text); }
     }
   }
@@ -51,7 +50,7 @@ const setDay = (y, m, d, h = 12) => { globalThis.Date = class extends RealDate {
 }
 // --- задача за деня: поредица, прекъсване, седмица, полунощ
 {
-  const track = () => { const q = G.today(); return { S: { id: q.st }, traffic: q.st === 'magistralata' ? { score: 0, combo: 0, k: 1, dist: 0 } : null }; };
+  const track = () => { const q = G.today(); return { S: { id: q.st }, traffic: q.st === 'potera' ? { score: 0, combo: 0, k: 1, dist: 0 } : null }; };
   let jobs = 0; // понякога в същото каране излиза и мисия
   const doIt = () => { jobs = 0; const p = track(), w = new G.Watch(p), q = G.today(); if (p.traffic) { p.traffic.score = 9e4; p.traffic.dist = 1e6; p.traffic.combo = 9; w.s.near = 99; return w.road(.01, { sp: 50, inp: { b: 0 } }, p.traffic, [], {}).filter(a => a.day || ((jobs += a.coins), false)); } Object.assign(w.s, { drift: 999, pick: 99, wall: 0 }); return w.finish(1, q.riv || 7); };
   save.day = { no: 0, n: 0 };
@@ -97,7 +96,7 @@ console.log('купи: сметките излизат', bad ? 'НЕ' : 'да');
 // --- изпълними ли са задачите с безплатна кола: човекът от test/lib.mjs срещу неделни шофьори
 const K = +(process.argv[2] ?? 3);
 if (K) for (const [i, q] of G.DAYS.entries()) {
-  if (q.st === 'magistralata') continue;
+  if (q.st === 'potera') continue;
   const c = STAGES.find(s => s.id === q.st), S = stage(c), P = S.P, goal = P.closed ? P.line * 4 + c.laps * P.len : P.end * 4, N = q.riv || 5, out = [];
   for (const who of ['сръчен', 'обикновен', ...(q.k === 'drift' ? ['плъзгач'] : [])]) {
     let ok = 0; const st = { drift: 0, pick: 0, wall: 0, place: 0 };

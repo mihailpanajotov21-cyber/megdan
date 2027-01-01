@@ -1023,7 +1023,7 @@ function solo(keep) {
       ? [rideCard(), weekCard(), ...CUPS.map(cupCard)]
       : o.mode === 'top'
         ? RECS.map(s => card(s, false, champ(s.id)))
-        : STAGES.filter(s => s.mode === o.mode).map(s => card(s))),
+        : STAGES.filter(s => s.mode === o.mode && !s.gone).map(s => card(s))),
   );
   box.classList.toggle('road', o.mode === 'traffic' || o.mode === 'drift');
   if (o.mode === 'traffic') box.append(jobList());
@@ -1898,7 +1898,7 @@ async function start() {
   const o = save.opt,
     c = o.mode === 'cup' ? cupOf(o.stage.cup) : null,
     q = c && cupRun(c.id, true),
-    st = stageOf(c ? c.st[q.i] : o.stage[o.mode]) || STAGES.find(s => s.mode === o.mode) || STAGES[0];
+    st = stageOf(c ? c.st[q.i] : o.stage[o.mode]) || STAGES.find(s => s.mode === o.mode && !s.gone) || STAGES[0];
   if (!c && !opened(st.id)) return solo(); // трасето на задачата вече е затворено
   cup = c && { id: c.id, q };
   const chase = o.mode === 'top',
